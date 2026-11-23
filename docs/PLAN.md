@@ -58,6 +58,8 @@ ENG 456).
 | **Qualifications** | (instructor, course)    | `instructor`, `course` — *who can teach what* (persistent)              |
 | **Sections**       | section needed this term| `id`, `course`, `enrollment`, `slotGroup`, `requiredFeatures`, `instructor` (optional pin) |
 | **ConflictGroups** | (group, section)        | `group`, `section` — sections that must not overlap (e.g. a lecture and its lab, or a cohort's required courses) |
+| **Prerequisites** *(optional)* | (course, requirement) | `course`, `requires`, `type` (`prereq` / `coreq`) — drives take-together spread (see "Student pathways") |
+| **TakeTogether** *(optional)*  | (group, course)       | `group`, `course` — courses students commonly take in the same term with no prerequisite link (e.g. a first-year package) |
 | **Settings**       | soft constraint         | `constraint`, `priority` (`Off` / `Low` / `Medium` / `High`)            |
 
 Notes:
@@ -97,9 +99,11 @@ Notes:
 | `primeTime.ts`            | Section placed in a non-prime-time slot                  |
 | `instructorPreference.ts` | Instructor teaching outside their preferred slots        |
 | `roomFit.ts`              | Wasted seats (small class in a big hall)                 |
-| `courseSpread.ts`         | Multiple sections of one course at the same time         |
+| `sectionSpread.ts`        | Multiple sections of one course at the same time         |
+| `takeTogetherOverlap.ts`  | Overlap between courses a student could take in the same term (see "Student pathways") |
 
 Priority → weight: `Off = 0`, `Low = 1`, `Medium = 5`, `High = 20`.
+Take-together overlap defaults to `High`; the others default to `Medium`.
 Hard-constraint violations are weighted far above any possible soft total,
 so one weighted cost function ranks every schedule.
 
@@ -115,6 +119,95 @@ interface Constraint {
 }
 ```
 
+## Student pathways: take-together spread
+
+**The problem.** Say ENG 101 is a prerequisite for both ENG 201 and ENG 350.
+Putting 101 at 9:00 and both 201 and 350 at 10:00 breaks no rule, but a
+student who just finished 101 can't take both 201 and 350. Putting 101 and
+201 at 9:00 and 350 at 10:00 is better: nobody takes 101 and 201 in the same
+term, so that overlap costs nothing. A prerequisite can safely share a slot
+with the courses that require it, but courses that share a prerequisite
+should *not* overlap.
+
+**The rule.** Two courses can be taken in the same term unless one is an
+ancestor of the other in the prerequisite graph. Everything below is
+computed from **ancestor sets** and **depths**, never from which
+prerequisites happen to be listed directly. So a catalog that lists full
+chains (`101 201 301 → 302`) and one that lists only the most recent
+prerequisite (`301 → 302`) produce exactly the same pairs and weights.
+
+**Graph facts** (`model/prereqGraph.ts`):
+
+1. Build a directed graph from the Prerequisites tab (`requires → course`).
+   Redundant links are harmless. Validation reports any cycle with its
+   path, e.g. *"ENG 201 → ENG 350 → ENG 201"*.
+2. **Ancestor set** of each course: everything reachable backwards (DFS).
+3. **Depth** of each course: the length of the *longest* prerequisite chain
+   leading to it (0 if it has none). The longest chain is unaffected by
+   redundant links; the shortest would not be.
+4. **Component** of each course: courses connected by any prerequisite
+   links, in either direction. Cross-department prerequisites (MATH 151 →
+   PHYS 201) join components, which is correct.
+
+**Pair classification** (`model/takeTogetherPairs.ts`), for courses A and B:
+
+| Class | When | Overlap |
+|---|---|---|
+| **Explicit take-together** | coreq, or same TakeTogether group | penalized, full weight (the admin said so; overrides everything else) |
+| **Sequential** | A is an ancestor of B, or vice versa | free |
+| **Take-together** | same component, neither is an ancestor of the other | penalized, weighted (below) |
+| **Neutral** | different components, including **islands** (courses with no prerequisite links, like a one-off seminar) | neither penalized nor rewarded |
+
+**Pair weight:**
+
+```
+gap        = |depth(A) − depth(B)|
+weight     = 2^(−gap) × (1 + max(depth(A), depth(B)))
+             (explicit pairs: gap is treated as 0)
+```
+
+- **`2^(−gap)` (closeness):** courses at the same depth (siblings, like
+  202/301/350) are the likeliest to be taken together. Each level apart
+  halves the weight.
+- **`1 + max depth` (seniority):** the students who feel a pair's conflict
+  are those eligible for the deeper course. Seniors and graduate students
+  have the least flexibility and the fewest alternatives, so their conflicts
+  cost more. Depth is the university-neutral stand-in for course numbers,
+  since numbering conventions (100- vs. 1000-level, letter codes) vary.
+
+**Cost** (`constraints/soft/takeTogetherOverlap.ts`): for each take-together
+pair of courses A and B,
+
+```
+overlap(A, B) = (number of overlapping (A-section, B-section) pairs) / (|A sections| × |B sections|)
+cost(A, B)    = weight(A, B) × overlap(A, B)
+```
+
+- Single-section courses have overlap 0 or 1.
+- If ENG 201 has 3 sections and one of them overlaps ENG 350, the overlap is
+  1/3, since students can still pick another section.
+- A fraction gives the search a gradient to follow and is easy to check by
+  hand.
+
+**Worked example:** a 9-course English pathway, classified pair by pair and
+solved by hand, is in [docs/examples/eng-pathway.md](examples/eng-pathway.md).
+It is also the `samples/tiny` dataset and the reference for this feature's
+tests.
+
+**No reward for overlapping sequential pairs.** When time slots are scarce
+(prime time makes them scarcer), some overlap is unavoidable. Because only
+take-together overlaps cost anything, the solver puts unavoidable overlaps
+on sequential or unrelated pairs by itself, so prerequisites get "buried"
+under the courses that need them without any extra rule.
+
+**Transparency:**
+- The Review step lists every derived pair with its class, weight and
+  reason, e.g. *"ENG 202 & ENG 350: take-together, weight 3 (neither
+  requires the other; both depth 2)"* or *"ENG 101 & ENG 301: may share a
+  time (ENG 301 requires ENG 101 via ENG 201)"*.
+- Violations read like *"ENG 201-01 and ENG 350-01 both meet MWF 10:00.
+  Students who have completed ENG 101 can't take both."*
+
 ## Solver pipeline
 
 Each step is its own file in `src/solver/`; `solve.ts` only orchestrates.
@@ -126,7 +219,15 @@ Each step is its own file in `src/solver/`; `solve.ts` only orchestrates.
 2. **`backtrack.ts` — backtracking + forward checking**, with ordering
    from `ordering.ts`:
    - **MRV:** pick the section with the fewest remaining values.
-   - **Degree:** break ties by how many other sections it constrains.
+   - **Deepest course first:** break ties by course depth, highest first.
+     Deep courses have the fewest sequential partners (fewest free
+     overlaps) and the most expensive conflicts, so they're the most
+     constrained and get first pick of slots. Shallow courses like 101 can
+     overlap almost anything for free, so they go last and fill the gaps,
+     which is how prerequisites end up "buried."
+   - **Degree:** then by how many other sections it constrains.
+   - **Final tie-break:** course id, then section id. No random ordering of
+     sections.
    - **LCV + soft cost:** try values that remove the fewest options from
      neighbours first, then lowest soft cost. Good schedules appear early.
    - Runs under a step/time budget.
@@ -176,11 +277,11 @@ deterministic: same input + same base seed ⇒ same set of options.
 
 What the admin sees (Results step):
 
-| Option | Hard violations | Prime-time | Instructor pref. | Room fit | Spread | Differs from #1 |
-|--------|-----------------|------------|------------------|----------|--------|-----------------|
-| 1      | 0               | 3          | 1                | 12       | 0      | —               |
-| 2      | 0               | 5          | 0                | 9        | 1      | 41 sections     |
-| 3      | 1 ⚠             | 1          | 0                | 8        | 0      | 57 sections     |
+| Option | Hard violations | Take-together | Prime-time | Instructor pref. | Room fit | Section spread | Differs from #1 |
+|--------|-----------------|---------------|------------|------------------|----------|----------------|-----------------|
+| 1      | 0               | 0             | 3          | 1                | 12       | 0              | —               |
+| 2      | 0               | 1.5           | 5          | 0                | 9        | 1              | 41 sections     |
+| 3      | 1 ⚠             | 0             | 1          | 0                | 8        | 0              | 57 sections     |
 
 Clicking an option opens its timetable, violations and "why here?". A
 **compare** view highlights the sections that differ between any two options.
@@ -202,8 +303,9 @@ Clicking an option opens its timetable, violations and "why here?". A
 ## User interface (3-step wizard)
 
 1. **Load** — download the template, or drop in a filled workbook.
-2. **Review** — validation results in plain language; set soft-constraint
-   priorities with Off/Low/Medium/High toggles.
+2. **Review** — validation results in plain language; the derived
+   take-together and sequential course pairs with their reasons; set
+   soft-constraint priorities with Off/Low/Medium/High toggles.
 3. **Results** — options summary table (see "Multiple results"); for each
    option a timetable grid (view by room / instructor / course), violations
    list, "why here?" on click; compare two options; download one option or
@@ -213,13 +315,14 @@ Clicking an option opens its timetable, violations and "why here?". A
 
 ```
 src/
-  model/        types.ts, slotOverlap.ts
+  model/        types.ts, slotOverlap.ts, prereqGraph.ts, takeTogetherPairs.ts
   io/           readWorkbook.ts, validateInput.ts, buildProblem.ts, writeSchedule.ts
   constraints/
     hard/       slotGroup.ts, roomCapacity.ts, roomFeatures.ts, instructorQualified.ts,
                 instructorAvailable.ts, roomClash.ts, instructorClash.ts,
                 conflictGroup.ts, instructorMaxLoad.ts
-    soft/       primeTime.ts, instructorPreference.ts, roomFit.ts, courseSpread.ts
+    soft/       primeTime.ts, instructorPreference.ts, roomFit.ts, sectionSpread.ts,
+                takeTogetherOverlap.ts
   solver/       prune.ts, ordering.ts, backtrack.ts, minConflicts.ts, cost.ts, solve.ts,
                 diversity.ts, solveMany.ts
   compare/      diffSchedules.ts
@@ -229,7 +332,7 @@ src/
   ui/           React components for the wizard
   worker/       solver.worker.ts
 samples/        tiny (hand-solvable), impossible (over-constrained), department (~200 sections)
-docs/           PLAN.md
+docs/           PLAN.md, examples/ (hand-worked reference cases)
 ```
 
 ## Milestones
@@ -248,6 +351,19 @@ reasonable time. Whole-university runs are a stretch goal.
   ConflictGroup — no special code needed.
 - **Unplaceable sections** (empty domain after pruning) are reported, not
   forced. The fix is a data change the admin makes.
+- **Either/or prerequisites** ("ENG 201 requires ENG 101 *or* ENG 102") are
+  treated as if both were required. That marks 102 & 201 as sequential even
+  though a student who took 101 could take 102 and 201 together. If it
+  matters, put the pair in a TakeTogether group.
+- **Islands and separate components are neutral.** Courses with no
+  prerequisite link to each other (e.g. first-year gen-eds, one-off
+  seminars) are only paired if the admin lists them in a TakeTogether group.
+- **Depth stands in for seniority.** An upper-level course with no listed
+  prerequisites has depth 0 and is treated like an intro course. If that
+  matters in practice, an optional `level` column could override depth.
+- **Weights come from graph shape, not enrollment.** The solver doesn't
+  know how many students actually take both courses. Weighting by real
+  enrollment data is a possible later addition.
 
 ## Open decisions (for later milestones)
 

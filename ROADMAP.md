@@ -11,13 +11,17 @@ item is in [docs/PLAN.md](docs/PLAN.md).
 - [x] Vitest + oxlint wired up (`npm test`, `npm run lint`)
 - [x] Seeded RNG (`src/util/rng.ts`) with tests
 - [x] Design plan (`docs/PLAN.md`)
-- [ ] `samples/tiny` — ~10 sections, solvable by hand, with its expected solution written out
+- [x] Hand-worked pathway example (`docs/examples/eng-pathway.md`)
+- [ ] `samples/tiny` — the ENG pathway example as a dataset, with its expected results
 
 ## M1 — Data model and checker
 
-- [ ] `model/types.ts` — TimeSlot, Room, Instructor, Qualification, Section, ConflictGroup, Settings, Schedule, Violation
+- [ ] `model/types.ts` — TimeSlot, Room, Instructor, Qualification, Section, ConflictGroup, Prerequisite, TakeTogetherGroup, Settings, Schedule, Violation
 - [ ] `model/slotOverlap.ts` — which slots overlap (shared day + overlapping times)
-- [ ] `io/validateInput.ts` — plain-language errors with tab + row numbers
+- [ ] `model/prereqGraph.ts` — prerequisite graph, cycle detection, ancestor sets, depth (longest chain), components
+- [ ] `model/takeTogetherPairs.ts` — classify course pairs (explicit / sequential / take-together / neutral) with weights and reasons
+- [ ] Pathway tests: reproduce the `eng-pathway.md` matrix exactly, from both full-chain and most-recent-only prerequisites
+- [ ] `io/validateInput.ts` — plain-language errors with tab + row numbers (including prerequisite cycles)
 - [ ] `io/buildProblem.ts` — validated input → CSP problem
 - [ ] All hard constraints in `constraints/hard/` (one file each)
 - [ ] `checker/checkSchedule.ts` — independent re-verification of any schedule
@@ -27,14 +31,16 @@ item is in [docs/PLAN.md](docs/PLAN.md).
 
 - [ ] `trace/trace.ts` — structured trace events
 - [ ] `solver/prune.ts` — node consistency, unplaceable-section reporting
-- [ ] `solver/ordering.ts` — MRV, degree, LCV
+- [ ] `solver/ordering.ts` — MRV, deepest course first, degree, course id; LCV for values
 - [ ] `solver/backtrack.ts` — backtracking + forward checking under a budget
 - [ ] `solver/solve.ts` — single-run orchestrator
 - [ ] Solves `samples/tiny`; checker confirms zero hard violations
 
 ## M3 — Soft constraints and repair
 
-- [ ] Soft constraints in `constraints/soft/` (prime time, instructor preference, room fit, course spread)
+- [ ] Soft constraints in `constraints/soft/` (prime time, instructor preference, room fit, section spread)
+- [ ] `constraints/soft/takeTogetherOverlap.ts` — weight × fractional section overlap per take-together pair
+- [ ] On `samples/tiny`: cost 0 with 5 slots, cost 1 with 4 slots (matches `eng-pathway.md`)
 - [ ] `solver/cost.ts` — weighted cost (Off/Low/Medium/High → 0/1/5/20)
 - [ ] `solver/minConflicts.ts` — soft-cost improvement and over-constrained fallback
 - [ ] `samples/impossible` — returns a best-effort schedule with flagged violations, no crash
@@ -66,4 +72,6 @@ item is in [docs/PLAN.md](docs/PLAN.md).
 
 - [ ] Experiments: plain backtracking vs. +forward checking vs. +MRV/LCV vs. +min-conflicts
 - [ ] Experiments: option diversity and cost vs. number of options requested
+- [ ] Experiments: take-together overlap with the constraint Off vs. High on `samples/department`
+- [ ] Experiments: deepest-first ordering vs. plain MRV/degree (search effort and first-solution cost)
 - [ ] Write-up
