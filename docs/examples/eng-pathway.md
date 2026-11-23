@@ -115,3 +115,7 @@ Deepest first, then course id:
    minimum cost.
 4. With 5 slots the solver reaches cost 0; with 4 slots, cost 1.
 5. Section ordering matches the list above when MRV and degree are tied.
+6. **Level floor:** with ENG 201 given `level = Junior` (2), depths become
+   201 → 2; 202, 301, 350 → 3; 302, 401 → 4. 101, 110 and 150 are
+   unchanged. Classes (sequential / take-together / neutral) are unchanged;
+   only weights move.
