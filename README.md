@@ -16,3 +16,10 @@ npm test         # unit tests (Vitest)
 npm run build    # type-check + production build
 npm run lint     # oxlint
 ```
+
+## License
+
+[PolyForm Noncommercial 1.0.0](LICENSE). Free for any noncommercial use,
+including by universities and other educational institutions, which may run,
+modify, and keep their own internal copies. Selling this software or offering
+it as a paid service is not permitted. For other licensing, contact the author.
