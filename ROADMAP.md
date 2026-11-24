@@ -3,7 +3,7 @@
 Progress tracker for Course Correction. The design behind each
 item is in [docs/PLAN.md](docs/PLAN.md).
 
-**Status:** Milestone 0 in progress. Target: core done in about a week.
+**Status:** Milestone 0 done; Milestone 1 next. Target: core done in about a week.
 Day labels are a guide, not a contract. If a day slips, the next stretch
 item is what gets dropped, never a core one.
 
@@ -14,7 +14,7 @@ item is what gets dropped, never a core one.
 - [x] Seeded RNG (`src/util/rng.ts`) with tests
 - [x] Design plan (`docs/PLAN.md`)
 - [x] Hand-worked pathway example (`docs/examples/eng-pathway.md`)
-- [ ] `samples/tiny.json` — the ENG pathway example as a dataset (JSON, same shape the workbook reader will produce)
+- [x] `samples/tiny.json` — the ENG pathway example as a dataset (JSON, same shape the workbook reader will produce), with `tiny.expected.json`
 
 ## M1 — Data model and checker *(days 1–2)*
 
