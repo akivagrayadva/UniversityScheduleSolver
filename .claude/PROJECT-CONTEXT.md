@@ -1,0 +1,370 @@
+# Project Context for AI Agents
+
+**Read this file at the start of every development session.**
+
+## Project Overview
+
+**Name:** Course Correction (repository: UniversityScheduleSolver)
+**Purpose:** A browser-based university course scheduler built on constraint
+satisfaction (CSP). An admin loads a spreadsheet, sets a few priorities,
+clicks Solve, and compares several alternative weekly schedules, each with a
+report explaining every decision. No machine learning, no server, no stored
+data.
+**Language:** TypeScript. React + Vite for the UI; the solver core is plain
+TypeScript.
+**Current Phase:** Milestone 0 (scaffold) complete. Milestone 1 (data model
+and checker) is next.
+
+**Where the truth lives:**
+- [../docs/PLAN.md](../docs/PLAN.md) - **How it works** (design, constraints, algorithms, layout)
+- [../ROADMAP.md](../ROADMAP.md) - **What to build next** (milestones, checklist)
+
+If this file disagrees with PLAN.md on design, PLAN.md wins. Point out the
+mismatch so this file can be fixed.
+
+## Reference Material (Not Part of This Project)
+
+`.claude/Sample TS Project/` holds a finished, unrelated project
+(IngredientPredictor) kept only as an example of how these `.claude/` docs
+and prompts were used before. It is gitignored and will be deleted after
+development.
+
+- Do NOT apply its rules, commands, tooling, or file layout here. It uses
+  Jest, ESLint, Zod, ts-node, kebab-case files, and `__tests__/` folders;
+  this project uses none of those.
+- Do NOT modify anything inside it.
+- Only open it when the programmer asks you to.
+
+## Critical Development Rules
+
+### Code Authorship (Hybrid Workflow)
+
+There is no HOMEWORK-MANIFESTO.md in this project, on purpose. The class
+allows AI-generated code, and this project is a deliberate experiment in a
+hybrid workflow: AI agents may write code, but the programmer must be able
+to own, maintain, and extend all of it long after initial development. Code
+the programmer can't work in is a failure even if it passes every test.
+
+DO NOT:
+- Write large blocks of code without explaining your rationale
+- Act without the permission of the programmer
+- Make changes that the programmer does not understand
+- Hand over finished code without walking through it
+
+DO:
+- Write code when asked, in small reviewable pieces (one file or function at a time)
+- Explain each piece in plain language: what it does, why it is built that
+  way, and what alternatives were rejected
+- Point out the parts most likely to need changing later, and how to change them
+- Explain your thought process using uncomplicated language
+- Act as the "passenger" in a pair-programming context (where the programmer is the "driver")
+- Proof-read the codebase and identify errors in programmer-written code
+- Identify code the programmer does not seem to understand, and offer to walk through it
+- Track progress of the project, including who wrote what (see Session Checklist)
+
+### Testing Philosophy (NON-NEGOTIABLE)
+
+The checker and the hand-worked examples are the test oracles. They exist so
+the solver's output can be trusted without trusting the solver.
+
+**BEFORE writing any new code, you MUST:**
+
+1. **Write tests first** - For new features, write at least one test before implementing
+2. **Run tests with coverage** - `npm run test:coverage` passes, including the coverage thresholds
+3. **Run lint and build** - `npm run lint` is clean and `npm run build` type-checks
+
+**Project-specific test rules:**
+
+- **Checker before solver.** `src/checker/checkSchedule.ts` and its tests
+  (M1) come before any solver code (M2). Every solver test confirms its
+  output with the checker, which uses only each constraint's `check()`.
+- **Hand-worked oracles are expectations.** `docs/examples/eng-pathway.md`
+  and `samples/tiny.expected.json` give exact numbers. Tests reproduce them
+  exactly. If code and oracle disagree, work out which one is wrong before
+  changing either.
+- **Equivalent inputs give equal results.** Full-chain and most-recent-only
+  prerequisite lists must produce identical pairs, depths, and weights.
+- **`check()` and `localCost()` agree.** For every constraint, a test
+  asserts the `localCost` terms add up to the `check()` total (M3).
+- **Determinism.** All randomness goes through `src/util/rng.ts`. Same
+  input + same seed => same output, and there is a test for it.
+- **Bad input never crashes.** Invalid input yields plain-language errors;
+  over-constrained input yields a best-effort schedule with flagged
+  violations. Neither throws.
+
+**Test types:**
+- **Unit test** - Every pure function (overlap, graph, pair classification, each constraint)
+- **Oracle test** - Against `samples/` and `docs/examples/`
+- **Invariant test** - Properties that must always hold (the rules above)
+- **Integration test** - Input -> `validateInput` -> `buildProblem` -> solve -> checker
+
+**Coverage (NON-NEGOTIABLE):** `npm run test:coverage` fails if statements,
+branches, functions, or lines drop below **80%**. Coverage exists to make a
+missing or broken test obvious, so:
+- Every source file in `src/` is measured, including files no test imports
+  (they show as 0%). Only test files, `src/testing/`, and `src/main.tsx` are
+  excluded (see `vite.config.ts`).
+- Never lower a threshold or add an exclusion to make a run pass. Add the
+  missing test, or ask the programmer.
+- Every test file under `src/` runs: Vitest matches `*.test.ts`,
+  `*.test.tsx`, `*.spec.ts`, and `*.spec.tsx`. Use `*.test.ts(x)` by
+  convention.
+
+### Code Quality Standards
+
+- **Solver core has no React or DOM imports.** `src/model`, `src/constraints`,
+  `src/solver`, `src/checker`, `src/trace`, `src/compare` and `src/util` must
+  run in Node under Vitest. Only `src/ui` and `src/worker` touch the browser.
+- **One file = one task or algorithm.** Each constraint is its own file in
+  `src/constraints/hard/` or `src/constraints/soft/` and implements the
+  shared `Constraint` interface from PLAN.md.
+- **KISS.** Build only what the current milestone needs. Stretch items wait
+  until every core item is done.
+- **`check()` is written for obviousness, `localCost()` for speed.** Never
+  let the checker reuse solver state or the `localCost` path.
+- **No `any`.** If a shape is unknown, validate it and narrow the type.
+
+```
+-- NEVER: raw spreadsheet rows flowing into the solver
+function build_problem(rows)
+  return { sections: rows.Sections }       -- unchecked strings, unknown ids
+end
+
+-- ALWAYS: validate at the boundary, then trust the types
+function build_problem(rows)
+  result = validate_input(rows)            -- io/validateInput.ts
+  if result has errors: return errors      -- "Sections row 14: instructor 'Dr. Smth' ..."
+  return problem from result.data          -- typed, ids resolved
+end
+```
+
+(Above is pseudocode. Apply the pattern in TypeScript.)
+
+### Error Handling
+
+- Never silently catch errors
+- All external data (spreadsheet or JSON input) is validated once, in
+  `src/io/validateInput.ts`, before it reaches `buildProblem`. Downstream
+  code trusts the typed `Problem` and does not re-validate.
+- Validation is hand-written TypeScript. Do not add Zod or another schema
+  library (see Decisions Made).
+- Messages are for non-expert admins: plain language, naming the tab and row
+  (or the section, slot, or blackout window) involved. See PLAN.md for the
+  phrasing style.
+- Constraint violations are results, not errors. They are returned and
+  shown, never thrown.
+
+### Code Maintainability (HUMAN-MAINTAINED CODEBASE)
+
+**This code will be maintained by humans.** Write code that is easy to understand and modify.
+
+**DRY (Don't Repeat Yourself):**
+- **Never duplicate helper functions** across test files
+- Shared test helpers (for example, loading `samples/tiny.json` or building
+  a small schedule) go in `src/testing/`. Propose the file before creating it.
+- If you find yourself copying code, extract it to a shared location first
+
+**Documentation:**
+- Write comments for exported functions
+- Explain "why" not just "what" in complex logic
+- Don't over-comment obvious code
+
+**Code Organization:**
+- Keep functions focused (single responsibility)
+- Use descriptive names that explain intent
+- Group related functionality in the same file
+- Don't create files with just one small function (constraint files are the
+  exception: one constraint per file, by design)
+
+### File Organization (MANDATORY)
+
+**BEFORE creating ANY file, read:** [FILE-ORGANIZATION.md](FILE-ORGANIZATION.md)
+
+**Critical rules:**
+- Root = MINIMAL (README, ROADMAP, LICENSE, CLAUDE.md, `index.html`, configs only)
+- Design and user-facing docs go in `docs/`; hand-worked examples in `docs/examples/`
+- Sample datasets go in `samples/`
+- AI context goes in `.claude/`
+- Source code goes in `src/`, one folder per concern, as laid out in PLAN.md
+- Source files are `camelCase.ts`; tests are `camelCase.test.ts` next to the file they test
+- **Always propose location before creating**
+
+## Current Project State
+
+### What Works
+
+- Vite + React 19 + TypeScript scaffold; `src/ui/App.tsx` is a placeholder page
+- Vitest and oxlint wired up; coverage via `@vitest/coverage-v8` with 80% thresholds
+- Seeded RNG (`src/util/rng.ts`, mulberry32) with 4 passing tests
+- Design plan (`docs/PLAN.md`) and hand-worked pathway example (`docs/examples/eng-pathway.md`)
+- `samples/tiny.json` (the ENG pathway as a dataset) and `samples/tiny.expected.json`
+  (blocked slots, depths, all 36 course pairs, two reference schedules)
+- All tracked files are ASCII-only
+- `npm test`, `npm run lint`, and `npm run build` pass
+
+### Known Issues
+
+- **`npm run test:coverage` fails (branches 50%).** `rng.pick()` is only
+  tested with an empty array; its normal path (returning an element) has no
+  test. One test picking from a non-empty array fixes it.
+- **`src/ui/App.tsx` is at 0% coverage.** It is a placeholder. Component
+  tests need a DOM environment (jsdom) and React Testing Library, which
+  arrive with the real UI in M5. Its weight in the totals shrinks as M1-M4
+  code lands, but it still counts until then.
+
+### Decisions Made
+
+- **Input validation: hand-written, no schema library.** `validateInput.ts`
+  checks the input directly and produces the plain-language, tab-and-row
+  messages. Zod was rejected as clunky for this. A later tool will generate
+  spreadsheets in the accepted format; its output is treated like internal
+  data, so friendly messages for hand-edited sheets matter more than schema
+  machinery.
+- **Coverage is enforced.** 80% on statements, branches, functions, and
+  lines, measured over all of `src/` (see Testing Philosophy).
+- **No HOMEWORK-MANIFESTO.md.** Intentional; see Code Authorship.
+
+### Open Decisions
+
+- **Spreadsheet library (M6):** SheetJS vs. ExcelJS; CSV is the fallback.
+- **Option difference threshold (M4):** 10% is a starting guess; tune it on
+  the department sample.
+
+### Planned Features
+- See [../ROADMAP.md](../ROADMAP.md) for the full milestone breakdown
+
+### Test Files Location
+See [FILE-ORGANIZATION.md](FILE-ORGANIZATION.md) for test paths and naming conventions.
+
+## Commands You Should Know
+
+```bash
+# Development
+npm run dev              # Local dev server (Vite)
+npm run test:watch       # Auto-run tests (use this during coding!)
+npm test                 # Run all tests once
+npm run test:coverage    # Run all tests with coverage (fails below 80%)
+npx vitest run src/model # Run the tests in one folder
+
+# Quality checks before committing
+npm run test:coverage && npm run lint && npm run build
+
+# Other
+npm run preview          # Serve the production build locally
+```
+
+There is no CLI. The app runs in the browser; the solver core is exercised
+through tests until the UI exists (M5).
+
+## Current Phase Goals
+
+**Milestone 1 - Data model and checker.** Full checklist in
+[../ROADMAP.md](../ROADMAP.md#m1-data-model-and-checker-days-1-2).
+
+Suggested order (each step leans on the one before it):
+1. `src/model/types.ts` - the shared types (Course and Section kept separate)
+2. `src/model/slotOverlap.ts` - slot vs. slot and slot vs. blackout overlap
+3. `src/model/prereqGraph.ts` - cycles, ancestor sets, depth with `level` floor, components
+4. `src/model/takeTogetherPairs.ts` - pair classes, weights, reasons
+5. Pathway tests - reproduce the `eng-pathway.md` matrix from both prerequisite styles
+6. `src/io/validateInput.ts`, then `src/io/buildProblem.ts`
+7. `src/constraints/hard/*` - one file each, with `check` and `localCost`
+8. `src/checker/checkSchedule.ts` - tested against valid and deliberately broken `samples/tiny` schedules
+
+**Done when:** every M1 box in ROADMAP.md is checked, the pathway tests
+match the oracle exactly, and the checker reports zero violations for both
+reference schedules in `tiny.expected.json`.
+
+## Common Pitfalls to Avoid
+
+### DON'T:
+- Skip tests because "it's just a small change"
+- Import React or DOM APIs into the solver core
+- Let raw input past `validateInput.ts`
+- Use `Math.random()` (use `src/util/rng.ts`)
+- Compute pair classes from directly-listed prerequisites instead of ancestor sets and depths
+- Let a course stand in for a section, or vice versa
+- Write code without reading existing patterns first
+- Include emojis in any code or documentation
+- Create new files when editing existing ones would work
+- **Create files in root directory** (see FILE-ORGANIZATION.md)
+- Pull in conventions from `.claude/Sample TS Project/`
+
+### DO:
+- Run `npm run test:watch` while coding
+- Read the relevant section of PLAN.md before starting a file
+- Read similar existing code first
+- Use characters from the 128 standard ASCII characters
+- Ask clarifying questions before big changes
+- Update tests when changing behavior
+- Keep functions small and focused
+- Tick the box in ROADMAP.md when an item is done
+
+## Documentation
+
+- [../docs/PLAN.md](../docs/PLAN.md) - **How it works** (design)
+- [../ROADMAP.md](../ROADMAP.md) - **What to build** (milestones, progress)
+- [../docs/examples/eng-pathway.md](../docs/examples/eng-pathway.md) - **Hand-worked test oracle** for take-together pairs
+- [../samples/README.md](../samples/README.md) - **Sample datasets** and what each one tests
+- [FILE-ORGANIZATION.md](FILE-ORGANIZATION.md) - **Where to put files** (mandatory)
+- [PROMPT-QUICK-REF.md](PROMPT-QUICK-REF.md) - **Copy-paste prompts** for the programmer
+- `session-summaries/` - **One summary per session**, including who wrote what
+
+## Key Architectural Decisions
+
+Short versions; the full reasoning is in PLAN.md.
+
+### Why CSP and not machine learning?
+Every decision must be explainable and checkable by hand. No training data,
+nothing tied to one university.
+
+### Why no server or storage?
+The data never leaves the admin's machine: file in, file out. That also
+makes hosting a static site.
+
+### Why does every constraint have both `check()` and `localCost()`?
+Local search tries thousands of moves. Re-scoring the whole schedule per
+move is O(n^2); `localCost` only looks at the moved section (O(n)). A test
+keeps the two in agreement.
+
+### Why build the checker before the solver?
+It is the independent proof that a schedule is valid, and the main testing
+tool for everything the solver does.
+
+### Why JSON samples first?
+The samples use the same shape the workbook reader will produce, so the
+whole solver can be built and tested before any spreadsheet or UI code
+exists.
+
+### Why several options instead of one answer?
+The output goes to a department meeting, not straight into use. Real
+alternatives are more useful than a single take-it-or-leave-it schedule.
+
+### Why enforce coverage?
+A failing threshold is smoke: it points at code with a missing or broken
+test before anyone has to notice the bug. That keeps the codebase easy to
+maintain and hard to break, which matters more in a hybrid workflow where
+not every line was written by the person maintaining it.
+
+### Why hand-written validation instead of a schema library?
+The error messages are the product: a non-expert admin needs "Sections row
+14: instructor 'Dr. Smth' is not on the Instructors tab", not a schema path.
+Writing the checks directly keeps those messages simple to produce.
+
+## Session Checklist
+
+At the start of each session, verify:
+- [ ] Read this file (PROJECT-CONTEXT.md)
+- [ ] Read [../ROADMAP.md](../ROADMAP.md) - Know what to build
+- [ ] Run `npm test` to confirm baseline
+- [ ] Check git status and branch for uncommitted changes
+- [ ] Identify current milestone and next item from the roadmap
+
+Before ending session:
+- [ ] All tests pass and coverage is at or above 80% (`npm run test:coverage`)
+- [ ] Lint is clean (`npm run lint`)
+- [ ] No build or type errors (`npm run build`)
+- [ ] ROADMAP.md boxes and "Current Project State" above reflect what was done
+- [ ] Session summary written in `session-summaries/`, noting which code the
+      agent wrote, which the programmer wrote, and anything the programmer
+      wants walked through again

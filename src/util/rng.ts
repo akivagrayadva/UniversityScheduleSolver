@@ -2,7 +2,7 @@
  * Seeded pseudo-random number generator (mulberry32).
  *
  * All randomness in the solver goes through this so that the same input and
- * the same seed always produce the same schedule — a run can be reproduced
+ * the same seed always produce the same schedule -- a run can be reproduced
  * and hand-checked.
  */
 export interface Rng {
