@@ -22,3 +22,9 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Agent reference material (not part of this project; delete after development)
+.claude/Sample TS Project/
+
+# Test coverage reports (npm run test:coverage)
+coverage

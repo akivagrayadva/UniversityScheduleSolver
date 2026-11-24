@@ -7,62 +7,62 @@ item is in [docs/PLAN.md](docs/PLAN.md).
 Day labels are a guide, not a contract. If a day slips, the next stretch
 item is what gets dropped, never a core one.
 
-## M0 — Scaffold *(day 1, morning)*
+## M0: Scaffold *(day 1, morning)*
 
 - [x] Vite + React + TypeScript project
 - [x] Vitest + oxlint wired up (`npm test`, `npm run lint`)
 - [x] Seeded RNG (`src/util/rng.ts`) with tests
 - [x] Design plan (`docs/PLAN.md`)
 - [x] Hand-worked pathway example (`docs/examples/eng-pathway.md`)
-- [x] `samples/tiny.json` — the ENG pathway example as a dataset (JSON, same shape the workbook reader will produce), with `tiny.expected.json`
+- [x] `samples/tiny.json`: the ENG pathway example as a dataset (JSON, same shape the workbook reader will produce), with `tiny.expected.json`
 
-## M1 — Data model and checker *(days 1–2)*
+## M1: Data model and checker *(days 1-2)*
 
-- [ ] `model/types.ts` — Course, Section (kept separate), TimeSlot, Blackout, Room, Instructor, Qualification, ConflictGroup, Prerequisite, TakeTogetherGroup, Settings, Schedule, Violation
-- [ ] `model/slotOverlap.ts` — slot-vs-slot and slot-vs-blackout overlap (shared day + overlapping times)
-- [ ] `model/prereqGraph.ts` — graph over the whole catalog, cycle detection, ancestor sets, depth (longest chain with `level` floor), components
-- [ ] `model/takeTogetherPairs.ts` — classify course pairs (explicit / sequential / take-together / neutral) with weights and reasons
+- [ ] `model/types.ts`: Course, Section (kept separate), TimeSlot, Blackout, Room, Instructor, Qualification, ConflictGroup, Prerequisite, TakeTogetherGroup, Settings, Schedule, Violation
+- [ ] `model/slotOverlap.ts`: slot-vs-slot and slot-vs-blackout overlap (shared day + overlapping times)
+- [ ] `model/prereqGraph.ts`: graph over the whole catalog, cycle detection, ancestor sets, depth (longest chain with `level` floor), components
+- [ ] `model/takeTogetherPairs.ts`: classify course pairs (explicit / sequential / take-together / neutral) with weights and reasons
 - [ ] Pathway tests: reproduce the `eng-pathway.md` matrix exactly, from both full-chain and most-recent-only prerequisites; level-floor case
-- [ ] `io/validateInput.ts` — plain-language errors with tab + row numbers (unknown courses, prerequisite cycles, bad times)
-- [ ] `io/buildProblem.ts` — validated input → CSP problem
+- [ ] `io/validateInput.ts`: plain-language errors with tab + row numbers (unknown courses, prerequisite cycles, bad times)
+- [ ] `io/buildProblem.ts`: validated input -> CSP problem
 - [ ] All hard constraints in `constraints/hard/` (one file each, including `blackoutNever`), each with `check` and `localCost`
-- [ ] `checker/checkSchedule.ts` — re-verification of any schedule using `check()` only
+- [ ] `checker/checkSchedule.ts`: re-verification of any schedule using `check()` only
 - [ ] Checker tests against `samples/tiny` (both valid and deliberately broken schedules)
 
-## M2 — Core solver, hard constraints only *(day 3)*
+## M2: Core solver, hard constraints only *(day 3)*
 
-- [ ] `trace/trace.ts` — structured trace events
-- [ ] `solver/prune.ts` — node consistency, unplaceable-section reporting
-- [ ] `solver/ordering.ts` — sections: MRV, deepest course first, degree, course id; values: lowest soft cost, seeded tie-break
-- [ ] `solver/backtrack.ts` — backtracking + forward checking under a budget
-- [ ] `solver/solve.ts` — single-run orchestrator
+- [ ] `trace/trace.ts`: structured trace events
+- [ ] `solver/prune.ts`: node consistency, unplaceable-section reporting
+- [ ] `solver/ordering.ts`: sections: MRV, deepest course first, degree, course id; values: lowest soft cost, seeded tie-break
+- [ ] `solver/backtrack.ts`: backtracking + forward checking under a budget
+- [ ] `solver/solve.ts`: single-run orchestrator
 - [ ] Solves `samples/tiny`; checker confirms zero hard violations
 
-## M3 — Soft constraints and repair *(day 4, morning)*
+## M3: Soft constraints and repair *(day 4, morning)*
 
 - [ ] Soft constraints in `constraints/soft/` (prime time, blackout avoid, instructor preference, room fit, section spread)
-- [ ] `constraints/soft/takeTogetherOverlap.ts` — weight × fractional section overlap per take-together pair
+- [ ] `constraints/soft/takeTogetherOverlap.ts`: weight x fractional section overlap per take-together pair
 - [ ] Test: the `localCost` terms add up to the same total as `check()` for every constraint
-- [ ] `solver/cost.ts` — weighted cost (Off/Low/Medium/High → 0/1/5/20)
-- [ ] `solver/minConflicts.ts` — soft-cost improvement and over-constrained fallback, using `localCost`
+- [ ] `solver/cost.ts`: weighted cost (Off/Low/Medium/High -> 0/1/5/20)
+- [ ] `solver/minConflicts.ts`: soft-cost improvement and over-constrained fallback, using `localCost`
 - [ ] On `samples/tiny`: cost 0 with 5 slots, cost 1 with 4 slots (matches `eng-pathway.md`)
-- [ ] `samples/impossible.json` — returns a best-effort schedule with flagged violations, no crash
+- [ ] `samples/impossible.json`: returns a best-effort schedule with flagged violations, no crash
 
-## M4 — Multiple results *(day 4, afternoon)*
+## M4: Multiple results *(day 4, afternoon)*
 
-- [ ] `compare/diffSchedules.ts` — sections that differ between two schedules
-- [ ] `solver/diversity.ts` — penalty for repeating earlier options' assignments
-- [ ] `solver/solveMany.ts` — N distinct options (≥10% different), ranked, each checked and traced
-- [ ] Deterministic batch: same input + base seed ⇒ same options
+- [ ] `compare/diffSchedules.ts`: sections that differ between two schedules
+- [ ] `solver/diversity.ts`: penalty for repeating earlier options' assignments
+- [ ] `solver/solveMany.ts`: N distinct options (>=10% different), ranked, each checked and traced
+- [ ] Deterministic batch: same input + base seed => same options
 
-## M5 — User interface *(days 5–6)*
+## M5: User interface *(days 5-6)*
 
-- [ ] Solver in a Web Worker with progress ("Building option 2 of 3…")
+- [ ] Solver in a Web Worker with progress ("Building option 2 of 3...")
 - [ ] Step 1: Load (template download, file drop)
 - [ ] Step 2: Review (validation messages, derived course pairs, priority toggles, number of options)
 - [ ] Step 3: Results (options summary table, one timetable grid with room/instructor/course filter, violations, "why here?")
 
-## M6 — Spreadsheet I/O and release *(day 6)*
+## M6: Spreadsheet I/O and release *(day 6)*
 
 - [ ] Choose `.xlsx` library (SheetJS vs. ExcelJS)
 - [ ] `io/readWorkbook.ts`, `io/writeSchedule.ts` (one tab per option + summary tab)
@@ -70,7 +70,7 @@ item is what gets dropped, never a core one.
 - [ ] `samples/department` (~200 sections, produced by a small generator script)
 - [ ] Deploy as a static site (GitHub Pages)
 
-## M7 — Class report *(day 7)*
+## M7: Class report *(day 7)*
 
 - [ ] Experiment: plain backtracking vs. +forward checking vs. +MRV vs. +min-conflicts
 - [ ] Experiment: take-together overlap with the constraint Off vs. High on `samples/department`
