@@ -1,0 +1,469 @@
+# Course Correction — Project Plan
+
+A browser-based tool that builds weekly university course schedules using
+constraint satisfaction (CSP). The admin loads a spreadsheet, chooses a few
+priorities, clicks **Solve**, and gets several alternative schedules to
+compare, each with a report that explains every decision.
+
+Progress is tracked in [ROADMAP.md](../ROADMAP.md).
+
+## Guiding principles
+
+1. **KISS.** No bells and whistles until the core works.
+2. **Modularity.** One file = one task or algorithm.
+3. **Transparency.** Every pruning, assignment, backtrack and repair is
+   traced. An independent checker re-verifies the output from scratch.
+4. **Good beats perfect.** The goal is *minimum* constraint violations.
+   An unsolvable input yields the best schedule found plus a list of issues
+   for admin review — never a crash or a blank screen.
+5. **Non-expert users.** No console, no install, no tutorial. Open a link,
+   load a file, click Solve.
+
+## Non-goals
+
+- No machine learning / training on past schedules. Pure CSP.
+- Nothing specific to one university or one term system. The solver only
+  knows "a weekly pattern of named time slots"; quarters vs. semesters never
+  enter the model.
+- No storage. No server, no database, no `localStorage`, no cookies. Input
+  file in, output file out; the data never leaves the admin's machine.
+- Cross-listed courses and lecture/lab linking get no special handling
+  (see "Known simplifications").
+
+## Platform
+
+| Concern       | Choice                                             |
+|---------------|----------------------------------------------------|
+| Language      | TypeScript                                         |
+| UI            | React (via Vite)                                   |
+| Tests         | Vitest                                             |
+| Hosting       | Static site (e.g. GitHub Pages) — no backend       |
+| Heavy compute | Solver runs in a Web Worker so the page stays live |
+
+The solver core (`src/model`, `src/constraints`, `src/solver`,
+`src/checker`, `src/trace`) is plain TypeScript with **no React or DOM
+imports**, so it can be tested in Node and reused in other front ends.
+
+## Input: one spreadsheet, one tab per concept
+
+The key distinction is between **what is possible** (Adam *can* teach
+ENG 456) and **what is needed this term** (Winter *needs* two sections of
+ENG 456). The first kind of tab is a reusable catalog; the second changes
+every term.
+
+| Tab                | One row per…            | Columns                                                                 |
+|--------------------|-------------------------|-------------------------------------------------------------------------|
+| *Catalog (reusable)* | | |
+| **Courses**        | course                  | `id`, `title` (optional), `level` (optional: `Freshman` / `Sophomore` / `Junior` / `Senior` / `Graduate`, or `0`–`4`) |
+| **Prerequisites** *(optional)* | (course, requirement) | `course`, `requires`, `type` (`prereq` / `coreq`) — drives take-together spread (see "Student pathways") |
+| **TakeTogether** *(optional)*  | (group, course)       | `group`, `course` — courses students commonly take in the same term with no prerequisite link (e.g. a first-year package) |
+| **Qualifications** | (instructor, course)    | `instructor`, `course` — *who can teach what*                           |
+| **Instructors**    | instructor              | `id`, `name`, `maxSections`, `unavailableSlots`, `preferredSlots`       |
+| **Rooms**          | room                    | `id`, `capacity`, `features` (comma list, e.g. `lab, projector`)        |
+| **TimeSlots**      | meeting block           | `id`, `group` (e.g. `MWF50`, `TR75`, `LAB3H`), `days` (`MWF`), `start`, `end`, `primeTime` (Y/N) |
+| **Blackouts** *(optional)* | time window     | `name`, `days`, `start`, `end`, `rule` (`Never` / `Avoid`) — e.g. *Common Hour, W, 12:00, 13:30, Never* |
+| *This term*        | | |
+| **Sections**       | section needed this term| `id`, `course`, `enrollment`, `slotGroup`, `requiredFeatures`, `instructor` (optional pin) |
+| **ConflictGroups** | (group, section)        | `group`, `section` — sections that must not overlap (e.g. a lecture and its lab, or a cohort's required courses) |
+| **Settings**       | soft constraint         | `constraint`, `priority` (`Off` / `Low` / `Medium` / `High`)            |
+
+Notes:
+- `slotGroup` ↔ `TimeSlots.group` is a plain string match. Each university
+  defines whatever groups match its calendar.
+- **Blackouts** are windows, not slots: any slot that shares a day with the
+  window and overlaps its times is affected (same overlap test as
+  slot-vs-slot). `Never` removes those slots outright; `Avoid` makes them a
+  soft penalty. Messages name the window: *"MWF 12:00 is blocked: it meets
+  during Common Hour (W 12:00–13:30)."*
+- A template workbook (with a filled-in example) is downloadable from the
+  app. Input validation reports problems in plain language with tab + row
+  numbers, e.g. *"Sections row 14: instructor 'Dr. Smth' is not on the
+  Instructors tab."*
+
+### Courses vs. sections
+
+A **course** is a catalog entry (ENG 201). A **section** is one scheduled
+meeting of a course this term (ENG 201-01, ENG 201-02). They never stand in
+for each other:
+
+| Concept | Belongs to | Used by |
+|---|---|---|
+| title, level | course | prerequisite depth, ordering, reports |
+| prerequisites, coreqs, TakeTogether | course | take-together pairs |
+| qualifications (who can teach it) | course | `instructorQualified` |
+| enrollment, slot group, room features, instructor pin | section | unary constraints, pruning |
+| time slot, room, instructor (the solver's choice) | section | everything in the schedule |
+| ConflictGroups | section | `conflictGroup` |
+
+Consequences:
+- **The prerequisite graph covers every course in the catalog**, offered
+  this term or not. If ENG 201 isn't offered this term, ENG 202 and ENG 350
+  are still recognized as take-together, because the graph still contains
+  201. Pairs are then scored only between courses that have sections.
+- **Course-level rules aggregate over sections.** Take-together overlap is
+  a fraction over section pairs; section spread compares sections of the
+  same course.
+- **Validation** checks that every `Sections.course`, `Prerequisites`,
+  `TakeTogether` and `Qualifications` entry names a course on the Courses
+  tab. A course with no sections this term is fine (not offered).
+
+## CSP formulation
+
+- **Variables:** sections.
+- **Values:** triples `(timeSlot, room, instructor)`.
+- **Domains:** built by pruning against single-section (unary) constraints.
+  The instructor dimension is small in practice because qualification lists
+  have little overlap outside intro courses.
+
+### Hard constraints (must hold; very large penalty if violated)
+
+| File                    | Kind   | Rule                                                     |
+|-------------------------|--------|----------------------------------------------------------|
+| `slotGroup.ts`          | unary  | Slot's group matches the section's `slotGroup`           |
+| `roomCapacity.ts`       | unary  | Room capacity ≥ section enrollment                       |
+| `roomFeatures.ts`       | unary  | Room has every feature the section requires              |
+| `instructorQualified.ts`| unary  | Instructor is qualified for the course (or is the pin)   |
+| `instructorAvailable.ts`| unary  | Instructor is not unavailable in that slot               |
+| `blackoutNever.ts`      | unary  | Slot doesn't touch a `Never` blackout window             |
+| `roomClash.ts`          | binary | No two sections in the same room in overlapping slots    |
+| `instructorClash.ts`    | binary | No instructor in two overlapping slots                   |
+| `conflictGroup.ts`      | binary | Sections in the same group don't overlap                 |
+| `instructorMaxLoad.ts`  | global | Instructor teaches ≤ `maxSections`                       |
+
+### Soft constraints (weighted penalties; weights from Settings)
+
+| File                      | Penalizes                                                |
+|---------------------------|----------------------------------------------------------|
+| `primeTime.ts`            | Section placed in a non-prime-time slot                  |
+| `blackoutAvoid.ts`        | Section placed in a slot touching an `Avoid` blackout window |
+| `instructorPreference.ts` | Instructor teaching outside their preferred slots        |
+| `roomFit.ts`              | Wasted seats (small class in a big hall)                 |
+| `sectionSpread.ts`        | Multiple sections of one course at the same time         |
+| `takeTogetherOverlap.ts`  | Overlap between courses a student could take in the same term (see "Student pathways") |
+
+Priority → weight: `Off = 0`, `Low = 1`, `Medium = 5`, `High = 20`.
+Take-together overlap and blackout-avoid default to `High`; the others
+default to `Medium`. Hard-constraint violations are weighted far above any
+possible soft total, so one weighted cost function ranks every schedule.
+
+All constraints share one interface (roughly):
+
+```ts
+interface Constraint {
+  id: string;
+  kind: "hard" | "soft";
+  scope: "unary" | "binary" | "global";
+  /** Whole schedule, written for obviousness, not speed. Used by the checker. */
+  check(schedule: Schedule, problem: Problem): Violation[];
+  /** Cost of the terms involving one section only. Used by the solver. */
+  localCost(section: SectionId, value: Value, schedule: Schedule, problem: Problem): number;
+}
+```
+
+Why two methods: local search tries thousands of moves, and re-scoring the
+whole schedule for each one is O(n²) per move, which is far too slow.
+`localCost` only looks at pairs involving the moved section (O(n)). A test
+asserts that the `localCost` terms add up to the same total that `check`
+reports, so the fast path can never silently disagree with the
+straightforward one.
+
+## Student pathways: take-together spread
+
+**The problem.** Say ENG 101 is a prerequisite for both ENG 201 and ENG 350.
+Putting 101 at 9:00 and both 201 and 350 at 10:00 breaks no rule, but a
+student who just finished 101 can't take both 201 and 350. Putting 101 and
+201 at 9:00 and 350 at 10:00 is better: nobody takes 101 and 201 in the same
+term, so that overlap costs nothing. A prerequisite can safely share a slot
+with the courses that require it, but courses that share a prerequisite
+should *not* overlap.
+
+**The rule.** Two courses can be taken in the same term unless one is an
+ancestor of the other in the prerequisite graph. Everything below is
+computed from **ancestor sets** and **depths**, never from which
+prerequisites happen to be listed directly. So a catalog that lists full
+chains (`101 201 301 → 302`) and one that lists only the most recent
+prerequisite (`301 → 302`) produce exactly the same pairs and weights.
+
+**Graph facts** (`model/prereqGraph.ts`):
+
+1. Build a directed graph from the Prerequisites tab (`requires → course`).
+   Redundant links are harmless. Validation reports any cycle with its
+   path, e.g. *"ENG 201 → ENG 350 → ENG 201"*.
+2. **Ancestor set** of each course: everything reachable backwards (DFS).
+3. **Depth** of each course: the length of the *longest* prerequisite chain
+   leading to it, with the course's `level` as a floor:
+
+   ```
+   depth(c) = max( level(c),  1 + max(depth(p) for each prerequisite p) )
+              (level defaults to 0; a course with no prerequisites has depth = its level)
+   ```
+
+   - Levels: `Freshman = 0`, `Sophomore = 1`, `Junior = 2`, `Senior = 3`,
+     `Graduate = 4`.
+   - `level` handles class-standing prerequisites ("junior standing or
+     above") the way a prerequisite chain would, and it flows downstream: a
+     course requiring a `Junior`-level course gets depth ≥ 3.
+   - The longest chain is unaffected by redundant links; the shortest would
+     not be.
+4. **Component** of each course: courses connected by any prerequisite
+   links, in either direction. Cross-department prerequisites (MATH 151 →
+   PHYS 201) join components, which is correct.
+
+**Pair classification** (`model/takeTogetherPairs.ts`), for courses A and B:
+
+| Class | When | Overlap |
+|---|---|---|
+| **Explicit take-together** | coreq, or same TakeTogether group | penalized, full weight (the admin said so; overrides everything else) |
+| **Sequential** | A is an ancestor of B, or vice versa | free |
+| **Take-together** | same component, neither is an ancestor of the other | penalized, weighted (below) |
+| **Neutral** | different components, including **islands** (courses with no prerequisite links, like a one-off seminar) | neither penalized nor rewarded |
+
+**Pair weight:**
+
+```
+gap        = |depth(A) − depth(B)|
+weight     = 2^(−gap) × (1 + max(depth(A), depth(B)))
+             (explicit pairs: gap is treated as 0)
+```
+
+- **`2^(−gap)` (closeness):** courses at the same depth (siblings, like
+  202/301/350) are the likeliest to be taken together. Each level apart
+  halves the weight.
+- **`1 + max depth` (seniority):** the students who feel a pair's conflict
+  are those eligible for the deeper course. Seniors and graduate students
+  have the least flexibility and the fewest alternatives, so their conflicts
+  cost more. Depth (with the `level` floor) is the university-neutral
+  stand-in for course numbers, since numbering conventions (100- vs.
+  1000-level, letter codes) vary.
+
+**Cost** (`constraints/soft/takeTogetherOverlap.ts`): for each take-together
+pair of courses A and B,
+
+```
+overlap(A, B) = (number of overlapping (A-section, B-section) pairs) / (|A sections| × |B sections|)
+cost(A, B)    = weight(A, B) × overlap(A, B)
+```
+
+- Single-section courses have overlap 0 or 1.
+- If ENG 201 has 3 sections and one of them overlaps ENG 350, the overlap is
+  1/3, since students can still pick another section.
+- A fraction gives the search a gradient to follow and is easy to check by
+  hand.
+
+**Worked example:** a 9-course English pathway, classified pair by pair and
+solved by hand, is in [docs/examples/eng-pathway.md](examples/eng-pathway.md).
+It is also the `samples/tiny` dataset and the reference for this feature's
+tests.
+
+**No reward for overlapping sequential pairs.** When time slots are scarce
+(prime time makes them scarcer), some overlap is unavoidable. Because only
+take-together overlaps cost anything, the solver puts unavoidable overlaps
+on sequential or unrelated pairs by itself, so prerequisites get "buried"
+under the courses that need them without any extra rule.
+
+**Transparency:**
+- The Review step lists every derived pair with its class, weight and
+  reason, e.g. *"ENG 202 & ENG 350: take-together, weight 3 (neither
+  requires the other; both depth 2)"* or *"ENG 101 & ENG 301: may share a
+  time (ENG 301 requires ENG 101 via ENG 201)"*.
+- Violations read like *"ENG 201-01 and ENG 350-01 both meet MWF 10:00.
+  Students who have completed ENG 101 can't take both."*
+
+## Solver pipeline
+
+Each step is its own file in `src/solver/`; `solve.ts` only orchestrates.
+
+1. **`prune.ts` — node consistency.** Remove every domain value that breaks a
+   unary constraint, logging the reason counts per section. A section left
+   with an empty domain is reported immediately as **unplaceable** with the
+   reason (e.g. *"CS-101-01: no room seats 250"*) and is left unscheduled.
+2. **`backtrack.ts` — backtracking + forward checking**, with ordering
+   from `ordering.ts`:
+   - **MRV:** pick the section with the fewest remaining values.
+   - **Deepest course first:** break ties by course depth, highest first.
+     Deep courses have the fewest sequential partners (fewest free
+     overlaps) and the most expensive conflicts, so they're the most
+     constrained and get first pick of slots. Shallow courses like 101 can
+     overlap almost anything for free, so they go last and fill the gaps,
+     which is how prerequisites end up "buried."
+   - **Degree:** then by how many other sections it constrains.
+   - **Final tie-break:** course id, then section id. No random ordering of
+     sections.
+   - **Value order: lowest soft cost first** (via `localCost`), with seeded
+     random tie-breaks so different options explore different schedules.
+     Good schedules appear early. (Full LCV, "the value that removes the
+     fewest neighbour options", is a stretch goal: with thousands of
+     values per section it is expensive.)
+   - Runs under a step/time budget.
+3. **`minConflicts.ts` — local search.**
+   - If backtracking found a full schedule: improve the soft cost while
+     keeping all hard constraints satisfied.
+   - If backtracking ran out of budget: start from its best partial
+     schedule and minimize the total weighted cost (hard + soft).
+4. **Result:** best schedule found + all remaining violations, each marked
+   *needs admin review*. Zero violations is the happy path, not the only
+   acceptable one.
+
+**Determinism:** all randomness goes through a seeded RNG (`util/rng.ts`).
+Same input + same seed ⇒ same output, so any run can be reproduced and
+hand-checked.
+
+## Multiple results
+
+The solver's output is never final: an expert reviews it and a department
+meeting decides. So instead of one answer, the solver returns **several
+distinct options** (default 3, admin-adjustable) for the meeting to work from.
+Even when many conflict-free schedules exist, a choice between real
+alternatives is more useful than a single take-it-or-leave-it answer. This is
+where extra compute time pays off for the user.
+
+How (`solver/solveMany.ts`, orchestrating the single-run `solve.ts`):
+
+1. **Option 1** is a normal run with seed `s`.
+2. **Option k** runs with seed `s + k` *plus* a diversity penalty
+   (`solver/diversity.ts`): a small soft cost for every section given the
+   same (slot, room, instructor) it had in an earlier option. That pushes the
+   search toward genuinely different schedules instead of reshuffles.
+   - The diversity penalty is always lower than any Medium/High soft
+     constraint, so it never trades real quality for novelty.
+3. **Dedupe:** `compare/diffSchedules.ts` counts how many sections differ
+   between two schedules. A new result that differs from an earlier option in
+   fewer than 10% of sections is discarded and retried with the next seed
+   (bounded attempts). If the problem has fewer distinct good schedules than
+   requested, it returns fewer options and says so.
+4. **Rank** options by (hard violations, then total soft cost).
+5. **Check each option independently** with the checker, and keep a
+   separate trace for each.
+
+Options run one after another in the Web Worker, with progress shown
+("Building option 2 of 3…") and a time budget per option. The whole batch is
+deterministic: same input + same base seed ⇒ same set of options.
+
+What the admin sees (Results step):
+
+| Option | Hard violations | Take-together | Prime-time | Instructor pref. | Room fit | Section spread | Differs from #1 |
+|--------|-----------------|---------------|------------|------------------|----------|----------------|-----------------|
+| 1      | 0               | 0             | 3          | 1                | 12       | 0              | —               |
+| 2      | 0               | 1.5           | 5          | 0                | 9        | 1              | 41 sections     |
+| 3      | 1 ⚠             | 0             | 1          | 0                | 8        | 0              | 57 sections     |
+
+Clicking an option opens its timetable, violations and "why here?".
+"Download all" produces one workbook with a tab per option plus a summary tab.
+*(Stretch: a compare view that highlights the sections that differ between
+two options.)*
+
+## Transparency
+
+- **Trace (`trace/trace.ts`).** Structured events:
+  `{ step, phase, event: "prune" | "assign" | "backtrack" | "repair", section, value, reason }`.
+  The UI shows a summary; the full trace downloads as CSV.
+- **"Why here?" per section.** E.g. *"360 options → 24 after pruning
+  (300 room too small, 36 instructor unavailable). Chosen: TR 10:30, Room
+  B12, Dr. Lee. Soft cost 0."*
+- **Checker (`checker/checkSchedule.ts`).** Takes the input and the output
+  schedule and recomputes every violation from scratch using each
+  constraint's plain `check()`, never the solver's fast `localCost` path or
+  any solver state. It is both the user-facing proof and the main testing
+  tool. **Built before the solver.**
+
+## User interface (3-step wizard)
+
+1. **Load** — download the template, or drop in a filled workbook.
+2. **Review** — validation results in plain language; the derived
+   take-together and sequential course pairs with their reasons; set
+   soft-constraint priorities with Off/Low/Medium/High toggles.
+3. **Results** — options summary table (see "Multiple results"); for each
+   option one timetable grid (days × time slots) with a filter by room /
+   instructor / course, violations list, "why here?" on click; download one
+   option or all of them (spreadsheet) and the traces (CSV).
+
+## Project layout
+
+```
+src/
+  model/        types.ts, slotOverlap.ts, prereqGraph.ts, takeTogetherPairs.ts
+  io/           readWorkbook.ts, validateInput.ts, buildProblem.ts, writeSchedule.ts
+  constraints/
+    hard/       slotGroup.ts, roomCapacity.ts, roomFeatures.ts, instructorQualified.ts,
+                instructorAvailable.ts, blackoutNever.ts, roomClash.ts, instructorClash.ts,
+                conflictGroup.ts, instructorMaxLoad.ts
+    soft/       primeTime.ts, blackoutAvoid.ts, instructorPreference.ts, roomFit.ts,
+                sectionSpread.ts, takeTogetherOverlap.ts
+  solver/       prune.ts, ordering.ts, backtrack.ts, minConflicts.ts, cost.ts, solve.ts,
+                diversity.ts, solveMany.ts
+  compare/      diffSchedules.ts
+  checker/      checkSchedule.ts
+  trace/        trace.ts
+  util/         rng.ts
+  ui/           React components for the wizard
+  worker/       solver.worker.ts
+samples/        tiny (hand-solvable), impossible (over-constrained), department (~200 sections)
+docs/           PLAN.md, examples/ (hand-worked reference cases)
+```
+
+## Scope for a one-week build
+
+The plan is sized for about a week. Everything above is **core** unless
+marked stretch.
+
+**Where the complexity actually is:**
+
+| Area | Size | Risk | Notes |
+|---|---|---|---|
+| Student pathways | ~200 lines, pure functions | Low | Fully specified; hand-worked test oracle already exists |
+| Constraints (16 files) | ~20–40 lines each | Low | Mostly one-liners over precomputed tables |
+| Backtracking + FC | Medium | **Medium** | Keep domains as index arrays; optimize only if the department sample is slow |
+| Min-conflicts | Medium | **Medium** | Must use `localCost`, never whole-schedule re-scoring |
+| UI (React, new to you) | Largest | **High** | Plain tables and one grid; no compare view |
+| `.xlsx` I/O | Small with a library | Low | Read: workbook → rows → same shape as the JSON samples |
+
+**Cut to stretch** (each is independent and can be added later):
+- Compare-two-options view.
+- Full LCV value ordering (soft-cost ordering is used instead).
+- Multi-component courses (see "Known simplifications").
+- Report experiments beyond the two core ones.
+
+**Build order:** samples are written as **JSON first**, in the same shape
+the workbook reader produces. That way the whole solver can be built and
+tested before any spreadsheet or UI code exists.
+
+Milestones, the suggested day for each, and their progress live in
+[ROADMAP.md](../ROADMAP.md).
+
+Target scale: department level (50–300 sections), producing 3 options in
+reasonable time. Whole-university runs are a stretch goal.
+
+## Known simplifications
+
+- **Cross-listed courses** are entered as separate sections. At worst this
+  produces an obvious, easily-reviewed room/instructor clash.
+- **Labs** are entered as their own sections (same course properties,
+  their own `slotGroup`). To keep a lab off its lecture's time, put both in a
+  ConflictGroup — no special code needed.
+- **Multi-component courses** (lecture + lab sections under one course):
+  take-together overlap treats all of a course's sections as alternatives,
+  but a student needs one of *each* component. That under-counts conflicts
+  for such courses (e.g. 1/2 instead of 1). *Stretch fix:* an optional
+  `component` column on Sections, with overlap summed per component pair.
+- **Unplaceable sections** (empty domain after pruning) are reported, not
+  forced. The fix is a data change the admin makes.
+- **Either/or prerequisites** ("ENG 201 requires ENG 101 *or* ENG 102") are
+  treated as if both were required. That marks 102 & 201 as sequential even
+  though a student who took 101 could take 102 and 201 together. If it
+  matters, put the pair in a TakeTogether group.
+- **Islands and separate components are neutral.** Courses with no
+  prerequisite link to each other (e.g. first-year gen-eds, one-off
+  seminars) are only paired if the admin lists them in a TakeTogether group.
+  This includes a course whose only requirement is class standing: its
+  `level` raises its depth (and so its place in the ordering), but it stays
+  neutral until it is put in a TakeTogether group.
+- **Weights come from graph shape, not enrollment.** The solver doesn't
+  know how many students actually take both courses. Weighting by real
+  enrollment data is a possible later addition.
+
+## Open decisions (for later milestones)
+
+- Spreadsheet library for `.xlsx` I/O (SheetJS vs. ExcelJS) — decide in M6;
+  CSV is the fallback.
+- The 10% minimum difference between options is a starting guess; adjust
+  it if the department sample shows options that look too alike.
