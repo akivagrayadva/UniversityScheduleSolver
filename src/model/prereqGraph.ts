@@ -369,10 +369,11 @@ function nodeParents(
  * Map lookup for a key that must be there, given validated input. A miss
  * is a bug (e.g. a course that is not on the Courses tab got past
  * validation), so it fails loudly instead of carrying on with a guess.
+ * Also used by takeTogetherPairs.ts, which looks up the same graph maps.
  */
-function mustGet<K, V>(map: Map<K, V>, key: K): V {
+export function mustGet<K, V>(map: Map<K, V>, key: K): V {
   const value = map.get(key);
-  if (value === undefined) throw new Error(`prereqGraph: unknown id "${String(key)}"`);
+  if (value === undefined) throw new Error(`unknown id "${String(key)}" (validation should have caught this)`);
   return value;
 }
 
