@@ -12,9 +12,9 @@ report explaining every decision. No machine learning, no server, no stored
 data.
 **Language:** TypeScript. React + Vite for the UI; the solver core is plain
 TypeScript.
-**Current Phase:** Milestone 1 (data model and checker) in progress. Types,
-slot overlap and the prerequisite graph are done; `takeTogetherPairs.ts` is
-next.
+**Current Phase:** Milestone 1 (data model and checker) in progress. The
+model layer is done (types, slot overlap, prerequisite graph, take-together
+pairs, pathway oracle tests); `io/validateInput.ts` is next.
 
 **Where the truth lives:**
 - [../docs/PLAN.md](../docs/PLAN.md) - **How it works** (design, constraints, algorithms, layout)
@@ -203,14 +203,25 @@ end
 - `src/model/slotOverlap.ts`: `weeklyTimesOverlap` (shared day + overlapping
   times, exclusive end), used for slot vs. slot and slot vs. blackout
 - `src/model/prereqGraph.ts`: `groupCoreqs`, `findCycle` (path + rows),
-  `ancestorSets`, `courseDepths` (level floor), `courseComponents`, and
-  `buildPrereqGraph`. Ancestors and depths match the oracle from both
-  prerequisite styles, including the level-floor case
+  `ancestorSets`, `courseDepths` (level floor), `courseComponents`,
+  `buildPrereqGraph` (now also keeps node-level `parents`), `prereqRoute`
+  (longest route, for "via" reasons; ties alphabetical), and the exported
+  `mustGet`. Ancestors and depths match the oracle from both prerequisite
+  styles, including the level-floor case
+- `src/model/takeTogetherPairs.ts`: `classifyPair`, `pairWeight`,
+  `pairReason` (the "why" only; class and weight are separate fields) and
+  `takeTogetherPairs` (every pair once, catalog order). All 36 pairs and the
+  totals in `tiny.expected.json` match from both prerequisite styles;
+  reasons match too; level floor keeps classes and moves weights
+- `src/testing/catalog.ts`: shared `course` / `prereq` / `coreq` builders
+  and the ENG and BCHM fixtures
+- `tsconfig.app.json` has `resolveJsonModule`, so tests import
+  `samples/*.json` directly
 - Design plan (`docs/PLAN.md`) and hand-worked pathway example (`docs/examples/eng-pathway.md`)
 - `samples/tiny.json` (the ENG pathway as a dataset) and `samples/tiny.expected.json`
   (blocked slots, depths, all 36 course pairs, two reference schedules), using
   time-based slot ids (`MWF 09:00-09:50`)
-- 48 tests pass; coverage 99% statements, 100% branches
+- 112 tests pass; coverage 99% statements, 100% branches
 - All tracked files are ASCII-only
 - `npm run test:coverage`, `npm run lint`, and `npm run build` pass
 
@@ -259,15 +270,21 @@ end
 - **Stretch, not core:** a Defaults tab for university-wide assumptions,
   and a `coreqProximity` soft constraint (pending a real catalog check:
   orchestra rehearsals are a counterexample to "labs sit near lectures").
+- **Shared test fixtures live in `src/testing/catalog.ts`** (builders, ENG
+  and BCHM fixtures). Oracle expectations stay in the test that checks them.
+- **Pair reasons hold only the "why"** (e.g. "ENG 302 requires ENG 101 via
+  ENG 201, ENG 301"); class and weight are separate fields and the UI
+  builds PLAN's full line. "Via" uses the LONGEST route so both
+  prerequisite styles give the same text; equal-length ties go
+  alphabetically.
+- **Tests import sample JSON directly** (`resolveJsonModule` in
+  `tsconfig.app.json`) rather than reading files with `node:fs`.
 
 ### Open Decisions
 
 - **Spreadsheet library (M6):** SheetJS vs. ExcelJS; CSV is the fallback.
 - **Option difference threshold (M4):** 10% is a starting guess; tune it on
   the department sample.
-- **Shared test fixtures:** proposed `src/testing/catalog.ts` for the
-  `course` / `prereq` / `coreq` builders and the ENG fixture, once
-  `takeTogetherPairs.test.ts` needs them. Awaiting the programmer's OK.
 - **Slot-id formatter location:** `slotOverlap.ts` or a new
   `model/weeklyTime.ts`. Decide when writing `validateInput.ts`.
 - **"unscheduled" violations:** the checker reports a section with no value
@@ -309,8 +326,8 @@ Suggested order (each step leans on the one before it):
 1. `src/model/types.ts` - the shared types (Course and Section kept separate) (done)
 2. `src/model/slotOverlap.ts` - slot vs. slot and slot vs. blackout overlap (done)
 3. `src/model/prereqGraph.ts` - cycles, ancestor sets, depth with `level` floor, components (done)
-4. `src/model/takeTogetherPairs.ts` - pair classes, weights, reasons
-5. Pathway tests - reproduce the `eng-pathway.md` matrix from both prerequisite styles
+4. `src/model/takeTogetherPairs.ts` - pair classes, weights, reasons (done)
+5. Pathway tests - reproduce the `eng-pathway.md` matrix from both prerequisite styles (done)
 6. `src/io/validateInput.ts`, then `src/io/buildProblem.ts`
 7. `src/constraints/hard/*` - one file each, with `check` and `localCost`
 8. `src/checker/checkSchedule.ts` - tested against valid and deliberately broken `samples/tiny` schedules
