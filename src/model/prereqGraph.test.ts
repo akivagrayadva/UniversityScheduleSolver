@@ -6,33 +6,20 @@ import {
   courseDepths,
   findCycle,
   groupCoreqs,
+  prereqRoute,
 } from "./prereqGraph.ts";
-import type { Course, CourseId, Level, Prerequisite } from "./types.ts";
-
-const course = (id: CourseId, level: Level = 0): Course => ({ id, level });
-const prereq = (c: CourseId, requires: CourseId): Prerequisite => ({ course: c, requires, type: "prereq" });
-const coreq = (c: CourseId, requires: CourseId): Prerequisite => ({ course: c, requires, type: "coreq" });
-
-/** The biochem example from PLAN.md: BCHM 101 and 102 are coreqs. */
-const bchmCourses = ["BIO 101", "CHEM 101", "BCHM 101", "BCHM 102"].map((id) => course(id));
-const bchmRows = [
-  prereq("BCHM 101", "BIO 101"),
-  prereq("BCHM 102", "CHEM 101"),
-  coreq("BCHM 101", "BCHM 102"),
-];
-
-/** The ENG pathway from docs/examples/eng-pathway.md, in both prerequisite styles. */
-const eng = (n: number): CourseId => `ENG ${n}`;
-const engCourses = [101, 110, 150, 201, 202, 301, 302, 350, 401].map((n) => course(eng(n)));
-const engRows = (pairs: [number, number][]): Prerequisite[] =>
-  pairs.map(([c, requires]) => prereq(eng(c), eng(requires)));
-const engMostRecent = engRows([
-  [150, 101], [201, 101], [202, 201], [301, 201], [350, 201], [302, 301], [401, 301],
-]);
-const engFullChain = [
-  ...engMostRecent,
-  ...engRows([[202, 101], [301, 101], [350, 101], [302, 101], [302, 201], [401, 101], [401, 201]]),
-];
+import type { CourseId } from "./types.ts";
+import {
+  bchmCourses,
+  bchmRows,
+  coreq,
+  course,
+  eng,
+  engCourses,
+  engFullChain,
+  engMostRecent,
+  prereq,
+} from "../testing/catalog.ts";
 
 describe("groupCoreqs", () => {
   it("makes every course its own node when there are no coreqs", () => {
@@ -274,9 +261,11 @@ describe("courseComponents", () => {
 });
 
 describe("buildPrereqGraph", () => {
-  it("bundles the coreq groups, ancestors, depths and components", () => {
+  it("bundles the coreq groups, parents, ancestors, depths and components", () => {
     expect(buildPrereqGraph(bchmCourses, bchmRows)).toEqual({
       coreqs: groupCoreqs(bchmCourses, bchmRows),
+      // Node-level: the BCHM pair is one node, named BCHM 101, needing both.
+      parents: new Map([["BCHM 101", new Set(["BIO 101", "CHEM 101"])]]),
       ancestors: ancestorSets(bchmCourses, bchmRows),
       depth: courseDepths(bchmCourses, bchmRows),
       component: courseComponents(bchmCourses, bchmRows),
@@ -288,5 +277,65 @@ describe("buildPrereqGraph", () => {
     expect(() => buildPrereqGraph(courses, [prereq("B", "A"), prereq("A", "B")])).toThrow(
       "prerequisite loop A -> B -> A",
     );
+  });
+});
+
+describe("prereqRoute", () => {
+  const styles = [
+    ["most-recent-only", buildPrereqGraph(engCourses, engMostRecent)],
+    ["full-chain", buildPrereqGraph(engCourses, engFullChain)],
+  ] as const;
+
+  describe.each(styles)("ENG pathway, %s", (_style, graph) => {
+    it("names the course in between: ENG 301 requires ENG 101 via ENG 201", () => {
+      expect(prereqRoute(graph, eng(101), eng(301))).toEqual([eng(201)]);
+    });
+
+    it("names every course in between, in order", () => {
+      expect(prereqRoute(graph, eng(101), eng(302))).toEqual([eng(201), eng(301)]);
+    });
+
+    it("gives an empty route for a direct prerequisite", () => {
+      expect(prereqRoute(graph, eng(201), eng(202))).toEqual([]);
+    });
+
+    it("gives null when the first course is not an ancestor of the second", () => {
+      expect(prereqRoute(graph, eng(202), eng(301))).toBeNull(); // siblings
+      expect(prereqRoute(graph, eng(301), eng(101))).toBeNull(); // wrong way round
+      expect(prereqRoute(graph, eng(101), eng(101))).toBeNull(); // same course
+    });
+  });
+
+  it("takes the longest route, not a direct shortcut", () => {
+    const courses = ["A", "B", "C"].map((id) => course(id));
+    const graph = buildPrereqGraph(courses, [prereq("B", "A"), prereq("C", "B"), prereq("C", "A")]);
+    expect(prereqRoute(graph, "A", "C")).toEqual(["B"]);
+  });
+
+  it("breaks a tie between equally long routes alphabetically, whatever the row order", () => {
+    const courses = ["A", "B", "C", "D"].map((id) => course(id));
+    const viaB = [prereq("B", "A"), prereq("D", "B")];
+    const viaC = [prereq("C", "A"), prereq("D", "C")];
+    expect(prereqRoute(buildPrereqGraph(courses, [...viaB, ...viaC]), "A", "D")).toEqual(["B"]);
+    expect(prereqRoute(buildPrereqGraph(courses, [...viaC, ...viaB]), "A", "D")).toEqual(["B"]);
+  });
+
+  describe("coreqs (PLAN.md biochem example)", () => {
+    const graph = buildPrereqGraph(
+      [...bchmCourses, course("BCHM 201")],
+      [...bchmRows, prereq("BCHM 201", "BCHM 102")],
+    );
+
+    it("names a coreq node by its first course", () => {
+      expect(prereqRoute(graph, "BIO 101", "BCHM 201")).toEqual(["BCHM 101"]);
+    });
+
+    it("starts from the coreq node, so a partner's prerequisite counts as direct", () => {
+      expect(prereqRoute(graph, "BCHM 101", "BCHM 201")).toEqual([]);
+    });
+
+    it("gives null between coreq partners (taken together, not in sequence)", () => {
+      expect(prereqRoute(graph, "BCHM 101", "BCHM 102")).toBeNull();
+    });
   });
 });

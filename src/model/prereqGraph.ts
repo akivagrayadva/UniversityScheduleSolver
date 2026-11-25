@@ -278,6 +278,8 @@ export function courseComponents(courses: Course[], prerequisites: Prerequisite[
 /** All the prerequisite-graph facts take-together pairs need. */
 export interface PrereqGraph {
   coreqs: CoreqGroups;
+  /** Node -> the nodes it directly requires. Used to trace routes (prereqRoute). */
+  parents: Map<CourseId, Set<CourseId>>;
   ancestors: Map<CourseId, Set<CourseId>>;
   depth: Map<CourseId, number>;
   component: Map<CourseId, CourseId>;
@@ -291,12 +293,55 @@ export interface PrereqGraph {
 export function buildPrereqGraph(courses: Course[], prerequisites: Prerequisite[]): PrereqGraph {
   const loop = findCycle(courses, prerequisites);
   if (loop) throw new Error(`prereqGraph: prerequisite loop ${loop.path.join(" -> ")}`);
+  const coreqs = groupCoreqs(courses, prerequisites);
   return {
-    coreqs: groupCoreqs(courses, prerequisites),
+    coreqs,
+    parents: nodeParents(coreqs.nodeOf, prerequisites),
     ancestors: ancestorSets(courses, prerequisites),
     depth: courseDepths(courses, prerequisites),
     component: courseComponents(courses, prerequisites),
   };
+}
+
+// ---- Routes ----------------------------------------------------------------
+
+/**
+ * The courses between `from` and `to` on the LONGEST prerequisite route,
+ * for reasons like "ENG 301 requires ENG 101 via ENG 201". [] if `from` is
+ * a direct prerequisite; null if `from` is not an ancestor of `to` at all.
+ *
+ * Longest, as with depth, so full-chain and most-recent-only catalogs give
+ * the same route: a full-chain shortcut row (301 requires 101) never wins.
+ * Equally long routes are settled by course id, alphabetically, which also
+ * does not depend on how the rows were written. A coreq node on the route
+ * is named by its node id (its first course in catalog order).
+ */
+export function prereqRoute(graph: PrereqGraph, from: CourseId, to: CourseId): CourseId[] | null {
+  if (!mustGet(graph.ancestors, to).has(from)) return null;
+  const start = mustGet(graph.coreqs.nodeOf, from);
+
+  // Node -> longest route from start to it, start first. Saved once worked
+  // out, as in ancestorSets. Seeding start stops the search from going past it.
+  const known = new Map<CourseId, CourseId[]>([[start, [start]]]);
+  const longestTo = (node: CourseId): CourseId[] => {
+    const saved = known.get(node);
+    if (saved) return saved;
+    let best: CourseId[] = [];
+    // Only called on nodes below start, so the node always has parents.
+    // Sorted so that, on a tie, the alphabetically first parent stays best.
+    for (const parent of [...mustGet(graph.parents, node)].sort()) {
+      const onRoute = parent === start || mustGet(graph.ancestors, parent).has(from);
+      if (!onRoute) continue; // no route from start passes through this parent
+      const route = longestTo(parent);
+      if (route.length > best.length) best = route;
+    }
+    const result = [...best, node];
+    known.set(node, result);
+    return result;
+  };
+
+  // Drop the two ends: the caller already knows from and to.
+  return longestTo(mustGet(graph.coreqs.nodeOf, to)).slice(1, -1);
 }
 
 // ---- Shared graph building -------------------------------------------------
