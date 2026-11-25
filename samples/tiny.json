@@ -46,9 +46,9 @@
     { "id": "FOX", "name": "Dr. Fox", "maxSections": 2, "unavailableSlots": "", "preferredSlots": "MWF 10:00, MWF 11:00" }
   ],
   "Rooms": [
-    { "id": "Hall A", "capacity": 80, "features": "projector" },
-    { "id": "Hall B", "capacity": 40, "features": "projector" },
-    { "id": "Lab C", "capacity": 30, "features": "computers, projector" }
+    { "id": "Hall A", "capacity": 80, "features": "projector", "restrictedTo": "" },
+    { "id": "Hall B", "capacity": 40, "features": "projector", "restrictedTo": "" },
+    { "id": "Lab C", "capacity": 30, "features": "computers, projector", "restrictedTo": "" }
   ],
   "TimeSlots": [
     { "group": "MWF50", "days": "MWF", "start": "09:00", "end": "09:50", "primeTime": "Y" },

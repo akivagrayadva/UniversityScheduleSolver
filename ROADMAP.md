@@ -18,8 +18,8 @@ item is what gets dropped, never a core one.
 
 ## M1: Data model and checker *(days 1-2)*
 
-- [ ] `model/types.ts`: Course, Section (kept separate), TimeSlot, Blackout, Room, Instructor, Qualification, ConflictGroup, Prerequisite, TakeTogetherGroup, Settings, Schedule, Violation
-- [ ] `model/slotOverlap.ts`: slot-vs-slot and slot-vs-blackout overlap (shared day + overlapping times)
+- [x] `model/types.ts`: Course, Section (kept separate), TimeSlot, Blackout, Room, Instructor, Qualification, ConflictGroup, Prerequisite, TakeTogetherGroup, Settings, Schedule, Violation
+- [x] `model/slotOverlap.ts`: slot-vs-slot and slot-vs-blackout overlap (shared day + overlapping times)
 - [ ] `model/prereqGraph.ts`: graph over the whole catalog, cycle detection, ancestor sets, depth (longest chain with `level` floor), components
 - [ ] `model/takeTogetherPairs.ts`: classify course pairs (explicit / sequential / take-together / neutral) with weights and reasons
 - [ ] Pathway tests: reproduce the `eng-pathway.md` matrix exactly, from both full-chain and most-recent-only prerequisites; level-floor case
@@ -84,4 +84,5 @@ item is what gets dropped, never a core one.
 - [ ] Experiment: deepest-first ordering vs. plain MRV/degree (search effort and first-solution cost)
 - [ ] Experiment: option diversity and cost vs. number of options requested
 - [ ] Weight take-together pairs by real enrollment data
+- [ ] Coreq proximity soft constraint (labs near their lecture); first check a real catalog, since some coreqs (orchestra rehearsals) are deliberately far from their course
 - [ ] Defaults tab: university-wide assumptions (default slot group, class length, meeting pattern) so routine cells can be left blank; filled-in values shown in Review

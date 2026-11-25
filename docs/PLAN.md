@@ -59,7 +59,7 @@ every term.
 | **TakeTogether** *(optional)*  | (group, course)       | `group`, `course` -- courses students commonly take in the same term with no prerequisite link (e.g. a first-year package) |
 | **Qualifications** | (instructor, course)    | `instructor`, `course` -- *who can teach what*                          |
 | **Instructors**    | instructor              | `id`, `name`, `maxSections`, `unavailableSlots`, `preferredSlots` (comma lists of slot times, e.g. `MWF 09:00, TR 13:30`) |
-| **Rooms**          | room                    | `id`, `capacity`, `features` (comma list, e.g. `lab, projector`)        |
+| **Rooms**          | room                    | `id`, `capacity`, `features` (comma list, e.g. `lab, projector`), `restrictedTo` (optional comma list of courses; blank = open to any course) |
 | **TimeSlots**      | meeting block           | `group` (e.g. `MWF50`, `TR75`, `LAB3H`), `days` (`MWF`), `start`, `end`, `primeTime` (Y/N) -- no `id` column: a slot is identified by its time |
 | **Blackouts** *(optional)* | time window     | `name`, `days`, `start`, `end`, `rule` (`Never` / `Avoid`) -- e.g. *Common Hour, W, 12:00, 13:30, Never* |
 | *This term*        | | |
@@ -79,7 +79,12 @@ Notes:
 - `slotGroup` <-> `TimeSlots.group` is a plain string match. Each university
   defines whatever groups match its calendar.
 - **Room features** are compared trimmed and lowercased, so `Projector`
-  matches `projector`.
+  matches `projector`. A room's type is a feature too (`lecture hall`,
+  `seminar`, `chem lab`): a section that needs a chem lab requires that
+  feature, so no other kind of room can stand in for it.
+- **Restricted rooms.** A room with `restrictedTo` filled in may only hold
+  sections of the listed courses (e.g. a biochem lab listing the BCHM
+  courses keeps out both ENG 101 and BIO 101). Most rooms leave it blank.
 - **Blackouts** are windows, not slots: any slot that shares a day with the
   window and overlaps its times is affected (same overlap test as
   slot-vs-slot). `Never` removes those slots outright; `Avoid` makes them a
@@ -114,8 +119,8 @@ Consequences:
   a fraction over section pairs; section spread compares sections of the
   same course.
 - **Validation** checks that every `Sections.course`, `Prerequisites`,
-  `TakeTogether` and `Qualifications` entry names a course on the Courses
-  tab. A course with no sections this term is fine (not offered).
+  `TakeTogether`, `Qualifications` and `Rooms.restrictedTo` entry names a
+  course on the Courses tab. A course with no sections this term is fine (not offered).
 
 ## CSP formulation
 
@@ -132,6 +137,7 @@ Consequences:
 | `slotGroup.ts`          | unary  | Slot's group matches the section's `slotGroup`           |
 | `roomCapacity.ts`       | unary  | Room capacity >= section enrollment                      |
 | `roomFeatures.ts`       | unary  | Room has every feature the section requires              |
+| `roomRestriction.ts`    | unary  | Room is open to any course, or lists the section's course in `restrictedTo` |
 | `instructorQualified.ts`| unary  | Instructor is qualified for the course (or is the pin)   |
 | `instructorAvailable.ts`| unary  | Instructor is not unavailable in that slot               |
 | `blackoutNever.ts`      | unary  | Slot doesn't touch a `Never` blackout window             |
@@ -407,9 +413,9 @@ src/
   model/        types.ts, slotOverlap.ts, prereqGraph.ts, takeTogetherPairs.ts
   io/           readWorkbook.ts, validateInput.ts, buildProblem.ts, writeSchedule.ts
   constraints/
-    hard/       slotGroup.ts, roomCapacity.ts, roomFeatures.ts, instructorQualified.ts,
-                instructorAvailable.ts, blackoutNever.ts, roomClash.ts, instructorClash.ts,
-                conflictGroup.ts, instructorMaxLoad.ts
+    hard/       slotGroup.ts, roomCapacity.ts, roomFeatures.ts, roomRestriction.ts,
+                instructorQualified.ts, instructorAvailable.ts, blackoutNever.ts, roomClash.ts,
+                instructorClash.ts, conflictGroup.ts, instructorMaxLoad.ts
     soft/       primeTime.ts, blackoutAvoid.ts, instructorPreference.ts, roomFit.ts,
                 sectionSpread.ts, takeTogetherOverlap.ts
   solver/       prune.ts, ordering.ts, backtrack.ts, minConflicts.ts, cost.ts, solve.ts,
@@ -434,7 +440,7 @@ marked stretch.
 | Area | Size | Risk | Notes |
 |---|---|---|---|
 | Student pathways | ~200 lines, pure functions | Low | Fully specified; hand-worked test oracle already exists |
-| Constraints (16 files) | ~20-40 lines each | Low | Mostly one-liners over precomputed tables |
+| Constraints (17 files) | ~20-40 lines each | Low | Mostly one-liners over precomputed tables |
 | Backtracking + FC | Medium | **Medium** | Keep domains as index arrays; optimize only if the department sample is slow |
 | Min-conflicts | Medium | **Medium** | Must use `localCost`, never whole-schedule re-scoring |
 | UI (React, new to you) | Largest | **High** | Plain tables and one grid; no compare view |
@@ -483,6 +489,13 @@ reasonable time. Whole-university runs are a stretch goal.
 - **Weights come from graph shape, not enrollment.** The solver doesn't
   know how many students actually take both courses. Weighting by real
   enrollment data is a possible later addition.
+- **No timing preference between coreqs.** Coreqs are kept from
+  overlapping (explicit take-together) but not pulled toward each other.
+  A lab usually wants to sit close to its lecture (same start on other
+  days, back-to-back on shared days), but not always: an orchestra
+  rehearsal coded as a lab of a theory course is often held late at night.
+  A `coreqProximity` soft constraint is a stretch item, pending a look at a
+  real catalog.
 - **Names match exactly** (after trimming; feature names also ignore case).
   `Rm 123` and `Room 123` are different rooms. Fuzzy matching with "did you
   mean...?" suggestions is a possible later addition.

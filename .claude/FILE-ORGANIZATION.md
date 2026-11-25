@@ -92,6 +92,7 @@ src/
 |   |   |-- slotGroup.ts
 |   |   |-- roomCapacity.ts
 |   |   |-- roomFeatures.ts
+|   |   |-- roomRestriction.ts
 |   |   |-- instructorQualified.ts
 |   |   |-- instructorAvailable.ts
 |   |   |-- blackoutNever.ts

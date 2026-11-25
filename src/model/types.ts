@@ -109,6 +109,8 @@ export interface Room {
   capacity: number;
   /** Trimmed, lowercased feature names, e.g. ["computers", "projector"]. */
   features: string[];
+  /** Courses allowed to use this room. Empty means open to any course. */
+  restrictedTo: CourseId[];
 }
 
 // ---- This term -------------------------------------------------------------
@@ -170,6 +172,7 @@ export type HardConstraintId =
   | "slotGroup"
   | "roomCapacity"
   | "roomFeatures"
+  | "roomRestriction"
   | "instructorQualified"
   | "instructorAvailable"
   | "blackoutNever"
