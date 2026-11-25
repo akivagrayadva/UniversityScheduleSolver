@@ -1,6 +1,6 @@
 {
   "about": "Expected results for samples/tiny.json. Derived in docs/examples/eng-pathway.md and confirmed by brute force over every slot layout with room and instructor feasibility.",
-  "blockedSlots": { "MWF-1200": "Common Hour" },
+  "blockedSlots": { "MWF 12:00-12:50": "Common Hour" },
   "depth": { "ENG 101": 0, "ENG 110": 0, "ENG 150": 1, "ENG 201": 1, "ENG 202": 2, "ENG 301": 2, "ENG 302": 3, "ENG 350": 2, "ENG 401": 3 },
   "courseOrderWhenTied": ["ENG 302", "ENG 401", "ENG 202", "ENG 301", "ENG 350", "ENG 150", "ENG 201", "ENG 101", "ENG 110"],
   "pairCounts": { "sequential": 14, "takeTogether": 14, "neutral": 8, "takeTogetherTotalWeight": 29.5 },
@@ -51,34 +51,34 @@
       "weightedCost": 0,
       "hardViolations": 0,
       "assignments": [
-        { "section": "ENG 101-01", "slot": "MWF-0900", "room": "Hall A", "instructor": "BAKER" },
-        { "section": "ENG 110-01", "slot": "MWF-0900", "room": "Lab C", "instructor": "ADAMS" },
-        { "section": "ENG 150-01", "slot": "MWF-1000", "room": "Hall A", "instructor": "BAKER" },
-        { "section": "ENG 201-01", "slot": "MWF-1100", "room": "Hall A", "instructor": "CHEN" },
-        { "section": "ENG 202-01", "slot": "MWF-0900", "room": "Hall B", "instructor": "CHEN" },
-        { "section": "ENG 301-01", "slot": "MWF-1100", "room": "Hall B", "instructor": "DIAZ" },
-        { "section": "ENG 302-01", "slot": "MWF-1100", "room": "Lab C", "instructor": "FOX" },
-        { "section": "ENG 350-01", "slot": "MWF-1400", "room": "Hall A", "instructor": "DIAZ" },
-        { "section": "ENG 401-01", "slot": "MWF-1500", "room": "Hall A", "instructor": "EVANS" }
+        { "section": "ENG 101-01", "slot": "MWF 09:00-09:50", "room": "Hall A", "instructor": "BAKER" },
+        { "section": "ENG 110-01", "slot": "MWF 09:00-09:50", "room": "Lab C", "instructor": "ADAMS" },
+        { "section": "ENG 150-01", "slot": "MWF 10:00-10:50", "room": "Hall A", "instructor": "BAKER" },
+        { "section": "ENG 201-01", "slot": "MWF 11:00-11:50", "room": "Hall A", "instructor": "CHEN" },
+        { "section": "ENG 202-01", "slot": "MWF 09:00-09:50", "room": "Hall B", "instructor": "CHEN" },
+        { "section": "ENG 301-01", "slot": "MWF 11:00-11:50", "room": "Hall B", "instructor": "DIAZ" },
+        { "section": "ENG 302-01", "slot": "MWF 11:00-11:50", "room": "Lab C", "instructor": "FOX" },
+        { "section": "ENG 350-01", "slot": "MWF 14:00-14:50", "room": "Hall A", "instructor": "DIAZ" },
+        { "section": "ENG 401-01", "slot": "MWF 15:00-15:50", "room": "Hall A", "instructor": "EVANS" }
       ]
     },
     {
       "name": "fourSlots",
-      "description": "MWF-1500 removed from TimeSlots. Best possible is cost 1: ENG 150 overlaps ENG 302 (weight 1). Removing any other usable slot instead also gives minimum cost 1.",
-      "removeSlots": ["MWF-1500"],
+      "description": "MWF 15:00-15:50 removed from TimeSlots. Best possible is cost 1: ENG 150 overlaps ENG 302 (weight 1). Removing any other usable slot instead also gives minimum cost 1.",
+      "removeSlots": ["MWF 15:00-15:50"],
       "minimumPathwayCost": 1,
       "weightedCost": 20,
       "hardViolations": 0,
       "assignments": [
-        { "section": "ENG 101-01", "slot": "MWF-0900", "room": "Hall A", "instructor": "BAKER" },
-        { "section": "ENG 110-01", "slot": "MWF-0900", "room": "Lab C", "instructor": "ADAMS" },
-        { "section": "ENG 150-01", "slot": "MWF-1000", "room": "Hall A", "instructor": "BAKER" },
-        { "section": "ENG 201-01", "slot": "MWF-1100", "room": "Hall A", "instructor": "CHEN" },
-        { "section": "ENG 202-01", "slot": "MWF-0900", "room": "Hall B", "instructor": "CHEN" },
-        { "section": "ENG 301-01", "slot": "MWF-1100", "room": "Hall B", "instructor": "DIAZ" },
-        { "section": "ENG 302-01", "slot": "MWF-1000", "room": "Hall B", "instructor": "DIAZ" },
-        { "section": "ENG 350-01", "slot": "MWF-1400", "room": "Hall A", "instructor": "EVANS" },
-        { "section": "ENG 401-01", "slot": "MWF-1100", "room": "Lab C", "instructor": "EVANS" }
+        { "section": "ENG 101-01", "slot": "MWF 09:00-09:50", "room": "Hall A", "instructor": "BAKER" },
+        { "section": "ENG 110-01", "slot": "MWF 09:00-09:50", "room": "Lab C", "instructor": "ADAMS" },
+        { "section": "ENG 150-01", "slot": "MWF 10:00-10:50", "room": "Hall A", "instructor": "BAKER" },
+        { "section": "ENG 201-01", "slot": "MWF 11:00-11:50", "room": "Hall A", "instructor": "CHEN" },
+        { "section": "ENG 202-01", "slot": "MWF 09:00-09:50", "room": "Hall B", "instructor": "CHEN" },
+        { "section": "ENG 301-01", "slot": "MWF 11:00-11:50", "room": "Hall B", "instructor": "DIAZ" },
+        { "section": "ENG 302-01", "slot": "MWF 10:00-10:50", "room": "Hall B", "instructor": "DIAZ" },
+        { "section": "ENG 350-01", "slot": "MWF 14:00-14:50", "room": "Hall A", "instructor": "EVANS" },
+        { "section": "ENG 401-01", "slot": "MWF 11:00-11:50", "room": "Lab C", "instructor": "EVANS" }
       ]
     }
   ]

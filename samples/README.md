@@ -14,7 +14,7 @@ code exists. Column meanings are in [docs/PLAN.md](../docs/PLAN.md#input-one-spr
 
 ## `tiny.json` at a glance
 
-- **6 time slots, 5 usable:** MWF-1200 meets during Common Hour (a `Never`
+- **6 time slots, 5 usable:** MWF 12:00 meets during Common Hour (a `Never`
   blackout, W 12:00-13:30), so it's blocked.
 - **3 rooms:** ENG 101 (60 students) fits only Hall A; ENG 110 needs
   `computers`, so it's in Lab C.
@@ -29,9 +29,9 @@ best possible cost:
 | Usable slots | Minimum pathway cost | Weighted cost | Reference schedule |
 |---|---|---|---|
 | 5 | 0 | 0 | `fiveSlots` |
-| 4 (MWF-1500 removed) | 1 | 20 | `fourSlots` |
+| 4 (MWF 15:00 removed) | 1 | 20 | `fourSlots` |
 
-A test makes the 4-slot variant by removing `MWF-1500` from `TimeSlots`.
+A test makes the 4-slot variant by removing `MWF 15:00-15:50` from `TimeSlots`.
 Removing any other usable slot also gives minimum cost 1.
 
 Note: some layouts in the worked example put 4 courses in one slot. Those

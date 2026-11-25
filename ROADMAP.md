@@ -84,3 +84,4 @@ item is what gets dropped, never a core one.
 - [ ] Experiment: deepest-first ordering vs. plain MRV/degree (search effort and first-solution cost)
 - [ ] Experiment: option diversity and cost vs. number of options requested
 - [ ] Weight take-together pairs by real enrollment data
+- [ ] Defaults tab: university-wide assumptions (default slot group, class length, meeting pattern) so routine cells can be left blank; filled-in values shown in Review

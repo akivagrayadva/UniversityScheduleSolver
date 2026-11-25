@@ -23,7 +23,7 @@ Progress is tracked in [ROADMAP.md](../ROADMAP.md).
 
 - No machine learning / training on past schedules. Pure CSP.
 - Nothing specific to one university or one term system. The solver only
-  knows "a weekly pattern of named time slots"; quarters vs. semesters never
+  knows "a weekly pattern of time slots"; quarters vs. semesters never
   enter the model.
 - No storage. No server, no database, no `localStorage`, no cookies. Input
   file in, output file out; the data never leaves the admin's machine.
@@ -54,13 +54,13 @@ every term.
 | Tab                | One row per...          | Columns                                                                 |
 |--------------------|-------------------------|-------------------------------------------------------------------------|
 | *Catalog (reusable)* | | |
-| **Courses**        | course                  | `id`, `title` (optional), `level` (optional: `Freshman` / `Sophomore` / `Junior` / `Senior` / `Graduate`, or `0`-`4`) |
-| **Prerequisites** *(optional)* | (course, requirement) | `course`, `requires`, `type` (`prereq` / `coreq`) -- drives take-together spread (see "Student pathways") |
+| **Courses**        | course                  | `id`, `title` (optional), `level` (optional: `Freshman` / `Sophomore` / `Junior` / `Senior` / `Graduate`, or `1`-`5`; blank or `0` = not given) |
+| **Prerequisites** *(optional)* | (course, requirement) | `course`, `requires`, `type` (`prereq` / `coreq`) -- drives take-together spread; coreqs share one node in the graph (see "Student pathways") |
 | **TakeTogether** *(optional)*  | (group, course)       | `group`, `course` -- courses students commonly take in the same term with no prerequisite link (e.g. a first-year package) |
 | **Qualifications** | (instructor, course)    | `instructor`, `course` -- *who can teach what*                          |
-| **Instructors**    | instructor              | `id`, `name`, `maxSections`, `unavailableSlots`, `preferredSlots`       |
+| **Instructors**    | instructor              | `id`, `name`, `maxSections`, `unavailableSlots`, `preferredSlots` (comma lists of slot times, e.g. `MWF 09:00, TR 13:30`) |
 | **Rooms**          | room                    | `id`, `capacity`, `features` (comma list, e.g. `lab, projector`)        |
-| **TimeSlots**      | meeting block           | `id`, `group` (e.g. `MWF50`, `TR75`, `LAB3H`), `days` (`MWF`), `start`, `end`, `primeTime` (Y/N) |
+| **TimeSlots**      | meeting block           | `group` (e.g. `MWF50`, `TR75`, `LAB3H`), `days` (`MWF`), `start`, `end`, `primeTime` (Y/N) -- no `id` column: a slot is identified by its time |
 | **Blackouts** *(optional)* | time window     | `name`, `days`, `start`, `end`, `rule` (`Never` / `Avoid`) -- e.g. *Common Hour, W, 12:00, 13:30, Never* |
 | *This term*        | | |
 | **Sections**       | section needed this term| `id`, `course`, `enrollment`, `slotGroup`, `requiredFeatures`, `instructor` (optional pin) |
@@ -68,8 +68,18 @@ every term.
 | **Settings**       | soft constraint         | `constraint`, `priority` (`Off` / `Low` / `Medium` / `High`)            |
 
 Notes:
+- **A time slot is identified by its time**, written as days, start and
+  end: `MWF 09:00-09:50`. Days use `M T W R F S U` (R = Thursday,
+  S = Saturday, U = Sunday), always in that order; times are 24-hour. The
+  end is exclusive, so `09:00-09:50` and `09:50-10:40` do not overlap. Two
+  TimeSlots rows with the same days, start and end are an error. Elsewhere
+  (the Instructors tab, messages) a slot may be written without its end,
+  `MWF 09:00`, when only one slot has those days and start; otherwise
+  validation asks for the full form.
 - `slotGroup` <-> `TimeSlots.group` is a plain string match. Each university
   defines whatever groups match its calendar.
+- **Room features** are compared trimmed and lowercased, so `Projector`
+  matches `projector`.
 - **Blackouts** are windows, not slots: any slot that shares a day with the
   window and overlaps its times is affected (same overlap test as
   slot-vs-slot). `Never` removes those slots outright; `Avoid` makes them a
@@ -189,17 +199,30 @@ prerequisite (`301 -> 302`) produce exactly the same pairs and weights.
 1. Build a directed graph from the Prerequisites tab (`requires -> course`).
    Redundant links are harmless. Validation reports any cycle with its
    path, e.g. *"ENG 201 -> ENG 350 -> ENG 201"*.
+   - **Coreqs share a node.** Courses linked by `coreq` rows (one row links
+     both ways) are merged into one node with the union of their
+     prerequisites, since a student taking one is taking the other. From
+     `BIO 101 -> BCHM 101`, `CHEM 101 -> BCHM 102` and
+     `BCHM 101 <-> BCHM 102` (coreq), the node {BCHM 101, BCHM 102}
+     requires both BIO 101 and CHEM 101. Every course in a node gets the
+     node's ancestors, depth and component.
+   - A coreq pair where one course also requires the other is reported on
+     its own, e.g. *"BCHM 101 is a corequisite of BCHM 102, but BCHM 102
+     also requires it"*, instead of as a cycle.
 2. **Ancestor set** of each course: everything reachable backwards (DFS).
 3. **Depth** of each course: the length of the *longest* prerequisite chain
-   leading to it, with the course's `level` as a floor:
+   leading to it, with a floor taken from the course's `level`:
 
    ```
-   depth(c) = max( level(c),  1 + max(depth(p) for each prerequisite p) )
-              (level defaults to 0; a course with no prerequisites has depth = its level)
+   depth(c) = max( floor(c),  1 + max(depth(p) for each prerequisite p) )
+   floor(c) = max( level(c) - 1, 0 )
+              (a course with no prerequisites has depth = its floor)
    ```
 
-   - Levels: `Freshman = 0`, `Sophomore = 1`, `Junior = 2`, `Senior = 3`,
-     `Graduate = 4`.
+   - Levels follow year of study: not given = `0`, `Freshman = 1`,
+     `Sophomore = 2`, `Junior = 3`, `Senior = 4`, `Graduate = 5`. The floor
+     subtracts 1 so that first-year and unlabeled courses both start at
+     depth 0.
    - `level` handles class-standing prerequisites ("junior standing or
      above") the way a prerequisite chain would, and it flows downstream: a
      course requiring a `Junior`-level course gets depth >= 3.
@@ -460,6 +483,17 @@ reasonable time. Whole-university runs are a stretch goal.
 - **Weights come from graph shape, not enrollment.** The solver doesn't
   know how many students actually take both courses. Weighting by real
   enrollment data is a possible later addition.
+- **Names match exactly** (after trimming; feature names also ignore case).
+  `Rm 123` and `Room 123` are different rooms. Fuzzy matching with "did you
+  mean...?" suggestions is a possible later addition.
+- **Every cell is explicit.** There is no Defaults tab for university-wide
+  assumptions (standard class length, a standard meeting pattern such as
+  MWF/TR, a default slot group for Sections). The TimeSlots tab already
+  records the school's standard schedule once and is reused every term, so
+  the main cost is filling in `slotGroup` on each section. A filled-in
+  default must never be silent: if added (stretch), validation fills blanks
+  before anything else runs and the Review step lists every value it filled.
+  The planned spreadsheet generator tool may be the better home for this.
 
 ## Open decisions (for later milestones)
 

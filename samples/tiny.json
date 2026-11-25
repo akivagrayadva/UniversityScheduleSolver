@@ -41,9 +41,9 @@
     { "id": "ADAMS", "name": "Dr. Adams", "maxSections": 2, "unavailableSlots": "", "preferredSlots": "" },
     { "id": "BAKER", "name": "Dr. Baker", "maxSections": 2, "unavailableSlots": "", "preferredSlots": "" },
     { "id": "CHEN", "name": "Dr. Chen", "maxSections": 2, "unavailableSlots": "", "preferredSlots": "" },
-    { "id": "DIAZ", "name": "Dr. Diaz", "maxSections": 2, "unavailableSlots": "MWF-0900", "preferredSlots": "" },
+    { "id": "DIAZ", "name": "Dr. Diaz", "maxSections": 2, "unavailableSlots": "MWF 09:00", "preferredSlots": "" },
     { "id": "EVANS", "name": "Dr. Evans", "maxSections": 2, "unavailableSlots": "", "preferredSlots": "" },
-    { "id": "FOX", "name": "Dr. Fox", "maxSections": 2, "unavailableSlots": "", "preferredSlots": "MWF-1000, MWF-1100" }
+    { "id": "FOX", "name": "Dr. Fox", "maxSections": 2, "unavailableSlots": "", "preferredSlots": "MWF 10:00, MWF 11:00" }
   ],
   "Rooms": [
     { "id": "Hall A", "capacity": 80, "features": "projector" },
@@ -51,12 +51,12 @@
     { "id": "Lab C", "capacity": 30, "features": "computers, projector" }
   ],
   "TimeSlots": [
-    { "id": "MWF-0900", "group": "MWF50", "days": "MWF", "start": "09:00", "end": "09:50", "primeTime": "Y" },
-    { "id": "MWF-1000", "group": "MWF50", "days": "MWF", "start": "10:00", "end": "10:50", "primeTime": "Y" },
-    { "id": "MWF-1100", "group": "MWF50", "days": "MWF", "start": "11:00", "end": "11:50", "primeTime": "Y" },
-    { "id": "MWF-1200", "group": "MWF50", "days": "MWF", "start": "12:00", "end": "12:50", "primeTime": "Y" },
-    { "id": "MWF-1400", "group": "MWF50", "days": "MWF", "start": "14:00", "end": "14:50", "primeTime": "Y" },
-    { "id": "MWF-1500", "group": "MWF50", "days": "MWF", "start": "15:00", "end": "15:50", "primeTime": "N" }
+    { "group": "MWF50", "days": "MWF", "start": "09:00", "end": "09:50", "primeTime": "Y" },
+    { "group": "MWF50", "days": "MWF", "start": "10:00", "end": "10:50", "primeTime": "Y" },
+    { "group": "MWF50", "days": "MWF", "start": "11:00", "end": "11:50", "primeTime": "Y" },
+    { "group": "MWF50", "days": "MWF", "start": "12:00", "end": "12:50", "primeTime": "Y" },
+    { "group": "MWF50", "days": "MWF", "start": "14:00", "end": "14:50", "primeTime": "Y" },
+    { "group": "MWF50", "days": "MWF", "start": "15:00", "end": "15:50", "primeTime": "N" }
   ],
   "Blackouts": [
     { "name": "Common Hour", "days": "W", "start": "12:00", "end": "13:30", "rule": "Never" }
