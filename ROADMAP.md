@@ -3,7 +3,7 @@
 Progress tracker for Course Correction. The design behind each
 item is in [docs/PLAN.md](docs/PLAN.md).
 
-**Status:** Milestone 0 done; Milestone 1 next. Target: core done in about a week.
+**Status:** Milestone 0 done; Milestone 1 in progress (model types, overlap and prerequisite graph done). Target: core done in about a week.
 Day labels are a guide, not a contract. If a day slips, the next stretch
 item is what gets dropped, never a core one.
 
@@ -20,7 +20,7 @@ item is what gets dropped, never a core one.
 
 - [x] `model/types.ts`: Course, Section (kept separate), TimeSlot, Blackout, Room, Instructor, Qualification, ConflictGroup, Prerequisite, TakeTogetherGroup, Settings, Schedule, Violation
 - [x] `model/slotOverlap.ts`: slot-vs-slot and slot-vs-blackout overlap (shared day + overlapping times)
-- [ ] `model/prereqGraph.ts`: graph over the whole catalog, cycle detection, ancestor sets, depth (longest chain with `level` floor), components
+- [x] `model/prereqGraph.ts`: graph over the whole catalog, cycle detection, ancestor sets, depth (longest chain with `level` floor), components
 - [ ] `model/takeTogetherPairs.ts`: classify course pairs (explicit / sequential / take-together / neutral) with weights and reasons
 - [ ] Pathway tests: reproduce the `eng-pathway.md` matrix exactly, from both full-chain and most-recent-only prerequisites; level-floor case
 - [ ] `io/validateInput.ts`: plain-language errors with tab + row numbers (unknown courses, prerequisite cycles, bad times)

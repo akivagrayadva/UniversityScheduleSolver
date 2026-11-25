@@ -12,8 +12,9 @@ report explaining every decision. No machine learning, no server, no stored
 data.
 **Language:** TypeScript. React + Vite for the UI; the solver core is plain
 TypeScript.
-**Current Phase:** Milestone 0 (scaffold) complete. Milestone 1 (data model
-and checker) is next.
+**Current Phase:** Milestone 1 (data model and checker) in progress. Types,
+slot overlap and the prerequisite graph are done; `takeTogetherPairs.ts` is
+next.
 
 **Where the truth lives:**
 - [../docs/PLAN.md](../docs/PLAN.md) - **How it works** (design, constraints, algorithms, layout)
@@ -195,22 +196,36 @@ end
 
 - Vite + React 19 + TypeScript scaffold; `src/ui/App.tsx` is a placeholder page
 - Vitest and oxlint wired up; coverage via `@vitest/coverage-v8` with 80% thresholds
-- Seeded RNG (`src/util/rng.ts`, mulberry32) with 4 passing tests
+- Seeded RNG (`src/util/rng.ts`, mulberry32) with 5 passing tests
+- `src/model/types.ts`: every shared type (validated shapes only), including
+  `WeeklyTime`, `Value`, `Schedule` (a Map), `Violation`, and the
+  `HardConstraintId` / `SoftConstraintId` unions
+- `src/model/slotOverlap.ts`: `weeklyTimesOverlap` (shared day + overlapping
+  times, exclusive end), used for slot vs. slot and slot vs. blackout
+- `src/model/prereqGraph.ts`: `groupCoreqs`, `findCycle` (path + rows),
+  `ancestorSets`, `courseDepths` (level floor), `courseComponents`, and
+  `buildPrereqGraph`. Ancestors and depths match the oracle from both
+  prerequisite styles, including the level-floor case
 - Design plan (`docs/PLAN.md`) and hand-worked pathway example (`docs/examples/eng-pathway.md`)
 - `samples/tiny.json` (the ENG pathway as a dataset) and `samples/tiny.expected.json`
-  (blocked slots, depths, all 36 course pairs, two reference schedules)
+  (blocked slots, depths, all 36 course pairs, two reference schedules), using
+  time-based slot ids (`MWF 09:00-09:50`)
+- 48 tests pass; coverage 99% statements, 100% branches
 - All tracked files are ASCII-only
-- `npm test`, `npm run lint`, and `npm run build` pass
+- `npm run test:coverage`, `npm run lint`, and `npm run build` pass
 
 ### Known Issues
 
-- **`npm run test:coverage` fails (branches 50%).** `rng.pick()` is only
-  tested with an empty array; its normal path (returning an element) has no
-  test. One test picking from a non-empty array fixes it.
 - **`src/ui/App.tsx` is at 0% coverage.** It is a placeholder. Component
   tests need a DOM environment (jsdom) and React Testing Library, which
   arrive with the real UI in M5. Its weight in the totals shrinks as M1-M4
   code lands, but it still counts until then.
+- **`findCycle` reports only the first loop.** An admin with two separate
+  loops sees the second after fixing the first. Revisit if real catalogs
+  make that painful.
+- **`prereqGraph.ts` throws on ids missing from the catalog** (`mustGet`)
+  and `buildPrereqGraph` throws on a loop. Both are alarms for bugs, not
+  user errors: validation must catch unknown courses and loops first.
 
 ### Decisions Made
 
@@ -223,12 +238,41 @@ end
 - **Coverage is enforced.** 80% on statements, branches, functions, and
   lines, measured over all of `src/` (see Testing Philosophy).
 - **No HOMEWORK-MANIFESTO.md.** Intentional; see Code Authorship.
+- **The programmer makes all commits.** A commit is their approval of the
+  work. Agents say when a commit point is reached and never commit.
+- **Ids are plain strings** (`type CourseId = string`), not branded types.
+  The compiler will not catch a CourseId passed as a SectionId; tests do.
+- **Time slots are identified by their time** (`MWF 09:00-09:50`), built by
+  validation; the TimeSlots tab has no `id` column. Days are `M T W R F S U`
+  (R Thursday, S Saturday, U Sunday). End times are exclusive. Instructor
+  slot lists may use the short form `MWF 09:00` when unambiguous.
+- **Levels are 0-5** (0 not given, 1 Freshman ... 5 Graduate) with a depth
+  floor of `max(level - 1, 0)` (`depthFloor` in `prereqGraph.ts`).
+- **Coreqs share one graph node** (union of prerequisites, one depth, one
+  component). TakeTogether groups do NOT merge nodes.
+- **Room types are features; `Rooms.restrictedTo`** (comma list of courses,
+  blank = open) limits special rooms to listed courses, enforced by a new
+  hard constraint `roomRestriction.ts`. Feature names are trimmed and
+  lowercased.
+- **`Violation.cost` is unweighted**; `cost.ts` applies Settings priorities
+  (M3). Settings rows left out get PLAN's defaults, shown in Review.
+- **Stretch, not core:** a Defaults tab for university-wide assumptions,
+  and a `coreqProximity` soft constraint (pending a real catalog check:
+  orchestra rehearsals are a counterexample to "labs sit near lectures").
 
 ### Open Decisions
 
 - **Spreadsheet library (M6):** SheetJS vs. ExcelJS; CSV is the fallback.
 - **Option difference threshold (M4):** 10% is a starting guess; tune it on
   the department sample.
+- **Shared test fixtures:** proposed `src/testing/catalog.ts` for the
+  `course` / `prereq` / `coreq` builders and the ENG fixture, once
+  `takeTogetherPairs.test.ts` needs them. Awaiting the programmer's OK.
+- **Slot-id formatter location:** `slotOverlap.ts` or a new
+  `model/weeklyTime.ts`. Decide when writing `validateInput.ts`.
+- **"unscheduled" violations:** the checker reports a section with no value
+  as a hard violation (`Violation.constraint = "unscheduled"`). Proposed,
+  not yet confirmed.
 
 ### Planned Features
 - See [../ROADMAP.md](../ROADMAP.md) for the full milestone breakdown
@@ -262,9 +306,9 @@ through tests until the UI exists (M5).
 [../ROADMAP.md](../ROADMAP.md#m1-data-model-and-checker-days-1-2).
 
 Suggested order (each step leans on the one before it):
-1. `src/model/types.ts` - the shared types (Course and Section kept separate)
-2. `src/model/slotOverlap.ts` - slot vs. slot and slot vs. blackout overlap
-3. `src/model/prereqGraph.ts` - cycles, ancestor sets, depth with `level` floor, components
+1. `src/model/types.ts` - the shared types (Course and Section kept separate) (done)
+2. `src/model/slotOverlap.ts` - slot vs. slot and slot vs. blackout overlap (done)
+3. `src/model/prereqGraph.ts` - cycles, ancestor sets, depth with `level` floor, components (done)
 4. `src/model/takeTogetherPairs.ts` - pair classes, weights, reasons
 5. Pathway tests - reproduce the `eng-pathway.md` matrix from both prerequisite styles
 6. `src/io/validateInput.ts`, then `src/io/buildProblem.ts`
