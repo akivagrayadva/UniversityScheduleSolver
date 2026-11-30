@@ -266,14 +266,15 @@ end
   the localCost contract written into its doc comment) and the
   `unaryHardConstraint(id, problemWith)` factory used by the unary rules
 - Hard constraints done: `slotGroup`, `roomCapacity`, `roomFeatures`,
-  `roomRestriction`. Still to come: `instructorQualified`,
-  `instructorAvailable`, `blackoutNever` (unary), `roomClash`,
-  `instructorClash`, `conflictGroup` (binary), `instructorMaxLoad`
-  (global), then `checker/checkSchedule.ts`
+  `roomRestriction`, `instructorQualified` (pins enforced; the pin counts
+  as qualified), `instructorAvailable` (judged by time: an overlapping
+  slot counts), `blackoutNever`. All 7 unary constraints done. Still to
+  come: `roomClash`, `instructorClash`, `conflictGroup` (binary),
+  `instructorMaxLoad` (global), then `checker/checkSchedule.ts`
 - `src/testing/problem.ts`: `tinyInput`, `tinyProblem(edit?)`,
   `tinyReference("fiveSlots" | "fourSlots")` and `changed(schedule, ...)`
 - TypeScript `strict` is on in `tsconfig.app.json` (null checks enforced)
-- 279 tests pass; coverage 99% statements, 100% branches. Includes an
+- 298 tests pass; coverage 99% statements, 100% branches. Includes an
   end-to-end test (validateInput -> buildPrereqGraph -> takeTogetherPairs
   reproduces tiny.expected.json) and broken copies of tiny.json checked for
   exact admin-facing messages
@@ -368,6 +369,13 @@ end
     admin-facing message or null. check and localCost ask the same
     question, so their agreement is automatic; correctness rests on each
     constraint's own tests.
+  - **Pins are enforced by `instructorQualified`**: a pinned section must
+    have exactly its pin (who counts as qualified); an unpinned one needs
+    an instructor the Qualifications tab lists for its course. PLAN lists
+    no separate pin rule, and the checker must catch an ignored pin.
+  - **Unavailability is judged by time**: an instructor is unavailable for
+    any slot that overlaps one of their unavailable slots, not just that
+    exact slot id.
   - **Schedule ids are trusted** (schedules come from the solver or test
     files, not admins): an unknown id is a bug and fails loudly (`mustGet`).
 - **Validation layout:** `model/weeklyTime.ts` (clock, days, slot ids and

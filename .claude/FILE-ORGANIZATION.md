@@ -100,9 +100,9 @@ src/
 |   |   |-- roomCapacity.ts      (exists)
 |   |   |-- roomFeatures.ts      (exists)
 |   |   |-- roomRestriction.ts   (exists)
-|   |   |-- instructorQualified.ts
-|   |   |-- instructorAvailable.ts
-|   |   |-- blackoutNever.ts
+|   |   |-- instructorQualified.ts (exists)
+|   |   |-- instructorAvailable.ts (exists)
+|   |   |-- blackoutNever.ts     (exists)
 |   |   |-- roomClash.ts
 |   |   |-- instructorClash.ts
 |   |   |-- conflictGroup.ts
