@@ -250,11 +250,14 @@ end
   `validateConflictGroups` (via `readGroups`), `validateSettings` (unknown
   names and repeats are errors; left-out constraints get `DEFAULT_SETTINGS`
   with a note, unless named on a reported row)
-- `src/io/validateInput.ts` returns in piece 9 as the single entry point
-  (raw input -> `ValidInput` or messages). `ValidInput` is in `types.ts`
-- `src/testing/validation.ts`: `emptyLog` and `run` for validation tests
+- `src/io/validateInput.ts`: `validateInput(raw)`, the single entry point:
+  shape check, then every tab checker (catalog first), returning
+  `{ errors, notes, input }` with `input` null on any error. Reference
+  checks use `idsOnTab` sets (ids on dropped rows still count), so one typo
+  gives one message across tabs. `ValidInput` is in `types.ts`
+- `src/testing/validation.ts`: `emptyLog`, `run` and `ids` for validation tests
 - TypeScript `strict` is on in `tsconfig.app.json` (null checks enforced)
-- 224 tests pass; coverage 99% statements, 100% branches
+- 236 tests pass; coverage 99% statements, 100% branches
 - All tracked files are ASCII-only
 - `npm run test:coverage`, `npm run lint`, and `npm run build` pass
 
@@ -336,7 +339,7 @@ end
   - A TakeTogether or ConflictGroups group with one member is an error.
   - A pinned instructor need not be on the Qualifications tab.
   - Cells may arrive as text or numbers; readers accept both.
-  - **Cross-tab cascades: remember dropped ids (option a, piece 9).** A row
+  - **Cross-tab cascades: remember dropped ids (option a, done).** A row
     dropped for a non-id problem (e.g. a Courses row with a bad level)
     still counts as "on the tab", so references to its id elsewhere stay
     quiet; the admin sees only the real problem. The prerequisite loop

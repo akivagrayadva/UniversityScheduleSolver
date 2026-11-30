@@ -1,19 +1,20 @@
 import type {
   ConflictGroup,
-  Course,
-  Instructor,
+  CourseId,
+  InstructorId,
   Priority,
   Section,
+  SectionId,
   Settings,
   SoftConstraintId,
-  TimeSlot,
 } from "../model/types.ts";
 import { readGroups, readReference, readRows, withoutDuplicates, type MessageLog, type Row } from "./tabs.ts";
 
 /**
  * The this-term tabs, which change every term (PLAN.md, Input): Sections,
- * ConflictGroups and Settings. They refer to the catalog, so each checker
- * takes the validated catalog lists it needs.
+ * ConflictGroups and Settings. References to other tabs are checked
+ * against id sets from idsOnTab (tabs.ts): every id written on that tab,
+ * even on rows dropped for other problems, so one typo gives one message.
  */
 
 /**
@@ -27,14 +28,10 @@ import { readGroups, readReference, readRows, withoutDuplicates, type MessageLog
 export function validateSections(
   rows: Row[],
   log: MessageLog,
-  courses: Course[],
-  timeSlots: TimeSlot[],
-  instructors: Instructor[],
+  courseIds: Set<CourseId>,
+  slotGroups: Set<string>,
+  instructorIds: Set<InstructorId>,
 ): Section[] {
-  const courseIds = new Set(courses.map((c) => c.id));
-  const slotGroups = new Set(timeSlots.map((slot) => slot.group));
-  const instructorIds = new Set(instructors.map((i) => i.id));
-
   const sections = readRows("Sections", rows, log, (cells): Section | null => {
     const id = cells.text("id");
     const course = readReference(cells, "course", courseIds, "Courses");
@@ -62,8 +59,7 @@ export function validateSections(
  * more sections that must not overlap, e.g. a lecture and its lab. The
  * rules are readGroups' (tabs.ts), shared with TakeTogether.
  */
-export function validateConflictGroups(rows: Row[], log: MessageLog, sections: Section[]): ConflictGroup[] {
-  const sectionIds = new Set(sections.map((s) => s.id));
+export function validateConflictGroups(rows: Row[], log: MessageLog, sectionIds: Set<SectionId>): ConflictGroup[] {
   const groups = readGroups("ConflictGroups", rows, log, "section", sectionIds, "Sections");
   return groups.map(({ id, members }) => ({ id, sections: members }));
 }

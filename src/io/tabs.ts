@@ -143,6 +143,21 @@ export function readRows<T>(
 // ---- Shared readers ----------------------------------------------------------
 
 /**
+ * Every id written in `column` on any row of a tab, including rows dropped
+ * for other problems. References from other tabs are checked against
+ * this, so a Courses row dropped for, say, a bad level doesn't also make
+ * every mention of that course elsewhere an error: one typo, one message.
+ */
+export function idsOnTab(rows: Row[], column = "id"): Set<string> {
+  const ids = new Set<string>();
+  for (const row of rows) {
+    const id = readCells(row).optionalText(column);
+    if (id !== "") ids.add(id);
+  }
+  return ids;
+}
+
+/**
  * A required id that must name something on another tab, e.g. a course on
  * the Courses tab: "requires 'ENG 999' is not on the Courses tab".
  */

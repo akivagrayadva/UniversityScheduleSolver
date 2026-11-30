@@ -14,3 +14,6 @@ export const run = <T>(validate: (rows: Row[], log: MessageLog) => T, rows: Row[
   const value = validate(rows, log);
   return { value, errors: log.errors.map(formatMessage), notes: log.notes.map(formatMessage) };
 };
+
+/** The ids of validated items, as the id set a reference check takes. */
+export const ids = (items: { id: string }[]): Set<string> => new Set(items.map((item) => item.id));

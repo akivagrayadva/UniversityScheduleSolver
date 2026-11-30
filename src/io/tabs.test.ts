@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import tiny from "../../samples/tiny.json";
 import { emptyLog } from "../testing/validation.ts";
-import { formatMessage, readRows, readTabs, type MessageLog } from "./tabs.ts";
+import { formatMessage, idsOnTab, readRows, readTabs, type MessageLog } from "./tabs.ts";
 
 describe("formatMessage", () => {
   it("puts the tab and spreadsheet row in front", () => {
@@ -121,3 +121,20 @@ describe("readRows", () => {
   });
 });
 
+
+describe("idsOnTab", () => {
+  it("collects every id written on the tab, including rows with other problems", () => {
+    const rows = [{ id: "ENG 101", level: "Senior Plus" }, { id: " ENG 110 " }, { id: 101 }];
+    expect(idsOnTab(rows)).toEqual(new Set(["ENG 101", "ENG 110", "101"]));
+  });
+
+  it("skips blank, missing and unreadable ids", () => {
+    expect(idsOnTab([{ id: "" }, {}, { id: true }, { id: "A" }])).toEqual(new Set(["A"]));
+  });
+
+  it("reads another column when asked, e.g. TimeSlots groups", () => {
+    expect(idsOnTab([{ group: "MWF50" }, { group: "MWF50" }, { group: "TR75" }], "group")).toEqual(
+      new Set(["MWF50", "TR75"]),
+    );
+  });
+});

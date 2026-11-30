@@ -3,7 +3,9 @@ import { formatWeeklyTime, parseClock, parseDays, parseSlotRef } from "../model/
 import type {
   Blackout,
   Course,
+  CourseId,
   Instructor,
+  InstructorId,
   Level,
   Prerequisite,
   Qualification,
@@ -30,6 +32,11 @@ import {
  * Prerequisites, TakeTogether, Qualifications, Instructors, Rooms,
  * TimeSlots and Blackouts. One checker per tab, each turning raw rows into
  * validated values and logging a plain-language message for every problem.
+ *
+ * References to other tabs are checked against id sets from idsOnTab
+ * (tabs.ts): every id written on that tab, even on rows dropped for other
+ * problems, so one typo gives one message. Slots are the exception: they
+ * are matched by time, so instructors' slot lists take the validated slots.
  */
 
 // ---- Tabs with no references to other tabs ---------------------------------
@@ -96,9 +103,16 @@ function readLevel(cells: CellReader): Level | null {
  * Prerequisites (optional tab). Both courses must be on the Courses tab and
  * a course can't require itself. Then the good rows are checked for a loop,
  * which must be caught here: the prerequisite graph refuses to build with one.
+ *
+ * `courseIds` is every id on the Courses tab (idsOnTab), for the reference
+ * checks; `courses` is the validated list, which the loop check needs.
  */
-export function validatePrerequisites(rows: Row[], log: MessageLog, courses: Course[]): Prerequisite[] {
-  const courseIds = new Set(courses.map((c) => c.id));
+export function validatePrerequisites(
+  rows: Row[],
+  log: MessageLog,
+  courseIds: Set<CourseId>,
+  courses: Course[],
+): Prerequisite[] {
   const prerequisites = readRows("Prerequisites", rows, log, (cells): Prerequisite | null => {
     const course = readReference(cells, "course", courseIds, "Courses");
     const requires = readReference(cells, "requires", courseIds, "Courses");
@@ -120,9 +134,15 @@ export function validatePrerequisites(rows: Row[], log: MessageLog, courses: Cou
  * this one (PROJECT-CONTEXT, Known Issues).
  */
 function reportLoop(prerequisites: FromRow<Prerequisite>[], log: MessageLog, courses: Course[]): void {
+  // A row may name a course whose Courses row was dropped (it still counts
+  // as on the tab). findCycle throws on ids it doesn't know, so leave those
+  // rows out; the dropped course's own message already blocks solving.
+  const validIds = new Set(courses.map((c) => c.id));
+  const checkable = prerequisites.filter(({ value }) => validIds.has(value.course) && validIds.has(value.requires));
+
   // findCycle hands back the same row objects it was given, so this map
   // turns them back into spreadsheet rows.
-  const rowOf = new Map(prerequisites.map(({ row, value }) => [value, row]));
+  const rowOf = new Map(checkable.map(({ row, value }) => [value, row]));
   const loop = findCycle(courses, [...rowOf.keys()]);
   if (!loop) return;
 
@@ -148,8 +168,7 @@ function reportLoop(prerequisites: FromRow<Prerequisite>[], log: MessageLog, cou
  * two or more courses. The rules are readGroups' (tabs.ts), shared with
  * ConflictGroups.
  */
-export function validateTakeTogether(rows: Row[], log: MessageLog, courses: Course[]): TakeTogetherGroup[] {
-  const courseIds = new Set(courses.map((c) => c.id));
+export function validateTakeTogether(rows: Row[], log: MessageLog, courseIds: Set<CourseId>): TakeTogetherGroup[] {
   const groups = readGroups("TakeTogether", rows, log, "course", courseIds, "Courses");
   return groups.map(({ id, members }) => ({ id, courses: members }));
 }
@@ -159,8 +178,7 @@ export function validateTakeTogether(rows: Row[], log: MessageLog, courses: Cour
  * type is a feature too, e.g. "chem lab"), and every restrictedTo course on
  * the Courses tab. A blank restrictedTo means the room is open to any course.
  */
-export function validateRooms(rows: Row[], log: MessageLog, courses: Course[]): Room[] {
-  const courseIds = new Set(courses.map((c) => c.id));
+export function validateRooms(rows: Row[], log: MessageLog, courseIds: Set<CourseId>): Room[] {
   const rooms = readRows("Rooms", rows, log, (cells) => {
     const id = cells.text("id");
     const capacity = cells.wholeNumber("capacity", 1);
@@ -208,11 +226,9 @@ export function validateInstructors(rows: Row[], log: MessageLog, timeSlots: Tim
 export function validateQualifications(
   rows: Row[],
   log: MessageLog,
-  instructors: Instructor[],
-  courses: Course[],
+  instructorIds: Set<InstructorId>,
+  courseIds: Set<CourseId>,
 ): Qualification[] {
-  const instructorIds = new Set(instructors.map((i) => i.id));
-  const courseIds = new Set(courses.map((c) => c.id));
   const qualifications = readRows("Qualifications", rows, log, (cells) => {
     const instructor = readReference(cells, "instructor", instructorIds, "Instructors");
     const course = readReference(cells, "course", courseIds, "Courses");

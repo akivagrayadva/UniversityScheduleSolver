@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import tiny from "../../samples/tiny.json";
 import { course } from "../testing/catalog.ts";
-import { run } from "../testing/validation.ts";
+import { ids, run } from "../testing/validation.ts";
 import {
   validateBlackouts,
   validateCourses,
@@ -161,7 +161,7 @@ describe("validatePrerequisites", () => {
   const bchm = ["BCHM 101", "BCHM 102"].map((id) => course(id));
   const row = (c: string, requires: string, type: unknown = "prereq"): Row => ({ course: c, requires, type });
   const runWith = (courses: ReturnType<typeof course>[], rows: Row[]) =>
-    run((r, log) => validatePrerequisites(r, log, courses), rows);
+    run((r, log) => validatePrerequisites(r, log, ids(courses), courses), rows);
 
   it("reads samples/tiny.json's prerequisites against its courses", () => {
     const courses = run(validateCourses, tiny.Courses).value;
@@ -234,13 +234,27 @@ describe("validatePrerequisites", () => {
         "Prerequisites row 2: A -> B -> A is a loop (rows 2 and 4); one of these rows is wrong",
       ]);
     });
+
+    it("stays quiet about a course whose Courses row was dropped, and still checks for loops", () => {
+      // Z is written on the Courses tab, but its row was dropped (say, a bad
+      // level), so Z is in the id set but not in the validated courses.
+      const courseIds = new Set(["A", "B", "C", "Z"]);
+      const { value, errors } = run(
+        (r, log) => validatePrerequisites(r, log, courseIds, abc),
+        [row("Z", "A"), row("B", "A"), row("A", "B")],
+      );
+      expect(value).toHaveLength(3); // no message about Z: its own row already has one
+      expect(errors).toEqual([
+        "Prerequisites row 3: A -> B -> A is a loop (rows 3 and 4); one of these rows is wrong",
+      ]);
+    });
   });
 });
 
 describe("validateTakeTogether", () => {
   const courses = ["A", "B", "C"].map((id) => course(id));
   const row = (group: string, c: string): Row => ({ group, course: c });
-  const runWith = (rows: Row[]) => run((r, log) => validateTakeTogether(r, log, courses), rows);
+  const runWith = (rows: Row[]) => run((r, log) => validateTakeTogether(r, log, ids(courses)), rows);
 
   it("gives no groups for samples/tiny.json's empty tab", () => {
     expect(runWith(tiny.TakeTogether)).toEqual({ value: [], errors: [], notes: [] });
@@ -283,11 +297,11 @@ describe("validateTakeTogether", () => {
 describe("validateRooms", () => {
   const courses = ["BCHM 101", "BCHM 102"].map((id) => course(id));
   const room = (cells: Row = {}): Row => ({ id: "Hall A", capacity: 80, features: "", restrictedTo: "", ...cells });
-  const runWith = (rows: Row[]) => run((r, log) => validateRooms(r, log, courses), rows);
+  const runWith = (rows: Row[]) => run((r, log) => validateRooms(r, log, ids(courses)), rows);
 
   it("reads samples/tiny.json's rooms", () => {
     const tinyCourses = run(validateCourses, tiny.Courses).value;
-    const { value, errors } = run((r, log) => validateRooms(r, log, tinyCourses), tiny.Rooms);
+    const { value, errors } = run((r, log) => validateRooms(r, log, ids(tinyCourses)), tiny.Rooms);
     expect(errors).toEqual([]);
     expect(value).toHaveLength(3);
     expect(value[2]).toEqual({ id: "Lab C", capacity: 30, features: ["computers", "projector"], restrictedTo: [] });
@@ -414,14 +428,14 @@ describe("validateQualifications", () => {
     { id: "ADAMS", name: "Dr. Adams", maxSections: 2 },
     { id: "BAKER", name: "Dr. Baker", maxSections: 2 },
   ]).value;
-  const runWith = (rows: Row[]) => run((r, log) => validateQualifications(r, log, instructors, courses), rows);
+  const runWith = (rows: Row[]) => run((r, log) => validateQualifications(r, log, ids(instructors), ids(courses)), rows);
 
   it("reads samples/tiny.json's qualifications against its instructors and courses", () => {
     const tinyCourses = run(validateCourses, tiny.Courses).value;
     const tinySlots = run(validateTimeSlots, tiny.TimeSlots).value;
     const tinyInstructors = run((r, log) => validateInstructors(r, log, tinySlots), tiny.Instructors).value;
     const { value, errors } = run(
-      (r, log) => validateQualifications(r, log, tinyInstructors, tinyCourses),
+      (r, log) => validateQualifications(r, log, ids(tinyInstructors), ids(tinyCourses)),
       tiny.Qualifications,
     );
     expect(errors).toEqual([]);

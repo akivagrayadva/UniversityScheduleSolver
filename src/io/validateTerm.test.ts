@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import tiny from "../../samples/tiny.json";
-import { run } from "../testing/validation.ts";
+import { ids, run } from "../testing/validation.ts";
 import { validateCourses, validateInstructors, validateTimeSlots } from "./validateCatalog.ts";
 import type { Row } from "./tabs.ts";
 import { DEFAULT_SETTINGS, validateConflictGroups, validateSections, validateSettings } from "./validateTerm.ts";
@@ -9,12 +9,13 @@ import { DEFAULT_SETTINGS, validateConflictGroups, validateSections, validateSet
 const courses = run(validateCourses, tiny.Courses).value;
 const timeSlots = run(validateTimeSlots, tiny.TimeSlots).value;
 const instructors = run((r, log) => validateInstructors(r, log, timeSlots), tiny.Instructors).value;
+const slotGroups = new Set(timeSlots.map((slot) => slot.group));
 
 describe("validateSections", () => {
   const section = (cells: Row = {}): Row => ({
     id: "ENG 101-01", course: "ENG 101", enrollment: 60, slotGroup: "MWF50", requiredFeatures: "", instructor: "", ...cells,
   });
-  const runWith = (rows: Row[]) => run((r, log) => validateSections(r, log, courses, timeSlots, instructors), rows);
+  const runWith = (rows: Row[]) => run((r, log) => validateSections(r, log, ids(courses), slotGroups, ids(instructors)), rows);
 
   it("reads samples/tiny.json's sections", () => {
     const { value, errors } = runWith(tiny.Sections);
@@ -70,11 +71,11 @@ describe("validateSections", () => {
 
 describe("validateConflictGroups", () => {
   const sections = run(
-    (r, log) => validateSections(r, log, courses, timeSlots, instructors),
+    (r, log) => validateSections(r, log, ids(courses), slotGroups, ids(instructors)),
     tiny.Sections,
   ).value;
   const row = (group: string, section: string): Row => ({ group, section });
-  const runWith = (rows: Row[]) => run((r, log) => validateConflictGroups(r, log, sections), rows);
+  const runWith = (rows: Row[]) => run((r, log) => validateConflictGroups(r, log, ids(sections)), rows);
 
   it("gives no groups for samples/tiny.json's empty tab", () => {
     expect(runWith(tiny.ConflictGroups)).toEqual({ value: [], errors: [], notes: [] });
