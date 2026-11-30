@@ -224,7 +224,11 @@ end
 - `src/model/weeklyTime.ts`: `parseClock` / `formatClock`, `parseDays`
   (any order and case, normalized), `formatWeeklyTime` (the slot id format,
   also used for blackout windows) and `parseSlotRef` (full or short form)
-- 129 tests pass; coverage 99% statements, 100% branches
+- `src/io/cells.ts`: `readCells(row)` returns a reader (`text`,
+  `optionalText`, `wholeNumber`, `list`, `choice`) that accepts text or
+  numbers, never throws, and collects one plain-language problem per bad cell
+- TypeScript `strict` is on in `tsconfig.app.json` (null checks enforced)
+- 147 tests pass; coverage 99% statements, 100% branches
 - All tracked files are ASCII-only
 - `npm run test:coverage`, `npm run lint`, and `npm run build` pass
 
