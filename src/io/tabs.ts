@@ -200,6 +200,56 @@ export function withoutDuplicates<T>(
   return kept;
 }
 
+/**
+ * For the group tabs (TakeTogether, ConflictGroups): (group, member) rows
+ * gathered into groups, in the order each group first appears. `column`
+ * names the member column ("course", "section"); each member must be in
+ * `known` (the ids on `knownTab`). A member repeated in one group is merged.
+ *
+ * A group needs at least two members, unless one of its rows was already
+ * reported: then it may only look small because that row was dropped, and
+ * a second message would just repeat the first.
+ */
+export function readGroups(
+  tab: TabName,
+  rows: Row[],
+  log: MessageLog,
+  column: string,
+  known: Set<string>,
+  knownTab: TabName,
+): { id: string; members: string[] }[] {
+  const groupsWithBadRows = new Set<string>();
+  const memberships = readRows(tab, rows, log, (cells) => {
+    const group = cells.text("group");
+    const member = readReference(cells, column, known, knownTab);
+    if (group === null || member === null) {
+      if (group !== null) groupsWithBadRows.add(group);
+      return null;
+    }
+    return { group, member };
+  });
+
+  // Group -> its first row (for messages) and its members. A Map keeps
+  // groups in first-seen order; a Set merges repeated members.
+  const groups = new Map<string, { row: number; members: Set<string> }>();
+  for (const { row, value } of memberships) {
+    const found = groups.get(value.group);
+    if (found) found.members.add(value.member);
+    else groups.set(value.group, { row, members: new Set([value.member]) });
+  }
+
+  const result: { id: string; members: string[] }[] = [];
+  for (const [id, { row, members }] of groups) {
+    if (members.size >= 2) {
+      result.push({ id, members: [...members] });
+    } else if (!groupsWithBadRows.has(id)) {
+      const only = [...members][0];
+      log.errors.push({ tab, row, text: `group '${id}' has only one ${column} (${only}); a group needs at least two` });
+    }
+  }
+  return result;
+}
+
 // ---- Helpers ---------------------------------------------------------------
 
 /** The spreadsheet row of the row at `index`: the header is row 1, so data starts at 2. */

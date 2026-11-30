@@ -243,12 +243,16 @@ end
   courses checked), `validateInstructors` (maxSections 0 or more; slot
   lists in full or short form via `readSlotList`, ambiguous short forms
   asked for in full; a slot can't be both unavailable and preferred) and
-  `validateQualifications` (exact repeats merged). All catalog tabs done
+  `validateQualifications` (exact repeats merged). All catalog tabs done.
+  TakeTogether now uses `readGroups` (tabs.ts), shared with ConflictGroups
+- `src/io/validateTerm.ts`: `validateSections` (course, slotGroup and pinned
+  instructor must exist; enrollment 0 or more; features lowercased) and
+  `validateConflictGroups` (via `readGroups`). Settings comes in piece 9
 - `src/io/validateInput.ts` returns in piece 9 as the single entry point
   (raw input -> `ValidInput` or messages). `ValidInput` is in `types.ts`
 - `src/testing/validation.ts`: `emptyLog` and `run` for validation tests
 - TypeScript `strict` is on in `tsconfig.app.json` (null checks enforced)
-- 209 tests pass; coverage 99% statements, 100% branches
+- 217 tests pass; coverage 99% statements, 100% branches
 - All tracked files are ASCII-only
 - `npm run test:coverage`, `npm run lint`, and `npm run build` pass
 
@@ -330,18 +334,19 @@ end
   - A TakeTogether or ConflictGroups group with one member is an error.
   - A pinned instructor need not be on the Qualifications tab.
   - Cells may arrive as text or numbers; readers accept both.
+  - **Cross-tab cascades: remember dropped ids (option a, piece 9).** A row
+    dropped for a non-id problem (e.g. a Courses row with a bad level)
+    still counts as "on the tab", so references to its id elsewhere stay
+    quiet; the admin sees only the real problem. The prerequisite loop
+    check must then skip rows that mention a dropped course, because
+    `findCycle` throws on ids it does not know. Rejected: skipping all
+    reference checks against a tab with errors (hides real typos).
 
 ### Open Decisions
 
 - **Spreadsheet library (M6):** SheetJS vs. ExcelJS; CSV is the fallback.
 - **Option difference threshold (M4):** 10% is a starting guess; tune it on
   the department sample.
-- **Cross-tab cascades (decide in piece 9):** a row dropped for a non-id
-  problem (e.g. a Courses row with a bad level) takes its id with it, so
-  every reference to that id on other tabs also reports "not on the
-  Courses tab". Options: checkers also report the ids of rows they
-  dropped, so references to them stay quiet; or validateInput skips
-  reference checks against a tab that had errors.
 - **"unscheduled" violations:** the checker reports a section with no value
   as a hard violation (`Violation.constraint = "unscheduled"`). Proposed,
   not yet confirmed.

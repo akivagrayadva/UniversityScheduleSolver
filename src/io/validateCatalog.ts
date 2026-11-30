@@ -3,7 +3,6 @@ import { formatWeeklyTime, parseClock, parseDays, parseSlotRef } from "../model/
 import type {
   Blackout,
   Course,
-  CourseId,
   Instructor,
   Level,
   Prerequisite,
@@ -16,6 +15,7 @@ import type {
 } from "../model/types.ts";
 import type { CellReader } from "./cells.ts";
 import {
+  readGroups,
   readParsed,
   readReference,
   readRows,
@@ -144,44 +144,14 @@ function reportLoop(prerequisites: FromRow<Prerequisite>[], log: MessageLog, cou
 // ---- Tabs that refer to courses --------------------------------------------
 
 /**
- * TakeTogether (optional tab): (group, course) rows gathered into groups,
- * in the order each group first appears. A course repeated in one group is
- * merged. A group needs at least two courses, unless one of its rows was
- * already reported: then it may only look small because that row was
- * dropped, and a second message would just repeat the first.
+ * TakeTogether (optional tab): (group, course) rows gathered into groups of
+ * two or more courses. The rules are readGroups' (tabs.ts), shared with
+ * ConflictGroups.
  */
 export function validateTakeTogether(rows: Row[], log: MessageLog, courses: Course[]): TakeTogetherGroup[] {
   const courseIds = new Set(courses.map((c) => c.id));
-  const groupsWithBadRows = new Set<string>();
-  const memberships = readRows("TakeTogether", rows, log, (cells) => {
-    const group = cells.text("group");
-    const course = readReference(cells, "course", courseIds, "Courses");
-    if (group === null || course === null) {
-      if (group !== null) groupsWithBadRows.add(group);
-      return null;
-    }
-    return { group, course };
-  });
-
-  // Group -> its first row (for messages) and its courses. A Map keeps
-  // groups in first-seen order; a Set merges repeated courses.
-  const groups = new Map<string, { row: number; members: Set<CourseId> }>();
-  for (const { row, value } of memberships) {
-    const found = groups.get(value.group);
-    if (found) found.members.add(value.course);
-    else groups.set(value.group, { row, members: new Set([value.course]) });
-  }
-
-  const result: TakeTogetherGroup[] = [];
-  for (const [id, { row, members }] of groups) {
-    if (members.size >= 2) {
-      result.push({ id, courses: [...members] });
-    } else if (!groupsWithBadRows.has(id)) {
-      const only = [...members][0];
-      log.errors.push({ tab: "TakeTogether", row, text: `group '${id}' has only one course (${only}); a group needs at least two` });
-    }
-  }
-  return result;
+  const groups = readGroups("TakeTogether", rows, log, "course", courseIds, "Courses");
+  return groups.map(({ id, members }) => ({ id, courses: members }));
 }
 
 /**
