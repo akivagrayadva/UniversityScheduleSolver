@@ -94,8 +94,9 @@ src/
 |   `-- writeSchedule.ts         M6
 |
 |-- constraints/
+|   |-- constraint.ts            (exists) M1  Constraint interface, unaryHardConstraint factory
 |   |-- hard/                    M1  One constraint per file
-|   |   |-- slotGroup.ts
+|   |   |-- slotGroup.ts         (exists)
 |   |   |-- roomCapacity.ts
 |   |   |-- roomFeatures.ts
 |   |   |-- roomRestriction.ts
@@ -138,7 +139,9 @@ src/
 |   `-- rng.test.ts              (exists)
 |
 |-- testing/                     Shared test helpers (excluded from coverage)
-|   `-- catalog.ts               (exists) Course/prereq builders, ENG and BCHM fixtures
+|   |-- catalog.ts               (exists) Course/prereq builders, ENG and BCHM fixtures
+|   |-- validation.ts            (exists) emptyLog, run, ids for validation tests
+|   `-- problem.ts               (exists) tinyProblem, tinyReference, changed
 |
 |-- worker/                      M5
 |   `-- solver.worker.ts

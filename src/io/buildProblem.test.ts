@@ -1,15 +1,7 @@
 import { describe, expect, it } from "vitest";
-import tiny from "../../samples/tiny.json";
 import type { Blackout, TimeSlot, ValidInput } from "../model/types.ts";
+import { tinyInput } from "../testing/problem.ts";
 import { buildProblem } from "./buildProblem.ts";
-import { validateInput } from "./validateInput.ts";
-
-/** samples/tiny.json, validated: the raw -> validateInput -> buildProblem pipeline. */
-function tinyInput(): ValidInput {
-  const { input } = validateInput(tiny);
-  if (input === null) throw new Error("samples/tiny.json should validate");
-  return input;
-}
 
 describe("buildProblem on samples/tiny.json", () => {
   const input = tinyInput();

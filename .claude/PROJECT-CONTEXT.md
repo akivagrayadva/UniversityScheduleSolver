@@ -262,8 +262,18 @@ end
   `types.ts`): the input, id lookups (`sectionById`, `slotById`,
   `roomById`, `instructorById`) and tables (`qualified`, `blockedBy` for
   Never blackouts, `overlapping`, `conflictGroupsOf`). Can't fail
+- `src/constraints/constraint.ts`: the `Constraint` interface (PLAN's, with
+  the localCost contract written into its doc comment) and the
+  `unaryHardConstraint(id, problemWith)` factory used by the unary rules
+- Hard constraints done: `slotGroup`. Still to come: `roomCapacity`,
+  `roomFeatures`, `roomRestriction`, `instructorQualified`,
+  `instructorAvailable`, `blackoutNever` (unary), `roomClash`,
+  `instructorClash`, `conflictGroup` (binary), `instructorMaxLoad`
+  (global), then `checker/checkSchedule.ts`
+- `src/testing/problem.ts`: `tinyInput`, `tinyProblem(edit?)`,
+  `tinyReference("fiveSlots" | "fourSlots")` and `changed(schedule, ...)`
 - TypeScript `strict` is on in `tsconfig.app.json` (null checks enforced)
-- 254 tests pass; coverage 99% statements, 100% branches. Includes an
+- 260 tests pass; coverage 99% statements, 100% branches. Includes an
   end-to-end test (validateInput -> buildPrereqGraph -> takeTogetherPairs
   reproduces tiny.expected.json) and broken copies of tiny.json checked for
   exact admin-facing messages
@@ -338,6 +348,28 @@ end
 - **Problem tables have every id as a key** (`qualified`, `overlapping`,
   `conflictGroupsOf`), possibly with an empty value, so lookups need no
   "missing" check. Exception: `blockedBy`, where absent means not blocked.
+- **Constraints:**
+  - The `Constraint` interface lives in `constraints/constraint.ts`, which
+    will also hold the `HARD_CONSTRAINTS` list. Each `hard/*.ts` exports
+    one constraint object.
+  - **localCost contract:** the total cost of the violations that would
+    involve the section at that value, with every other section where the
+    schedule has it (the section's own entry ignored). **Agreement rule
+    (M3 test):** sum of localCost over placed sections = sum over check()
+    violations of cost x number of sections named.
+  - **Cost units:** every hard violation costs 1, except
+    `instructorMaxLoad`, which costs the number of sections over the limit.
+    `cost.ts` scales hard far above soft (M3).
+  - **Unscheduled sections:** constraints look only at placed sections;
+    the checker reports each section with no value as a hard violation
+    (`constraint: "unscheduled"`, cost 1).
+  - **Unary constraints use the `unaryHardConstraint` factory**: each file
+    writes only `problemWith(section, value, problem)`, returning the
+    admin-facing message or null. check and localCost ask the same
+    question, so their agreement is automatic; correctness rests on each
+    constraint's own tests.
+  - **Schedule ids are trusted** (schedules come from the solver or test
+    files, not admins): an unknown id is a bug and fails loudly (`mustGet`).
 - **Validation layout:** `model/weeklyTime.ts` (clock, days, slot ids and
   slot references; in `model/` because constraint messages need slot ids
   too), `io/cells.ts` (reads one cell), `io/tabs.ts` (reads tabs and rows;
@@ -375,9 +407,6 @@ end
 - **Spreadsheet library (M6):** SheetJS vs. ExcelJS; CSV is the fallback.
 - **Option difference threshold (M4):** 10% is a starting guess; tune it on
   the department sample.
-- **"unscheduled" violations:** the checker reports a section with no value
-  as a hard violation (`Violation.constraint = "unscheduled"`). Proposed,
-  not yet confirmed.
 
 ### Planned Features
 - See [../ROADMAP.md](../ROADMAP.md) for the full milestone breakdown
