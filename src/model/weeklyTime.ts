@@ -3,7 +3,7 @@ import type { Day, Minutes, WeeklyTime } from "./types.ts";
 /**
  * Reading and writing weekly times as text: "09:00", "MWF",
  * "MWF 09:00-09:50". The parsers return null for anything they cannot read
- * and leave the wording of error messages to io/validateInput.ts.
+ * and leave the wording of error messages to validation (src/io/).
  */
 
 /** Every day letter, in week order. R = Thursday, S = Saturday, U = Sunday. */

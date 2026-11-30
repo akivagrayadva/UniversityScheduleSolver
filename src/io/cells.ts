@@ -9,8 +9,8 @@
 export interface CellReader {
   /**
    * One message per bad cell, in the order they were read, without the tab
-   * or row ("capacity 'abc' is not a whole number"). validateInput adds
-   * "Rooms row 3: " in front.
+   * or row ("capacity 'abc' is not a whole number"). readRows (tabs.ts)
+   * adds the tab and row when it logs them: "Rooms row 3: ...".
    */
   readonly problems: string[];
   /** Required text. Null if blank. */

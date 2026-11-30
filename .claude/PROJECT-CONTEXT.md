@@ -227,21 +227,23 @@ end
 - `src/io/cells.ts`: `readCells(row)` returns a reader (`text`,
   `optionalText`, `wholeNumber`, `list`, `choice`) that accepts text or
   numbers, never throws, and collects one plain-language problem per bad cell
-- `src/io/validateInput.ts` (plumbing so far): `InputMessage` / `MessageLog` /
+- `src/io/tabs.ts`: the validation plumbing. `InputMessage` / `MessageLog` /
   `formatMessage`, `readTabs` (shape check; optional tabs default to [];
-  unknown tabs noted) and `readRows` (per-row loop: spreadsheet row numbers,
-  clean rows only, blank rows skipped). `validateInput` itself is assembled
-  once every tab has a checker. `ValidInput` type is in `types.ts`.
-  Tab checkers done: `validateTimeSlots` (ids from times, repeated times
-  are errors), `validateBlackouts`, `validateCourses` (level by name or
-  number), `validatePrerequisites` (unknown courses, self-requires, and the
-  first loop on its lowest row, naming all its rows; PLAN wording for a
-  coreq that also requires its partner). Shared: `readWeeklyTime`,
-  `readParsed`, `readReference`, `withoutDuplicates`. `validateTakeTogether`
-  (rows gathered into groups; one-course groups are errors unless a row of
-  the group was already reported) and `validateRooms` (features lowercased,
-  restrictedTo courses checked). Qualifications moved to piece 7, with
-  Instructors, since it refers to them
+  unknown tabs noted), `readRows` (per-row loop: spreadsheet row numbers,
+  clean rows only, blank rows skipped), and the shared readers
+  `readReference`, `readParsed`, `withoutDuplicates`
+- `src/io/validateCatalog.ts`: one checker per catalog tab. Done:
+  `validateTimeSlots` (ids from times, repeated times are errors),
+  `validateBlackouts`, `validateCourses` (level by name or number),
+  `validatePrerequisites` (unknown courses, self-requires, and the first
+  loop on its lowest row, naming all its rows; PLAN wording for a coreq
+  that also requires its partner), `validateTakeTogether` (rows gathered
+  into groups; one-course groups are errors unless a row of the group was
+  already reported) and `validateRooms` (features lowercased, restrictedTo
+  courses checked). Still to come: Instructors + Qualifications (piece 7)
+- `src/io/validateInput.ts` returns in piece 9 as the single entry point
+  (raw input -> `ValidInput` or messages). `ValidInput` is in `types.ts`
+- `src/testing/validation.ts`: `emptyLog` and `run` for validation tests
 - TypeScript `strict` is on in `tsconfig.app.json` (null checks enforced)
 - 199 tests pass; coverage 99% statements, 100% branches
 - All tracked files are ASCII-only
@@ -303,11 +305,16 @@ end
   `tsconfig.app.json`) rather than reading files with `node:fs`.
 - **Validation layout:** `model/weeklyTime.ts` (clock, days, slot ids and
   slot references; in `model/` because constraint messages need slot ids
-  too), `io/cells.ts` (generic cell readers), `io/validateInput.ts` (the
-  per-tab checks). Built in 10 test-first pieces: weeklyTime, cells,
-  skeleton + `ValidInput` type, TimeSlots/Blackouts/Courses,
-  Prerequisites, TakeTogether/Qualifications/Rooms, Instructors,
-  Sections, ConflictGroups/Settings, tiny.json and broken copies.
+  too), `io/cells.ts` (reads one cell), `io/tabs.ts` (reads tabs and rows;
+  messages and shared readers), `io/validateCatalog.ts` and
+  `io/validateTerm.ts` (one checker per tab, split the way PLAN splits
+  catalog from this term), and `io/validateInput.ts` (only the entry
+  point). Imports flow one way: validateInput -> validateCatalog/Term ->
+  tabs -> cells; a separate tabs.ts avoids a circular import. Built in 10
+  test-first pieces: weeklyTime, cells, skeleton + `ValidInput` type,
+  TimeSlots/Blackouts/Courses, Prerequisites, TakeTogether/Rooms,
+  Instructors/Qualifications, Sections, ConflictGroups/Settings and the
+  `validateInput` entry point, tiny.json and broken copies.
 - **Validation rules:**
   - Messages give the spreadsheet row (header = row 1, first data row = row 2).
   - Report every problem, not just the first; a cross-reference is skipped
