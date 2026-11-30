@@ -152,6 +152,31 @@ export type Priority = "Off" | "Low" | "Medium" | "High";
  */
 export type Settings = Record<SoftConstraintId, Priority>;
 
+// ---- Validated input -------------------------------------------------------
+
+/**
+ * Everything io/validateInput.ts produces: one field per spreadsheet tab,
+ * every row checked and every id resolved. buildProblem starts from this.
+ */
+export interface ValidInput {
+  courses: Course[];
+  /** Empty if the Prerequisites tab is left out. */
+  prerequisites: Prerequisite[];
+  /** The TakeTogether tab's (group, course) rows, gathered into groups. */
+  takeTogether: TakeTogetherGroup[];
+  qualifications: Qualification[];
+  instructors: Instructor[];
+  rooms: Room[];
+  timeSlots: TimeSlot[];
+  /** Empty if the Blackouts tab is left out. */
+  blackouts: Blackout[];
+  sections: Section[];
+  /** The ConflictGroups tab's (group, section) rows, gathered into groups. */
+  conflictGroups: ConflictGroup[];
+  /** Every soft constraint; rows left out are filled with defaults (and noted). */
+  settings: Settings;
+}
+
 // ---- Results ---------------------------------------------------------------
 
 /** The solver's choice for one section: when, where, and who (a CSP value). */

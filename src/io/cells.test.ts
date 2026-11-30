@@ -1,5 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { readCells } from "./cells.ts";
+import { isBlankRow, readCells } from "./cells.ts";
+
+describe("isBlankRow", () => {
+  it("is true when every cell is blank, missing or whitespace", () => {
+    expect(isBlankRow({})).toBe(true);
+    expect(isBlankRow({ id: "", title: "   ", level: null })).toBe(true);
+  });
+
+  it("is false when any cell has something in it, even a 0 or something unreadable", () => {
+    expect(isBlankRow({ id: "", title: "x" })).toBe(false);
+    expect(isBlankRow({ capacity: 0 })).toBe(false);
+    expect(isBlankRow({ capacity: true })).toBe(false); // reported later as unreadable, not skipped
+  });
+});
 
 describe("readCells", () => {
   describe("text (required)", () => {

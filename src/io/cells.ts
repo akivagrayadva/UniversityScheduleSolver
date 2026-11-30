@@ -82,6 +82,14 @@ export function readCells(row: Record<string, unknown>): CellReader {
   };
 }
 
+/**
+ * True if every cell in the row is blank, like the empty rows a spreadsheet
+ * often has after the last real one. Validation skips these silently.
+ */
+export function isBlankRow(row: Record<string, unknown>): boolean {
+  return Object.values(row).every((cell) => asText(cell) === "");
+}
+
 /** A cell as trimmed text: "" for blank or missing, null if it is not text or a number. */
 function asText(cell: unknown): string | null {
   if (cell === undefined || cell === null) return "";
