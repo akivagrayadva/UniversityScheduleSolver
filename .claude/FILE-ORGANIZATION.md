@@ -94,7 +94,7 @@ src/
 |   `-- writeSchedule.ts         M6
 |
 |-- constraints/
-|   |-- constraint.ts            (exists) M1  Constraint interface, unaryHardConstraint factory
+|   |-- constraint.ts            (exists) M1  Constraint interface, unary and pair factories
 |   |-- hard/                    M1  One constraint per file
 |   |   |-- slotGroup.ts         (exists)
 |   |   |-- roomCapacity.ts      (exists)
@@ -103,9 +103,9 @@ src/
 |   |   |-- instructorQualified.ts (exists)
 |   |   |-- instructorAvailable.ts (exists)
 |   |   |-- blackoutNever.ts     (exists)
-|   |   |-- roomClash.ts
-|   |   |-- instructorClash.ts
-|   |   |-- conflictGroup.ts
+|   |   |-- roomClash.ts         (exists)
+|   |   |-- instructorClash.ts   (exists)
+|   |   |-- conflictGroup.ts     (exists)
 |   |   `-- instructorMaxLoad.ts
 |   `-- soft/                    M3  One constraint per file
 |       |-- primeTime.ts

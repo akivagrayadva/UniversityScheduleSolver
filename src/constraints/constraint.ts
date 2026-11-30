@@ -1,4 +1,5 @@
 import { mustGet } from "../model/prereqGraph.ts";
+import { weeklyTimesOverlap } from "../model/slotOverlap.ts";
 import type {
   HardConstraintId,
   Problem,
@@ -71,4 +72,74 @@ export function unaryHardConstraint(
       return problemWith(mustGet(problem.sectionById, sectionId), value, problem) === null ? 0 : 1;
     },
   };
+}
+
+/** A section together with where the schedule puts it. */
+export interface Placed {
+  section: Section;
+  value: Value;
+}
+
+/**
+ * Builds a binary hard constraint: one that judges pairs of sections that
+ * meet at overlapping times (a shared room, instructor or conflict group).
+ * `problemWithPair` is only asked about pairs whose slots overlap, and
+ * returns what is wrong, in words, or null. It must not depend on the
+ * order of the pair: check() sees each pair once in schedule order, while
+ * localCost() always puts its own section first.
+ *
+ * check() reports one violation (cost 1) per clashing pair, naming both
+ * sections, and tests overlap the obvious way (weeklyTimesOverlap).
+ * localCost() counts the clashes one value would cause, using the
+ * precomputed `overlapping` table to skip sections that can't clash.
+ */
+export function pairHardConstraint(
+  id: HardConstraintId,
+  problemWithPair: (a: Placed, b: Placed, problem: Problem) => string | null,
+): Constraint {
+  return {
+    id,
+    kind: "hard",
+    scope: "binary",
+    check(schedule, problem) {
+      const placed: Placed[] = [...schedule].map(([sectionId, value]) => ({
+        section: mustGet(problem.sectionById, sectionId),
+        value,
+      }));
+      const violations: Violation[] = [];
+      // Every pair once: each section with every section after it.
+      placed.forEach((a, i) => {
+        for (const b of placed.slice(i + 1)) {
+          const slotA = mustGet(problem.slotById, a.value.slot);
+          const slotB = mustGet(problem.slotById, b.value.slot);
+          if (!weeklyTimesOverlap(slotA, slotB)) continue;
+          const message = problemWithPair(a, b, problem);
+          if (message !== null) {
+            violations.push({ constraint: id, kind: "hard", sections: [a.section.id, b.section.id], cost: 1, message });
+          }
+        }
+      });
+      return violations;
+    },
+    localCost(sectionId, value, schedule, problem) {
+      const me: Placed = { section: mustGet(problem.sectionById, sectionId), value };
+      const overlaps = mustGet(problem.overlapping, value.slot);
+      let cost = 0;
+      for (const [otherId, otherValue] of schedule) {
+        if (otherId === sectionId || !overlaps.has(otherValue.slot)) continue;
+        const other: Placed = { section: mustGet(problem.sectionById, otherId), value: otherValue };
+        if (problemWithPair(me, other, problem) !== null) cost += 1;
+      }
+      return cost;
+    },
+  };
+}
+
+/**
+ * When two clashing sections meet, for messages: "at MWF 09:00-09:50" if
+ * they share a slot, else "at overlapping times (MWF 09:00-09:50, MW 09:30-10:45)".
+ */
+export function whenTheyMeet(a: Placed, b: Placed): string {
+  if (a.value.slot === b.value.slot) return `at ${a.value.slot}`;
+  return `at overlapping times (${a.value.slot}, ${b.value.slot})`;
 }

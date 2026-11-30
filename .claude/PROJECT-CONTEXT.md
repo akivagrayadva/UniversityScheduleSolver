@@ -263,18 +263,21 @@ end
   `roomById`, `instructorById`) and tables (`qualified`, `blockedBy` for
   Never blackouts, `overlapping`, `conflictGroupsOf`). Can't fail
 - `src/constraints/constraint.ts`: the `Constraint` interface (PLAN's, with
-  the localCost contract written into its doc comment) and the
-  `unaryHardConstraint(id, problemWith)` factory used by the unary rules
+  the localCost contract written into its doc comment), the
+  `unaryHardConstraint(id, problemWith)` and
+  `pairHardConstraint(id, problemWithPair)` factories, and `whenTheyMeet`
+  for clash messages
 - Hard constraints done: `slotGroup`, `roomCapacity`, `roomFeatures`,
   `roomRestriction`, `instructorQualified` (pins enforced; the pin counts
   as qualified), `instructorAvailable` (judged by time: an overlapping
-  slot counts), `blackoutNever`. All 7 unary constraints done. Still to
-  come: `roomClash`, `instructorClash`, `conflictGroup` (binary),
-  `instructorMaxLoad` (global), then `checker/checkSchedule.ts`
+  slot counts), `blackoutNever` (all 7 unary); `roomClash`,
+  `instructorClash`, `conflictGroup` (all 3 binary; one violation per
+  clashing pair). Still to come: `instructorMaxLoad` (global), then
+  `checker/checkSchedule.ts`
 - `src/testing/problem.ts`: `tinyInput`, `tinyProblem(edit?)`,
   `tinyReference("fiveSlots" | "fourSlots")` and `changed(schedule, ...)`
 - TypeScript `strict` is on in `tsconfig.app.json` (null checks enforced)
-- 298 tests pass; coverage 99% statements, 100% branches. Includes an
+- 319 tests pass; coverage 99% statements, 100% branches. Includes an
   end-to-end test (validateInput -> buildPrereqGraph -> takeTogetherPairs
   reproduces tiny.expected.json) and broken copies of tiny.json checked for
   exact admin-facing messages
@@ -369,6 +372,12 @@ end
     admin-facing message or null. check and localCost ask the same
     question, so their agreement is automatic; correctness rests on each
     constraint's own tests.
+  - **Binary constraints use the `pairHardConstraint` factory**: each file
+    writes only a symmetric `problemWithPair(a, b, problem)`, asked only
+    about pairs whose slots overlap. check() tests overlap with
+    `weeklyTimesOverlap`; localCost() uses the `overlapping` table. One
+    violation (cost 1) per clashing pair, naming both sections, even if
+    the pair shares several conflict groups.
   - **Pins are enforced by `instructorQualified`**: a pinned section must
     have exactly its pin (who counts as qualified); an unpinned one needs
     an instructor the Qualifications tab lists for its course. PLAN lists
