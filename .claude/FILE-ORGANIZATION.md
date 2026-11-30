@@ -95,6 +95,7 @@ src/
 |
 |-- constraints/
 |   |-- constraint.ts            (exists) M1  Constraint interface, unary and pair factories
+|   |-- hardConstraints.ts       (exists) M1  HARD_CONSTRAINTS: the list the checker and solver loop over
 |   |-- hard/                    M1  One constraint per file
 |   |   |-- slotGroup.ts         (exists)
 |   |   |-- roomCapacity.ts      (exists)
@@ -116,7 +117,7 @@ src/
 |       `-- takeTogetherOverlap.ts
 |
 |-- checker/                     M1
-|   `-- checkSchedule.ts         Uses check() only, never solver state
+|   `-- checkSchedule.ts         (exists) Uses check() only, never solver state
 |
 |-- trace/                       M2
 |   `-- trace.ts

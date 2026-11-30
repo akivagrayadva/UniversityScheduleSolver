@@ -127,13 +127,98 @@ Ranked by how likely they are to trip up future maintenance:
 6. **Test patterns that may be new**: `describe.each` over both prerequisite
    styles, `as const`, `toMatchObject` for the oracle pairs.
 
-## Next session
+---
 
-1. `src/io/buildProblem.ts`: validated input -> CSP problem. Start by
-   deciding the `Problem` type (PLAN's `Constraint` interface takes one):
-   at least the validated input, the prerequisite graph and the course
-   pairs, plus lookup maps the constraints will want.
-2. Then the 11 hard constraints in `src/constraints/hard/`, one file each
-   with `check` and `localCost`, then `checker/checkSchedule.ts`.
-3. Confirm or reject the `"unscheduled"` violation proposal before the
-   checker.
+## Continued after the piece-10 breakpoint: M1 finished
+
+The session went on past the summary above. Everything below was added
+on 2026-11-30, after the commit `5933175 validate input done`.
+
+### End state
+
+- **Milestone 1 is complete.** All 10 M1 ROADMAP boxes ticked; the
+  pathway tests match the oracle; the checker finds zero violations in
+  both reference schedules.
+- 335 tests pass (24 files). Coverage: statements 99.9%, branches 100%,
+  functions 99.4%, lines 99.8%. Lint and build clean; ASCII-only; file
+  organization checked.
+
+### Accomplished
+
+1. **`prereqRoute` walkthrough** (item 1 of the list above), with three
+   check-yourself questions and their answers.
+2. **`src/io/buildProblem.ts`** and the `Problem` type in `types.ts`: the
+   input, id lookups, and the tables `qualified`, `blockedBy`,
+   `overlapping`, `conflictGroupsOf`.
+3. **`src/constraints/constraint.ts`**: the `Constraint` interface (with
+   the localCost contract in its doc comment), the `unaryHardConstraint`
+   and `pairHardConstraint` factories, and `whenTheyMeet`.
+4. **All 11 hard constraints** in `src/constraints/hard/`, one file each,
+   each with `check` and `localCost` and its own tests, including
+   agreement-rule tests for `roomClash` and `instructorMaxLoad`.
+5. **`src/constraints/hardConstraints.ts`** (`HARD_CONSTRAINTS`) and
+   **`src/checker/checkSchedule.ts`**.
+6. **`src/testing/problem.ts`**: `tinyInput`, `tinyProblem(edit?)`,
+   `tinyReference`, `changed`.
+
+### Decisions (all the programmer's)
+
+- `Problem` lives in `model/types.ts`; it holds only what the current
+  milestone uses (graph and pairs join in M2/M3).
+- Data rule: `check()` uses only `problem.input` and the id lookups;
+  `localCost()` may use the precomputed tables.
+- Problem tables have every id as a key, except `blockedBy`.
+- `Constraint` interface in `constraints/constraint.ts`; the list in
+  `constraints/hardConstraints.ts` (moved out of constraint.ts at the
+  agent's suggestion, to avoid a runtime circular import).
+- localCost contract and the agreement rule (sum of localCost = sum of
+  violation cost x sections named).
+- Hard cost units: 1 per violation; `instructorMaxLoad` = sections over.
+- `"unscheduled"` confirmed: the checker reports unplaced sections.
+- Unary and pair factories; one violation per clashing pair.
+- Pins are enforced by `instructorQualified` (the pin counts as qualified).
+- Instructor unavailability is judged by time (overlap), not slot id.
+- Schedule ids are trusted (a bad one is a bug and throws).
+- `mustGet` move to `src/util/` deferred until after the constraints.
+
+### Who wrote what
+
+**Programmer:** every decision above; all commits.
+
+**Agent:** `buildProblem.ts`, the `Problem` type, `constraint.ts`,
+`hardConstraints.ts`, all 11 `hard/*.ts`, `checkSchedule.ts`, all their
+tests, `src/testing/problem.ts`, and the doc updates.
+
+**Agent slips, caught and fixed:**
+- A shell heredoc with an apostrophe in a test name failed to parse;
+  nothing was written; the files were rewritten with the file tool.
+- Proposed putting `HARD_CONSTRAINTS` in constraint.ts, then caught the
+  circular import before writing it and asked for a separate file.
+- `HARD_CONSTRAINTS` and its test were written together (it is a data
+  list), not test-first.
+
+### Worth walking through again (updated)
+
+`prereqRoute` has now been walked through; remove it from the list above.
+New items, ranked:
+
+1. **The two factories in `constraint.ts`**, especially
+   `pairHardConstraint`'s two paths (every pair once in check; own section
+   first, own entry skipped, `overlapping` table in localCost) and why the
+   rule must be symmetric.
+2. **The localCost contract and agreement rule**, with the worked
+   examples in `roomClash.test.ts` (three-way clash) and
+   `instructorMaxLoad.test.ts`.
+3. **The check()/localCost() data rule**, and why `qualified` and
+   `blockedBy` have no user yet.
+
+### Next session
+
+1. Optional housekeeping: move `mustGet` (and `addTo`) from
+   `prereqGraph.ts` to `src/util/maps.ts`, move-only.
+2. Plan Milestone 2 (core solver, hard constraints only): `trace.ts`,
+   `prune.ts` (node consistency and unplaceable sections), `ordering.ts`
+   (MRV, deepest first, degree, id), `backtrack.ts` (forward checking
+   under a budget), `solve.ts`. The prerequisite graph joins `Problem`
+   here (ordering needs depth). Done when `samples/tiny` solves and the
+   checker confirms zero hard violations.

@@ -12,11 +12,10 @@ report explaining every decision. No machine learning, no server, no stored
 data.
 **Language:** TypeScript. React + Vite for the UI; the solver core is plain
 TypeScript.
-**Current Phase:** Milestone 1 (data model and checker) in progress. The
-model layer, input validation and the CSP problem are done (types, slot
-overlap, prerequisite graph, take-together pairs, pathway oracle tests,
-`validateInput`, `buildProblem`), and all 11 hard constraints are done;
-`checker/checkSchedule.ts` is next (the last M1 code).
+**Current Phase:** Milestone 1 (data model and checker) is complete
+(2026-11-30): every M1 box is ticked, the pathway tests match the oracle,
+and the checker finds zero violations in both reference schedules.
+Milestone 2 (core solver, hard constraints only) is next; plan it first.
 
 **Where the truth lives:**
 - [../docs/PLAN.md](../docs/PLAN.md) - **How it works** (design, constraints, algorithms, layout)
@@ -273,12 +272,17 @@ end
   slot counts), `blackoutNever` (all 7 unary); `roomClash`,
   `instructorClash`, `conflictGroup` (all 3 binary; one violation per
   clashing pair); `instructorMaxLoad` (global, written out in full; cost =
-  sections over the limit). All 11 done. Still to come:
-  `checker/checkSchedule.ts` and the `HARD_CONSTRAINTS` list
+  sections over the limit). All 11 done
+- `src/constraints/hardConstraints.ts`: `HARD_CONSTRAINTS`, the list of all
+  11 in PLAN's order (kept out of constraint.ts to avoid a circular import)
+- `src/checker/checkSchedule.ts`: `checkSchedule(schedule, problem)` ->
+  `Violation[]`: an `"unscheduled"` violation per unplaced section, then
+  every hard constraint's `check()`. Never uses localCost or solver state.
+  Zero violations on both reference schedules
 - `src/testing/problem.ts`: `tinyInput`, `tinyProblem(edit?)`,
   `tinyReference("fiveSlots" | "fourSlots")` and `changed(schedule, ...)`
 - TypeScript `strict` is on in `tsconfig.app.json` (null checks enforced)
-- 327 tests pass; coverage 99% statements, 100% branches. Includes an
+- 335 tests pass; coverage 99% statements, 100% branches. Includes an
   end-to-end test (validateInput -> buildPrereqGraph -> takeTogetherPairs
   reproduces tiny.expected.json) and broken copies of tiny.json checked for
   exact admin-facing messages
@@ -465,7 +469,9 @@ Suggested order (each step leans on the one before it):
 5. Pathway tests - reproduce the `eng-pathway.md` matrix from both prerequisite styles (done)
 6. `src/io/validateInput.ts` (done), then `src/io/buildProblem.ts` (done)
 7. `src/constraints/hard/*` - one file each, with `check` and `localCost` (done)
-8. `src/checker/checkSchedule.ts` - tested against valid and deliberately broken `samples/tiny` schedules
+8. `src/checker/checkSchedule.ts` - tested against valid and deliberately broken `samples/tiny` schedules (done)
+
+**M1 is complete.** M2's suggested order is written here when M2 is planned.
 
 **Done when:** every M1 box in ROADMAP.md is checked, the pathway tests
 match the oracle exactly, and the checker reports zero violations for both

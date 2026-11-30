@@ -413,7 +413,7 @@ src/
   model/        types.ts, weeklyTime.ts, slotOverlap.ts, prereqGraph.ts, takeTogetherPairs.ts
   io/           readWorkbook.ts, cells.ts, tabs.ts, validateCatalog.ts, validateTerm.ts,
                 validateInput.ts, buildProblem.ts, writeSchedule.ts
-  constraints/
+  constraints/  constraint.ts, hardConstraints.ts
     hard/       slotGroup.ts, roomCapacity.ts, roomFeatures.ts, roomRestriction.ts,
                 instructorQualified.ts, instructorAvailable.ts, blackoutNever.ts, roomClash.ts,
                 instructorClash.ts, conflictGroup.ts, instructorMaxLoad.ts
