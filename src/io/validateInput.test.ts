@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
 import tiny from "../../samples/tiny.json";
+import tinyExpected from "../../samples/tiny.expected.json";
+import { buildPrereqGraph } from "../model/prereqGraph.ts";
+import { weeklyTimesOverlap } from "../model/slotOverlap.ts";
+import { takeTogetherPairs } from "../model/takeTogetherPairs.ts";
 import { formatMessage, type Row } from "./tabs.ts";
 import { validateInput } from "./validateInput.ts";
 import { DEFAULT_SETTINGS } from "./validateTerm.ts";
@@ -10,6 +14,12 @@ type TabName = keyof typeof tiny;
 function tinyWith(tab: TabName, index: number, cells: Row): Record<string, unknown> {
   const rows: Row[] = tiny[tab];
   return { ...tiny, [tab]: rows.map((row, i) => (i === index ? { ...row, ...cells } : row)) };
+}
+
+/** A copy of samples/tiny.json with one row added to the end of a tab. */
+function tinyPlus(tab: TabName, row: Row): Record<string, unknown> {
+  const rows: Row[] = tiny[tab];
+  return { ...tiny, [tab]: [...rows, row] };
 }
 
 /** validateInput's messages as the admin would read them. */
@@ -94,5 +104,69 @@ describe("validateInput", () => {
       const { errors } = messages(raw);
       expect(errors).toEqual(["TimeSlots row 7: end '14:00' must be after start '15:00'"]);
     });
+  });
+});
+
+describe("samples/tiny.json end to end: validation feeds the model", () => {
+  const { input } = validateInput(tiny);
+  if (input === null) throw new Error("samples/tiny.json should validate");
+  const graph = buildPrereqGraph(input.courses, input.prerequisites);
+
+  it("reproduces the oracle's depths", () => {
+    expect(Object.fromEntries(graph.depth)).toEqual(tinyExpected.depth);
+  });
+
+  it("reproduces all 36 course pairs, class and weight", () => {
+    // toMatchObject: same length and order; each pair also has a reason, which the oracle leaves out.
+    expect(takeTogetherPairs(input.courses, graph, input.takeTogether)).toMatchObject(tinyExpected.pairs);
+  });
+
+  it("finds the one slot the Never blackout blocks", () => {
+    const blocked: Record<string, string> = {};
+    for (const blackout of input.blackouts.filter((b) => b.rule === "Never")) {
+      for (const slot of input.timeSlots.filter((s) => weeklyTimesOverlap(s, blackout))) blocked[slot.id] = blackout.name;
+    }
+    expect(blocked).toEqual(tinyExpected.blockedSlots);
+  });
+});
+
+describe("broken copies of samples/tiny.json: the messages an admin would see", () => {
+  it("a prerequisite loop names the courses and every row in it", () => {
+    const { errors } = messages(tinyPlus("Prerequisites", { course: "ENG 101", requires: "ENG 401", type: "prereq" }));
+    expect(errors).toEqual([
+      "Prerequisites row 3: ENG 101 -> ENG 201 -> ENG 301 -> ENG 401 -> ENG 101 is a loop (rows 3, 5, 8 and 9); one of these rows is wrong",
+    ]);
+  });
+
+  it("PLAN.md's example: a misspelled pinned instructor", () => {
+    const { errors } = messages(tinyWith("Sections", 8, { instructor: "Dr. Smth" }));
+    expect(errors).toEqual(["Sections row 10: instructor 'Dr. Smth' is not on the Instructors tab"]);
+  });
+
+  it("a course id typed with a letter O for a zero", () => {
+    const { errors } = messages(tinyWith("Sections", 0, { course: "ENG 1O1" }));
+    expect(errors).toEqual(["Sections row 2: course 'ENG 1O1' is not on the Courses tab"]);
+  });
+
+  it("a new slot makes an instructor's short-form slot ambiguous", () => {
+    const longSlot = { group: "MWF75", days: "MWF", start: "09:00", end: "10:15", primeTime: "Y" };
+    const { errors } = messages(tinyPlus("TimeSlots", longSlot));
+    expect(errors).toEqual([
+      "Instructors row 5: unavailableSlots 'MWF 09:00' matches more than one slot (MWF 09:00-09:50, MWF 09:00-10:15); write the full time",
+    ]);
+  });
+
+  it("the same slot time entered twice, written differently", () => {
+    const again = { group: "OTHER", days: "wmf", start: "9:00", end: "09:50", primeTime: "N" };
+    const { errors } = messages(tinyPlus("TimeSlots", again));
+    expect(errors).toEqual(["TimeSlots row 8: time MWF 09:00-09:50 is already used on row 2"]);
+  });
+
+  it("a misspelled tab name: the real tab is missing, and the stray one is noted", () => {
+    const { Sections, ...rest } = tiny;
+    const { errors, notes, input } = messages({ ...rest, Section: Sections });
+    expect(input).toBeNull();
+    expect(errors).toEqual(["Sections: tab is missing"]);
+    expect(notes).toEqual(["Section: not a tab Course Correction uses; ignored"]);
   });
 });

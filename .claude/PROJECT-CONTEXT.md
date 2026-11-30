@@ -13,8 +13,9 @@ data.
 **Language:** TypeScript. React + Vite for the UI; the solver core is plain
 TypeScript.
 **Current Phase:** Milestone 1 (data model and checker) in progress. The
-model layer is done (types, slot overlap, prerequisite graph, take-together
-pairs, pathway oracle tests); `io/validateInput.ts` is next.
+model layer and input validation are done (types, slot overlap, prerequisite
+graph, take-together pairs, pathway oracle tests, `validateInput`);
+`io/buildProblem.ts` is next.
 
 **Where the truth lives:**
 - [../docs/PLAN.md](../docs/PLAN.md) - **How it works** (design, constraints, algorithms, layout)
@@ -257,7 +258,10 @@ end
   gives one message across tabs. `ValidInput` is in `types.ts`
 - `src/testing/validation.ts`: `emptyLog`, `run` and `ids` for validation tests
 - TypeScript `strict` is on in `tsconfig.app.json` (null checks enforced)
-- 236 tests pass; coverage 99% statements, 100% branches
+- 245 tests pass; coverage 99% statements, 100% branches. Includes an
+  end-to-end test (validateInput -> buildPrereqGraph -> takeTogetherPairs
+  reproduces tiny.expected.json) and broken copies of tiny.json checked for
+  exact admin-facing messages
 - All tracked files are ASCII-only
 - `npm run test:coverage`, `npm run lint`, and `npm run build` pass
 
@@ -393,7 +397,7 @@ Suggested order (each step leans on the one before it):
 3. `src/model/prereqGraph.ts` - cycles, ancestor sets, depth with `level` floor, components (done)
 4. `src/model/takeTogetherPairs.ts` - pair classes, weights, reasons (done)
 5. Pathway tests - reproduce the `eng-pathway.md` matrix from both prerequisite styles (done)
-6. `src/io/validateInput.ts`, then `src/io/buildProblem.ts`
+6. `src/io/validateInput.ts` (done), then `src/io/buildProblem.ts`
 7. `src/constraints/hard/*` - one file each, with `check` and `localCost`
 8. `src/checker/checkSchedule.ts` - tested against valid and deliberately broken `samples/tiny` schedules
 

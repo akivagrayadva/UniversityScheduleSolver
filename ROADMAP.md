@@ -3,7 +3,7 @@
 Progress tracker for Course Correction. The design behind each
 item is in [docs/PLAN.md](docs/PLAN.md).
 
-**Status:** Milestone 0 done; Milestone 1 in progress (model layer done: types, overlap, prerequisite graph, take-together pairs). Target: core done in about a week.
+**Status:** Milestone 0 done; Milestone 1 in progress (model layer and input validation done; `buildProblem.ts` next). Target: core done in about a week.
 Day labels are a guide, not a contract. If a day slips, the next stretch
 item is what gets dropped, never a core one.
 
@@ -23,7 +23,7 @@ item is what gets dropped, never a core one.
 - [x] `model/prereqGraph.ts`: graph over the whole catalog, cycle detection, ancestor sets, depth (longest chain with `level` floor), components
 - [x] `model/takeTogetherPairs.ts`: classify course pairs (explicit / sequential / take-together / neutral) with weights and reasons
 - [x] Pathway tests: reproduce the `eng-pathway.md` matrix exactly, from both full-chain and most-recent-only prerequisites; level-floor case
-- [ ] `io/validateInput.ts`: plain-language errors with tab + row numbers (unknown courses, prerequisite cycles, bad times)
+- [x] `io/validateInput.ts`: plain-language errors with tab + row numbers (unknown courses, prerequisite cycles, bad times)
 - [ ] `io/buildProblem.ts`: validated input -> CSP problem
 - [ ] All hard constraints in `constraints/hard/` (one file each, including `blackoutNever`), each with `check` and `localCost`
 - [ ] `checker/checkSchedule.ts`: re-verification of any schedule using `check()` only
