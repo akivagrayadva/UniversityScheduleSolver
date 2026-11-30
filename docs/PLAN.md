@@ -138,8 +138,8 @@ Consequences:
 | `roomCapacity.ts`       | unary  | Room capacity >= section enrollment                      |
 | `roomFeatures.ts`       | unary  | Room has every feature the section requires              |
 | `roomRestriction.ts`    | unary  | Room is open to any course, or lists the section's course in `restrictedTo` |
-| `instructorQualified.ts`| unary  | Instructor is qualified for the course (or is the pin)   |
-| `instructorAvailable.ts`| unary  | Instructor is not unavailable in that slot               |
+| `instructorQualified.ts`| unary  | A pinned section is taught by its pin (who counts as qualified); any other section by an instructor qualified for the course |
+| `instructorAvailable.ts`| unary  | Slot doesn't overlap any of the instructor's unavailable slots (judged by time, not slot id) |
 | `blackoutNever.ts`      | unary  | Slot doesn't touch a `Never` blackout window             |
 | `roomClash.ts`          | binary | No two sections in the same room in overlapping slots    |
 | `instructorClash.ts`    | binary | No instructor in two overlapping slots                   |
@@ -178,10 +178,25 @@ interface Constraint {
 
 Why two methods: local search tries thousands of moves, and re-scoring the
 whole schedule for each one is O(n^2) per move, which is far too slow.
-`localCost` only looks at pairs involving the moved section (O(n)). A test
-asserts that the `localCost` terms add up to the same total that `check`
-reports, so the fast path can never silently disagree with the
-straightforward one.
+`localCost` only looks at pairs involving the moved section (O(n)).
+
+- **`localCost(s, value, schedule)`** is the total cost of the violations
+  that would involve `s` if it were placed at `value`, with every other
+  section where `schedule` has it (`s`'s own entry is ignored).
+- **Agreement rule** (tested for every constraint): summing `localCost`
+  over all placed sections equals summing, over `check()`'s violations,
+  each violation's cost times the number of sections it names. (A clash
+  between two sections shows up in both sections' `localCost`.) So the
+  fast path can never silently disagree with the straightforward one.
+- **`Problem`** (built once by `io/buildProblem.ts` from the validated
+  input) holds the input, lookups by id, and a few precomputed tables
+  (which slots overlap, which slots a Never blackout blocks, ...).
+  `check()` uses only the input and the id lookups, working anything else
+  out the obvious way; `localCost()` may use the tables for speed. A table
+  built wrong then makes the two disagree instead of hiding in both.
+- **Cost units:** each hard violation costs 1, except `instructorMaxLoad`,
+  which costs the number of sections over the limit. Hard costs are
+  weighted far above soft ones (above).
 
 ## Student pathways: take-together spread
 
@@ -392,8 +407,10 @@ two options.)*
 - **Checker (`checker/checkSchedule.ts`).** Takes the input and the output
   schedule and recomputes every violation from scratch using each
   constraint's plain `check()`, never the solver's fast `localCost` path or
-  any solver state. It is both the user-facing proof and the main testing
-  tool. **Built before the solver.**
+  any solver state. It also reports every section left without a value as
+  *unscheduled* (the constraints only judge placed sections), so a partial
+  schedule never looks clean. It is both the user-facing proof and the main
+  testing tool. **Built before the solver.**
 
 ## User interface (3-step wizard)
 
@@ -424,7 +441,7 @@ src/
   compare/      diffSchedules.ts
   checker/      checkSchedule.ts
   trace/        trace.ts
-  util/         rng.ts
+  util/         rng.ts, maps.ts
   testing/      shared test helpers (catalog.ts); excluded from coverage
   ui/           React components for the wizard
   worker/       solver.worker.ts

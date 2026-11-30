@@ -1,4 +1,5 @@
-import { findCycle, mustGet } from "../model/prereqGraph.ts";
+import { findCycle } from "../model/prereqGraph.ts";
+import { mustGet } from "../util/maps.ts";
 import { formatWeeklyTime, parseClock, parseDays, parseSlotRef } from "../model/weeklyTime.ts";
 import type {
   Blackout,

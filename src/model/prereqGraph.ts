@@ -1,3 +1,4 @@
+import { addTo, mustGet } from "../util/maps.ts";
 import type { Course, CourseId, Level, Prerequisite } from "./types.ts";
 
 // ---- Coreq groups ----------------------------------------------------------
@@ -361,25 +362,4 @@ function nodeParents(
     else parents.set(child, new Set([parent]));
   }
   return parents;
-}
-
-// ---- Helpers ---------------------------------------------------------------
-
-/**
- * Map lookup for a key that must be there, given validated input. A miss
- * is a bug (e.g. a course that is not on the Courses tab got past
- * validation), so it fails loudly instead of carrying on with a guess.
- * Also used by takeTogetherPairs.ts, which looks up the same graph maps.
- */
-export function mustGet<K, V>(map: Map<K, V>, key: K): V {
-  const value = map.get(key);
-  if (value === undefined) throw new Error(`unknown id "${String(key)}" (validation should have caught this)`);
-  return value;
-}
-
-/** Appends to the list stored under `key`, starting the list if needed. */
-function addTo<K, V>(map: Map<K, V[]>, key: K, value: V): void {
-  const list = map.get(key);
-  if (list) list.push(value);
-  else map.set(key, [value]);
 }

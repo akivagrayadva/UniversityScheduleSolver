@@ -10,7 +10,7 @@ code exists. Column meanings are in [docs/PLAN.md](../docs/PLAN.md#input-one-spr
 | File | Purpose |
 |---|---|
 | `tiny.json` | The 9-course ENG pathway from [docs/examples/eng-pathway.md](../docs/examples/eng-pathway.md), one section each |
-| `tiny.expected.json` | Its expected results: blocked slots, depths, all 36 course pairs, and two complete reference schedules |
+| `tiny.expected.json` | Its expected results: blocked slots, depths, the course order when MRV and degree tie (deepest first, then id; for `ordering.ts`), all 36 course pairs, and two complete reference schedules (each with zero hard violations) |
 
 ## `tiny.json` at a glance
 

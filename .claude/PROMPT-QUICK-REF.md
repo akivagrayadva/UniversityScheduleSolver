@@ -19,12 +19,16 @@
 | Test disagrees with oracle | [Oracle Mismatch](#oracle-mismatch) |
 | Fix bug | [Bug Fix](#bug-fix) |
 | Create docs | [Create Documentation](#create-documentation) |
+| Create AI context | [Create AI Context File](#create-ai-context-file) |
 | Create code | [Create Source Code](#create-source-code) |
 | AI made a mistake | [Correction Prompts](#correction-prompts) |
 | End session | [Session End](#session-end) |
 | Check status | [Status Check](#status-check) |
+| File audit | [Verify File Organization](#verify-file-organization) |
+| Coverage gap | [Find Untested Code](#find-untested-code) |
 | Refactor | [Refactor Code](#refactor-code) |
 | Pre-commit | [Pre-Commit Check](#pre-commit-check) |
+| What next? | [Read Roadmap](#read-roadmap) |
 
 ---
 
@@ -302,7 +306,8 @@ Let's figure out the right approach:
 - Otherwise, where should it go? (Check FILE-ORGANIZATION.md)
 - What tests do we need? They go next to the file as [name].test.ts.
 - Tests first, then implementation.
-- Raw input is only validated in src/io/validateInput.ts.
+- Raw input only enters through src/io/validateInput.ts (the per-tab
+  checks live in src/io/validateCatalog.ts and validateTerm.ts).
 ```
 
 **I want to write it variant:**
@@ -362,8 +367,9 @@ that works on the typed Problem. Can we route it through there?
 
 ```
 That's using unsafe/untyped data without a good reason. Can we tighten
-it up? If it's input data, it belongs in validateInput.ts. If the
-structure is unknown, validate and narrow the type first.
+it up? If it's input data, it belongs in the validation code in src/io/
+(validateCatalog.ts or validateTerm.ts, reached through validateInput.ts).
+If the structure is unknown, validate and narrow the type first.
 ```
 
 ### AI Put Browser Code in the Solver Core

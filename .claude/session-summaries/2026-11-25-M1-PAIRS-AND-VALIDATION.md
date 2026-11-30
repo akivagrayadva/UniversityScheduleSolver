@@ -212,13 +212,32 @@ New items, ranked:
 3. **The check()/localCost() data rule**, and why `qualified` and
    `blockedBy` have no user yet.
 
+### Session close (also done)
+
+- **`mustGet` and `addTo` moved** from `prereqGraph.ts` to
+  `src/util/maps.ts` (move-only; bodies and messages unchanged; 12 imports
+  repointed; `maps.test.ts` added). 339 tests pass.
+- **Documentation review**, every doc checked against the code:
+  - PLAN.md: the `instructorQualified` and `instructorAvailable` rows now
+    match the decisions; the agreement rule, `Problem`, the data rule and
+    the cost units are stated precisely; the checker paragraph mentions
+    unscheduled sections; layout lists `maps.ts` and the constraint files.
+  - PROJECT-CONTEXT.md: "What Works" regrouped by folder in pipeline
+    order; two stale facts fixed (`mustGet`'s home, where
+    `HARD_CONSTRAINTS` lives); two Known Issues added (unused `qualified`
+    and `blockedBy`; agreement rule tested on two constraints only);
+    Current Phase Goals rewritten for M2, with a draft order and the open
+    questions to settle when planning.
+  - FILE-ORGANIZATION.md: tree cross-checked against the disk (every file
+    listed, every "(exists)" real); `util/maps.ts` added.
+  - samples/README.md: mentions the `courseOrderWhenTied` ordering oracle.
+  - PROMPT-QUICK-REF.md: two prompts updated for the split validation
+    files; four missing prompts added to Quick Navigation.
+  - README.md, ROADMAP.md, CLAUDE.md, eng-pathway.md: checked, accurate.
+
 ### Next session
 
-1. Optional housekeeping: move `mustGet` (and `addTo`) from
-   `prereqGraph.ts` to `src/util/maps.ts`, move-only.
-2. Plan Milestone 2 (core solver, hard constraints only): `trace.ts`,
-   `prune.ts` (node consistency and unplaceable sections), `ordering.ts`
-   (MRV, deepest first, degree, id), `backtrack.ts` (forward checking
-   under a budget), `solve.ts`. The prerequisite graph joins `Problem`
-   here (ordering needs depth). Done when `samples/tiny` solves and the
-   checker confirms zero hard violations.
+Start Milestone 2 with the "Milestone Start" prompt (PROMPT-QUICK-REF).
+PROJECT-CONTEXT's Current Phase Goals has the draft order and the open
+questions; the most consequential is the budget (steps vs. time), since
+PLAN also promises same seed => same output.

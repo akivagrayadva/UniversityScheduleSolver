@@ -195,99 +195,80 @@ end
 
 ### What Works
 
-- Vite + React 19 + TypeScript scaffold; `src/ui/App.tsx` is a placeholder page
-- Vitest and oxlint wired up; coverage via `@vitest/coverage-v8` with 80% thresholds
-- Seeded RNG (`src/util/rng.ts`, mulberry32) with 5 passing tests
-- `src/model/types.ts`: every shared type (validated shapes only), including
-  `WeeklyTime`, `Value`, `Schedule` (a Map), `Violation`, and the
-  `HardConstraintId` / `SoftConstraintId` unions
-- `src/model/slotOverlap.ts`: `weeklyTimesOverlap` (shared day + overlapping
-  times, exclusive end), used for slot vs. slot and slot vs. blackout
-- `src/model/prereqGraph.ts`: `groupCoreqs`, `findCycle` (path + rows),
-  `ancestorSets`, `courseDepths` (level floor), `courseComponents`,
-  `buildPrereqGraph` (now also keeps node-level `parents`), `prereqRoute`
-  (longest route, for "via" reasons; ties alphabetical), and the exported
-  `mustGet`. Ancestors and depths match the oracle from both prerequisite
-  styles, including the level-floor case
-- `src/model/takeTogetherPairs.ts`: `classifyPair`, `pairWeight`,
-  `pairReason` (the "why" only; class and weight are separate fields) and
-  `takeTogetherPairs` (every pair once, catalog order). All 36 pairs and the
-  totals in `tiny.expected.json` match from both prerequisite styles;
-  reasons match too; level floor keeps classes and moves weights
-- `src/testing/catalog.ts`: shared `course` / `prereq` / `coreq` builders
-  and the ENG and BCHM fixtures
-- `tsconfig.app.json` has `resolveJsonModule`, so tests import
-  `samples/*.json` directly
-- Design plan (`docs/PLAN.md`) and hand-worked pathway example (`docs/examples/eng-pathway.md`)
-- `samples/tiny.json` (the ENG pathway as a dataset) and `samples/tiny.expected.json`
-  (blocked slots, depths, all 36 course pairs, two reference schedules), using
-  time-based slot ids (`MWF 09:00-09:50`)
-- `src/model/weeklyTime.ts`: `parseClock` / `formatClock`, `parseDays`
-  (any order and case, normalized), `formatWeeklyTime` (the slot id format,
-  also used for blackout windows) and `parseSlotRef` (full or short form)
-- `src/io/cells.ts`: `readCells(row)` returns a reader (`text`,
-  `optionalText`, `wholeNumber`, `list`, `choice`) that accepts text or
-  numbers, never throws, and collects one plain-language problem per bad cell
-- `src/io/tabs.ts`: the validation plumbing. `InputMessage` / `MessageLog` /
-  `formatMessage`, `readTabs` (shape check; optional tabs default to [];
-  unknown tabs noted), `readRows` (per-row loop: spreadsheet row numbers,
-  clean rows only, blank rows skipped), and the shared readers
-  `readReference`, `readParsed`, `withoutDuplicates`
-- `src/io/validateCatalog.ts`: one checker per catalog tab. Done:
-  `validateTimeSlots` (ids from times, repeated times are errors),
-  `validateBlackouts`, `validateCourses` (level by name or number),
-  `validatePrerequisites` (unknown courses, self-requires, and the first
-  loop on its lowest row, naming all its rows; PLAN wording for a coreq
-  that also requires its partner), `validateTakeTogether` (rows gathered
-  into groups; one-course groups are errors unless a row of the group was
-  already reported), `validateRooms` (features lowercased, restrictedTo
-  courses checked), `validateInstructors` (maxSections 0 or more; slot
-  lists in full or short form via `readSlotList`, ambiguous short forms
-  asked for in full; a slot can't be both unavailable and preferred) and
-  `validateQualifications` (exact repeats merged). All catalog tabs done.
-  TakeTogether now uses `readGroups` (tabs.ts), shared with ConflictGroups
-- `src/io/validateTerm.ts`: `validateSections` (course, slotGroup and pinned
-  instructor must exist; enrollment 0 or more; features lowercased) and
-  `validateConflictGroups` (via `readGroups`), `validateSettings` (unknown
-  names and repeats are errors; left-out constraints get `DEFAULT_SETTINGS`
-  with a note, unless named on a reported row)
-- `src/io/validateInput.ts`: `validateInput(raw)`, the single entry point:
-  shape check, then every tab checker (catalog first), returning
-  `{ errors, notes, input }` with `input` null on any error. Reference
-  checks use `idsOnTab` sets (ids on dropped rows still count), so one typo
-  gives one message across tabs. `ValidInput` is in `types.ts`
-- `src/testing/validation.ts`: `emptyLog`, `run` and `ids` for validation tests
-- `src/io/buildProblem.ts`: `buildProblem(input)` -> `Problem` (type in
-  `types.ts`): the input, id lookups (`sectionById`, `slotById`,
-  `roomById`, `instructorById`) and tables (`qualified`, `blockedBy` for
-  Never blackouts, `overlapping`, `conflictGroupsOf`). Can't fail
-- `src/constraints/constraint.ts`: the `Constraint` interface (PLAN's, with
-  the localCost contract written into its doc comment), the
-  `unaryHardConstraint(id, problemWith)` and
-  `pairHardConstraint(id, problemWithPair)` factories, and `whenTheyMeet`
-  for clash messages
-- Hard constraints done: `slotGroup`, `roomCapacity`, `roomFeatures`,
-  `roomRestriction`, `instructorQualified` (pins enforced; the pin counts
-  as qualified), `instructorAvailable` (judged by time: an overlapping
-  slot counts), `blackoutNever` (all 7 unary); `roomClash`,
-  `instructorClash`, `conflictGroup` (all 3 binary; one violation per
-  clashing pair); `instructorMaxLoad` (global, written out in full; cost =
-  sections over the limit). All 11 done
-- `src/constraints/hardConstraints.ts`: `HARD_CONSTRAINTS`, the list of all
-  11 in PLAN's order (kept out of constraint.ts to avoid a circular import)
-- `src/checker/checkSchedule.ts`: `checkSchedule(schedule, problem)` ->
-  `Violation[]`: an `"unscheduled"` violation per unplaced section, then
-  every hard constraint's `check()`. Never uses localCost or solver state.
-  Zero violations on both reference schedules
-- `src/testing/problem.ts`: `tinyInput`, `tinyProblem(edit?)`,
-  `tinyReference("fiveSlots" | "fourSlots")` and `changed(schedule, ...)`
-- TypeScript `strict` is on in `tsconfig.app.json` (null checks enforced)
-- 335 tests pass; coverage 99% statements, 100% branches. Includes an
-  end-to-end test (validateInput -> buildPrereqGraph -> takeTogetherPairs
-  reproduces tiny.expected.json) and broken copies of tiny.json checked for
-  exact admin-facing messages
-- All tracked files are ASCII-only
-- `npm run test:coverage`, `npm run lint`, and `npm run build` pass
+**Milestone 1 is complete** (2026-11-30). 339 tests in 25 files pass;
+coverage 99.9% statements, 100% branches, 99.4% functions, 99.8% lines.
+`npm run test:coverage`, `npm run lint` and `npm run build` pass; all
+tracked files are ASCII-only.
+
+By folder. The pipeline runs top to bottom: raw input -> `validateInput`
+-> `buildProblem` -> constraints -> `checkSchedule`.
+
+- **Tooling:** Vite + React 19 + TypeScript; Vitest with
+  `@vitest/coverage-v8` (80% thresholds over all of `src/`); oxlint.
+  `tsconfig.app.json` has `strict` (null checks enforced) and
+  `resolveJsonModule` (tests import `samples/*.json` directly).
+  `src/ui/App.tsx` is a placeholder page.
+- **`src/util/`:** `rng.ts` (seeded mulberry32) and `maps.ts` (`mustGet`,
+  `addTo`).
+- **`src/model/`:**
+  - `types.ts`: every shared type: the validated input shapes,
+    `ValidInput`, `Problem`, `Value`, `Schedule` (a Map), `Violation`, and
+    the `HardConstraintId` / `SoftConstraintId` unions.
+  - `weeklyTime.ts`: `parseClock` / `formatClock`, `parseDays` (any order
+    and case, normalized), `formatWeeklyTime` (the slot id format, also
+    used for blackout windows), `parseSlotRef` (full or short form).
+  - `slotOverlap.ts`: `weeklyTimesOverlap` (shared day + overlapping
+    times, exclusive end), for slot vs. slot and slot vs. blackout.
+  - `prereqGraph.ts`: `groupCoreqs`, `findCycle` (path + rows),
+    `ancestorSets`, `courseDepths` (level floor), `courseComponents`,
+    `buildPrereqGraph` (also keeps node-level `parents`), `prereqRoute`
+    (longest route, for "via" reasons; ties alphabetical). Matches the
+    oracle from both prerequisite styles, including the level-floor case.
+  - `takeTogetherPairs.ts`: `classifyPair`, `pairWeight`, `pairReason`
+    (the "why" only), `takeTogetherPairs` (every pair once, catalog
+    order). All 36 pairs and the totals in `tiny.expected.json` match from
+    both prerequisite styles, reasons included.
+- **`src/io/`** (validation, then the problem):
+  - `cells.ts`: `readCells(row)` (`text`, `optionalText`, `wholeNumber`,
+    `list`, `choice`; accepts text or numbers; never throws) and
+    `isBlankRow`.
+  - `tabs.ts`: `InputMessage` / `MessageLog` / `formatMessage`,
+    `readTabs` (shape check), `readRows` (per-row loop; spreadsheet row
+    numbers; blank rows skipped), and the shared readers `readReference`,
+    `readParsed`, `withoutDuplicates`, `readGroups`, `idsOnTab`.
+  - `validateCatalog.ts`: one checker per catalog tab: TimeSlots,
+    Blackouts, Courses, Prerequisites (with loop detection), TakeTogether,
+    Rooms, Instructors (with slot lists), Qualifications.
+  - `validateTerm.ts`: Sections, ConflictGroups, Settings (with
+    `DEFAULT_SETTINGS` and a note for each row left out).
+  - `validateInput.ts`: `validateInput(raw)` -> `{ errors, notes, input }`,
+    with `input` null on any error. One typo gives one message, across tabs.
+  - `buildProblem.ts`: `buildProblem(input)` -> `Problem`: the input, id
+    lookups, and the tables `qualified`, `blockedBy`, `overlapping`,
+    `conflictGroupsOf`. Can't fail.
+- **`src/constraints/`:**
+  - `constraint.ts`: the `Constraint` interface (localCost contract in its
+    doc comment), the `unaryHardConstraint` and `pairHardConstraint`
+    factories, and `whenTheyMeet`.
+  - `hard/`: all 11 hard constraints, one file each, each with `check`,
+    `localCost` and its own tests (7 unary, 3 binary, and
+    `instructorMaxLoad`, the one global rule).
+  - `hardConstraints.ts`: `HARD_CONSTRAINTS`, all 11 in PLAN's order.
+- **`src/checker/checkSchedule.ts`:** an `"unscheduled"` violation per
+  unplaced section, then every hard constraint's `check()`. Never uses
+  localCost or solver state.
+- **`src/testing/`** (shared test helpers, excluded from coverage):
+  `catalog.ts` (builders, ENG and BCHM fixtures), `validation.ts`
+  (`emptyLog`, `run`, `ids`), `problem.ts` (`tinyInput`,
+  `tinyProblem(edit?)`, `tinyReference(name)`, `changed`).
+- **Samples and docs:** `samples/tiny.json` (the ENG pathway dataset) and
+  `samples/tiny.expected.json` (blocked slots, depths, the tie-break
+  course order, all 36 pairs, two reference schedules with time-based slot
+  ids); `docs/PLAN.md`; `docs/examples/eng-pathway.md`.
+- **End-to-end checks:** validateInput -> buildPrereqGraph ->
+  takeTogetherPairs reproduces `tiny.expected.json`; broken copies of
+  tiny.json are checked for exact admin-facing messages; the checker finds
+  zero violations in both reference schedules.
 
 ### Known Issues
 
@@ -298,9 +279,18 @@ end
 - **`findCycle` reports only the first loop.** An admin with two separate
   loops sees the second after fixing the first. Revisit if real catalogs
   make that painful.
-- **`prereqGraph.ts` throws on ids missing from the catalog** (`mustGet`)
-  and `buildPrereqGraph` throws on a loop. Both are alarms for bugs, not
-  user errors: validation must catch unknown courses and loops first.
+- **Missing ids throw** (`mustGet` in `src/util/maps.ts`), and
+  `buildPrereqGraph` throws on a loop. Both are alarms for bugs, not user
+  errors: validation catches unknown ids and loops first, and schedules
+  are trusted to use known ids.
+- **`problem.qualified` and `problem.blockedBy` have no users yet.** Under
+  the check() data rule the unary constraints read the Qualifications and
+  Blackouts tabs directly, and the unary factory has localCost ask the
+  same question. `prune.ts` (M2) is the expected first user; if nothing
+  uses them by M3, remove them.
+- **The agreement rule is tested for `roomClash` and `instructorMaxLoad`
+  only** (unary constraints agree by construction). The general test over
+  every constraint is an M3 ROADMAP item.
 
 ### Decisions Made
 
@@ -357,10 +347,14 @@ end
 - **Problem tables have every id as a key** (`qualified`, `overlapping`,
   `conflictGroupsOf`), possibly with an empty value, so lookups need no
   "missing" check. Exception: `blockedBy`, where absent means not blocked.
+- **Generic Map helpers live in `src/util/maps.ts`** (`mustGet`, `addTo`),
+  not in any domain file, since model, io and constraint code all use them.
 - **Constraints:**
-  - The `Constraint` interface lives in `constraints/constraint.ts`, which
-    will also hold the `HARD_CONSTRAINTS` list. Each `hard/*.ts` exports
-    one constraint object.
+  - The `Constraint` interface and the factories live in
+    `constraints/constraint.ts`; the `HARD_CONSTRAINTS` list lives in
+    `constraints/hardConstraints.ts`, because listing the constraints in
+    constraint.ts would make it and every `hard/*.ts` import each other.
+    Each `hard/*.ts` exports one constraint object.
   - **localCost contract:** the total cost of the violations that would
     involve the section at that value, with every other section where the
     schedule has it (the section's own entry ignored). **Agreement rule
@@ -458,24 +452,62 @@ through tests until the UI exists (M5).
 
 ## Current Phase Goals
 
-**Milestone 1 - Data model and checker.** Full checklist in
-[../ROADMAP.md](../ROADMAP.md#m1-data-model-and-checker-days-1-2).
+**Milestone 1 (data model and checker) is complete.** Every M1 box in
+ROADMAP.md is checked, the pathway tests match the oracle, and the checker
+finds zero violations in both reference schedules.
 
-Suggested order (each step leans on the one before it):
-1. `src/model/types.ts` - the shared types (Course and Section kept separate) (done)
-2. `src/model/slotOverlap.ts` - slot vs. slot and slot vs. blackout overlap (done)
-3. `src/model/prereqGraph.ts` - cycles, ancestor sets, depth with `level` floor, components (done)
-4. `src/model/takeTogetherPairs.ts` - pair classes, weights, reasons (done)
-5. Pathway tests - reproduce the `eng-pathway.md` matrix from both prerequisite styles (done)
-6. `src/io/validateInput.ts` (done), then `src/io/buildProblem.ts` (done)
-7. `src/constraints/hard/*` - one file each, with `check` and `localCost` (done)
-8. `src/checker/checkSchedule.ts` - tested against valid and deliberately broken `samples/tiny` schedules (done)
+**Milestone 2 - Core solver, hard constraints only.** Full checklist in
+[../ROADMAP.md](../ROADMAP.md#m2-core-solver-hard-constraints-only-day-3);
+design in PLAN.md, "Solver pipeline". **Start M2 with a planning step**
+(PROMPT-QUICK-REF, "Milestone Start"): settle the open questions below
+before any code.
 
-**M1 is complete.** M2's suggested order is written here when M2 is planned.
+Draft order (each step leans on the one before it; confirm when planning):
+1. `Problem` gains what ordering needs: course depth (from the prerequisite
+   graph, which validation already proved builds)
+2. `src/trace/trace.ts` - structured trace events (PLAN, Transparency)
+3. `src/solver/prune.ts` - node consistency: each section's possible
+   (slot, room, instructor) values after every unary constraint;
+   unplaceable sections reported with reason counts. First user of the
+   `qualified` and `blockedBy` tables
+4. `src/solver/ordering.ts` - section order (MRV, deepest course first,
+   degree, course id, section id) and value order
+5. `src/solver/backtrack.ts` - backtracking + forward checking under a budget
+6. `src/solver/solve.ts` - single-run orchestrator: prune -> backtrack ->
+   result (schedule, checker violations, trace)
 
-**Done when:** every M1 box in ROADMAP.md is checked, the pathway tests
-match the oracle exactly, and the checker reports zero violations for both
-reference schedules in `tiny.expected.json`.
+Oracles already in place: `tiny.expected.json`'s `courseOrderWhenTied`
+(ordering), both reference schedules (what a valid answer looks like), and
+the checker (every solver result is confirmed with it). eng-pathway.md
+"Test expectations" 4-5 are the M2/M3 targets.
+
+**Open questions for the M2 planning step** (the agent's recommendation,
+where it has one, in brackets; nothing here is decided):
+- **Budget: steps or time?** PLAN says "step/time budget", but also "same
+  input + same seed => same output". A wall-clock limit breaks that: a
+  slower machine stops earlier. [A step budget in the solver for
+  determinism; a time limit only as a safety net in the worker (M5).]
+- **Value order before soft constraints exist.** PLAN orders values by
+  lowest soft cost (via localCost), but soft constraints arrive in M3.
+  [In M2: a seeded shuffle, with an ordering hook M3 fills in.]
+- **What "degree" means** for the MRV tie-break: how many other sections a
+  section can clash with (shared possible rooms, instructors or conflict
+  groups)? Needs a precise definition and a test.
+- **Domain representation.** PLAN's scope table suggests index arrays;
+  domains are slots x rooms x instructors, trimmed by pruning.
+- **Forward checking scope:** which constraints prune neighbours' domains
+  after an assignment (the binary ones; and instructorMaxLoad?).
+- **Out of budget in M2** (min-conflicts repair is M3): return the best
+  partial schedule; the checker then lists the unscheduled sections.
+- **Trace volume:** one event per removed value, or counts per section and
+  constraint (the "why here?" text needs counts).
+- **How depth reaches `Problem`:** the whole `PrereqGraph`, or only a
+  `depthOf` map (KISS: only what M2 uses).
+
+**M2 done when:** `samples/tiny` solves (five-slot and four-slot
+variants), the checker confirms zero hard violations, section order
+matches `courseOrderWhenTied` when MRV and degree tie, and the same seed
+gives the same schedule (determinism test).
 
 ## Common Pitfalls to Avoid
 

@@ -137,7 +137,9 @@ src/
 |
 |-- util/                        Generic, domain-free helpers only
 |   |-- rng.ts                   (exists)
-|   `-- rng.test.ts              (exists)
+|   |-- rng.test.ts              (exists)
+|   |-- maps.ts                  (exists) mustGet, addTo
+|   `-- maps.test.ts             (exists)
 |
 |-- testing/                     Shared test helpers (excluded from coverage)
 |   |-- catalog.ts               (exists) Course/prereq builders, ENG and BCHM fixtures

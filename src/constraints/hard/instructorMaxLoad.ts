@@ -1,4 +1,4 @@
-import { mustGet } from "../../model/prereqGraph.ts";
+import { mustGet } from "../../util/maps.ts";
 import type { InstructorId, SectionId, Violation } from "../../model/types.ts";
 import type { Constraint } from "../constraint.ts";
 

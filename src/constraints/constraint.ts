@@ -1,4 +1,4 @@
-import { mustGet } from "../model/prereqGraph.ts";
+import { mustGet } from "../util/maps.ts";
 import { weeklyTimesOverlap } from "../model/slotOverlap.ts";
 import type {
   HardConstraintId,

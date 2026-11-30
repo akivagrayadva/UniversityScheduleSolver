@@ -1,4 +1,5 @@
-import { mustGet, prereqRoute, type PrereqGraph } from "./prereqGraph.ts";
+import { mustGet } from "../util/maps.ts";
+import { prereqRoute, type PrereqGraph } from "./prereqGraph.ts";
 import type { Course, CourseId, TakeTogetherGroup } from "./types.ts";
 
 // ---- Classification --------------------------------------------------------

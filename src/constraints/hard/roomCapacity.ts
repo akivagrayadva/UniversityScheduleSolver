@@ -1,4 +1,4 @@
-import { mustGet } from "../../model/prereqGraph.ts";
+import { mustGet } from "../../util/maps.ts";
 import { unaryHardConstraint } from "../constraint.ts";
 
 /** A section's room must seat its whole enrollment (PLAN.md, Hard constraints). */
