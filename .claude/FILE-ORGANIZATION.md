@@ -106,7 +106,7 @@ src/
 |   |   |-- roomClash.ts         (exists)
 |   |   |-- instructorClash.ts   (exists)
 |   |   |-- conflictGroup.ts     (exists)
-|   |   `-- instructorMaxLoad.ts
+|   |   `-- instructorMaxLoad.ts (exists)
 |   `-- soft/                    M3  One constraint per file
 |       |-- primeTime.ts
 |       |-- blackoutAvoid.ts
