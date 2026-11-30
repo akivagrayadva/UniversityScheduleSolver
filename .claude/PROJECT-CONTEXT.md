@@ -265,15 +265,15 @@ end
 - `src/constraints/constraint.ts`: the `Constraint` interface (PLAN's, with
   the localCost contract written into its doc comment) and the
   `unaryHardConstraint(id, problemWith)` factory used by the unary rules
-- Hard constraints done: `slotGroup`. Still to come: `roomCapacity`,
-  `roomFeatures`, `roomRestriction`, `instructorQualified`,
+- Hard constraints done: `slotGroup`, `roomCapacity`, `roomFeatures`,
+  `roomRestriction`. Still to come: `instructorQualified`,
   `instructorAvailable`, `blackoutNever` (unary), `roomClash`,
   `instructorClash`, `conflictGroup` (binary), `instructorMaxLoad`
   (global), then `checker/checkSchedule.ts`
 - `src/testing/problem.ts`: `tinyInput`, `tinyProblem(edit?)`,
   `tinyReference("fiveSlots" | "fourSlots")` and `changed(schedule, ...)`
 - TypeScript `strict` is on in `tsconfig.app.json` (null checks enforced)
-- 260 tests pass; coverage 99% statements, 100% branches. Includes an
+- 279 tests pass; coverage 99% statements, 100% branches. Includes an
   end-to-end test (validateInput -> buildPrereqGraph -> takeTogetherPairs
   reproduces tiny.expected.json) and broken copies of tiny.json checked for
   exact admin-facing messages

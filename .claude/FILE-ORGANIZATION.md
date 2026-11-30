@@ -97,9 +97,9 @@ src/
 |   |-- constraint.ts            (exists) M1  Constraint interface, unaryHardConstraint factory
 |   |-- hard/                    M1  One constraint per file
 |   |   |-- slotGroup.ts         (exists)
-|   |   |-- roomCapacity.ts
-|   |   |-- roomFeatures.ts
-|   |   |-- roomRestriction.ts
+|   |   |-- roomCapacity.ts      (exists)
+|   |   |-- roomFeatures.ts      (exists)
+|   |   |-- roomRestriction.ts   (exists)
 |   |   |-- instructorQualified.ts
 |   |   |-- instructorAvailable.ts
 |   |   |-- blackoutNever.ts
