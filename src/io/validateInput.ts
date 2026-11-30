@@ -1,3 +1,5 @@
+import { formatWeeklyTime, parseClock, parseDays } from "../model/weeklyTime.ts";
+import type { Blackout, Course, Level, TimeSlot, WeeklyTime } from "../model/types.ts";
 import { isBlankRow, readCells, type CellReader } from "./cells.ts";
 
 /**
@@ -139,6 +141,123 @@ export function readRows<T>(
     if (value !== null && cells.problems.length === 0) results.push({ row, value });
   });
   return results;
+}
+
+// ---- Tabs with no references to other tabs ---------------------------------
+
+/**
+ * TimeSlots: each row becomes a TimeSlot whose id is its time
+ * ("MWF 09:00-09:50"). Two rows with the same time are an error, even in
+ * different groups, since the time IS the slot's name (PLAN.md).
+ */
+export function validateTimeSlots(rows: Row[], log: MessageLog): TimeSlot[] {
+  const slots = readRows("TimeSlots", rows, log, (cells) => {
+    const group = cells.text("group");
+    const time = readWeeklyTime(cells);
+    const primeTime = cells.choice("primeTime", ["Y", "N"]);
+    if (group === null || time === null || primeTime === null) return null;
+    return { ...time, id: formatWeeklyTime(time), group, primeTime: primeTime === "Y" };
+  });
+  return withoutDuplicates("TimeSlots", slots, log, (slot) => slot.id, (id) => `time ${id}`);
+}
+
+/** Blackouts (optional tab): named windows, Never (hard) or Avoid (soft). */
+export function validateBlackouts(rows: Row[], log: MessageLog): Blackout[] {
+  const blackouts = readRows("Blackouts", rows, log, (cells) => {
+    const name = cells.text("name");
+    const time = readWeeklyTime(cells);
+    const rule = cells.choice("rule", ["Never", "Avoid"]);
+    if (name === null || time === null || rule === null) return null;
+    return { ...time, name, rule };
+  });
+  return blackouts.map(({ value }) => value);
+}
+
+/** Courses: unique ids, optional title, optional level (see readLevel). */
+export function validateCourses(rows: Row[], log: MessageLog): Course[] {
+  const courses = readRows("Courses", rows, log, (cells): Course | null => {
+    const id = cells.text("id");
+    const title = cells.optionalText("title");
+    const level = readLevel(cells);
+    if (id === null || level === null) return null;
+    return title === "" ? { id, level } : { id, title, level };
+  });
+  return withoutDuplicates("Courses", courses, log, (course) => course.id, (id) => `id '${id}'`);
+}
+
+/** Level names in order: Freshman is level 1 ... Graduate is level 5 (types.ts, Level). */
+const LEVEL_NAMES = ["Freshman", "Sophomore", "Junior", "Senior", "Graduate"];
+const LEVELS: readonly Level[] = [0, 1, 2, 3, 4, 5];
+
+/** The `level` cell: blank or 0 -> 0, a name (any case) or a number 1-5. */
+function readLevel(cells: CellReader): Level | null {
+  const text = cells.optionalText("level");
+  if (text === "") return 0;
+  const byNumber = LEVELS.find((level) => String(level) === text);
+  if (byNumber !== undefined) return byNumber;
+  const byName = LEVEL_NAMES.findIndex((name) => name.toLowerCase() === text.toLowerCase());
+  if (byName >= 0) return LEVELS[byName + 1];
+  cells.problems.push(`level '${text}' must be ${LEVEL_NAMES.join(", ")}, a number 0-5, or blank`);
+  return null;
+}
+
+// ---- Shared readers ----------------------------------------------------------
+
+/** The `days`, `start` and `end` cells of a TimeSlots or Blackouts row. */
+function readWeeklyTime(cells: CellReader): WeeklyTime | null {
+  const days = readParsed(cells, "days", parseDays, "must use the day letters M T W R F S U (R is Thursday)");
+  const start = readParsed(cells, "start", parseClock, "must be a 24-hour time like 09:00 or 13:30");
+  const end = readParsed(cells, "end", parseClock, "must be a 24-hour time like 09:00 or 13:30");
+  if (days === null || start === null || end === null) return null;
+  if (end <= start) {
+    cells.problems.push(`end '${cells.text("end")}' must be after start '${cells.text("start")}'`);
+    return null;
+  }
+  return { days, start, end };
+}
+
+/**
+ * A required cell run through `parse`. If parse can't read it, the problem
+ * is "<column> '<text>' <expected>", e.g. "start '9am' must be a 24-hour time...".
+ */
+function readParsed<T>(
+  cells: CellReader,
+  column: string,
+  parse: (text: string) => T | null,
+  expected: string,
+): T | null {
+  const text = cells.text(column);
+  if (text === null) return null;
+  const value = parse(text);
+  if (value === null) cells.problems.push(`${column} '${text}' ${expected}`);
+  return value;
+}
+
+/**
+ * Keeps the first row for each key. Every later row with the same key is
+ * an error naming the first: "id 'ENG 101' is already used on row 2".
+ * `describe` turns a key into words for the message.
+ */
+function withoutDuplicates<T>(
+  tab: TabName,
+  items: FromRow<T>[],
+  log: MessageLog,
+  keyOf: (value: T) => string,
+  describe: (key: string) => string,
+): T[] {
+  const firstRow = new Map<string, number>();
+  const kept: T[] = [];
+  for (const { row, value } of items) {
+    const key = keyOf(value);
+    const first = firstRow.get(key);
+    if (first === undefined) {
+      firstRow.set(key, row);
+      kept.push(value);
+    } else {
+      log.errors.push({ tab, row, text: `${describe(key)} is already used on row ${first}` });
+    }
+  }
+  return kept;
 }
 
 // ---- Helpers ---------------------------------------------------------------

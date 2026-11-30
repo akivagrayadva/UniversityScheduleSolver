@@ -73,16 +73,19 @@ src/
 |-- index.css                    (exists) Global styles
 |
 |-- model/                       M1  Types and pure domain logic
-|   |-- types.ts
-|   |-- slotOverlap.ts
-|   |-- slotOverlap.test.ts
-|   |-- prereqGraph.ts
-|   |-- prereqGraph.test.ts
-|   |-- takeTogetherPairs.ts
-|   `-- takeTogetherPairs.test.ts
+|   |-- types.ts                 (exists)
+|   |-- weeklyTime.ts            (exists) Clock, days, slot ids and slot references
+|   |-- weeklyTime.test.ts       (exists)
+|   |-- slotOverlap.ts           (exists)
+|   |-- slotOverlap.test.ts      (exists)
+|   |-- prereqGraph.ts           (exists)
+|   |-- prereqGraph.test.ts      (exists)
+|   |-- takeTogetherPairs.ts     (exists)
+|   `-- takeTogetherPairs.test.ts (exists)
 |
 |-- io/                          M1, M6  Input/output boundary
-|   |-- validateInput.ts         M1  The only place raw input is checked
+|   |-- cells.ts                 (exists) M1  Reads one spreadsheet cell at a time
+|   |-- validateInput.ts         (exists, in progress) M1  The only place raw input is checked
 |   |-- buildProblem.ts          M1  Validated input -> CSP problem
 |   |-- readWorkbook.ts          M6
 |   `-- writeSchedule.ts         M6
@@ -131,8 +134,8 @@ src/
 |   |-- rng.ts                   (exists)
 |   `-- rng.test.ts              (exists)
 |
-|-- testing/                     Shared test helpers (create when first needed;
-|                                excluded from coverage)
+|-- testing/                     Shared test helpers (excluded from coverage)
+|   `-- catalog.ts               (exists) Course/prereq builders, ENG and BCHM fixtures
 |
 |-- worker/                      M5
 |   `-- solver.worker.ts

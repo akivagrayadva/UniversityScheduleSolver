@@ -410,8 +410,8 @@ two options.)*
 
 ```
 src/
-  model/        types.ts, slotOverlap.ts, prereqGraph.ts, takeTogetherPairs.ts
-  io/           readWorkbook.ts, validateInput.ts, buildProblem.ts, writeSchedule.ts
+  model/        types.ts, weeklyTime.ts, slotOverlap.ts, prereqGraph.ts, takeTogetherPairs.ts
+  io/           readWorkbook.ts, cells.ts, validateInput.ts, buildProblem.ts, writeSchedule.ts
   constraints/
     hard/       slotGroup.ts, roomCapacity.ts, roomFeatures.ts, roomRestriction.ts,
                 instructorQualified.ts, instructorAvailable.ts, blackoutNever.ts, roomClash.ts,
@@ -424,6 +424,7 @@ src/
   checker/      checkSchedule.ts
   trace/        trace.ts
   util/         rng.ts
+  testing/      shared test helpers (catalog.ts); excluded from coverage
   ui/           React components for the wizard
   worker/       solver.worker.ts
 samples/        tiny (hand-solvable), impossible (over-constrained), department (~200 sections)

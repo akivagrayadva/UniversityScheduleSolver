@@ -231,9 +231,12 @@ end
   `formatMessage`, `readTabs` (shape check; optional tabs default to [];
   unknown tabs noted) and `readRows` (per-row loop: spreadsheet row numbers,
   clean rows only, blank rows skipped). `validateInput` itself is assembled
-  once every tab has a checker. `ValidInput` type is in `types.ts`
+  once every tab has a checker. `ValidInput` type is in `types.ts`.
+  Tab checkers done: `validateTimeSlots` (ids from times, repeated times
+  are errors), `validateBlackouts`, `validateCourses` (level by name or
+  number). Shared: `readWeeklyTime`, `readParsed`, `withoutDuplicates`
 - TypeScript `strict` is on in `tsconfig.app.json` (null checks enforced)
-- 164 tests pass; coverage 99% statements, 100% branches
+- 179 tests pass; coverage 99% statements, 100% branches
 - All tracked files are ASCII-only
 - `npm run test:coverage`, `npm run lint`, and `npm run build` pass
 
