@@ -247,12 +247,14 @@ end
   TakeTogether now uses `readGroups` (tabs.ts), shared with ConflictGroups
 - `src/io/validateTerm.ts`: `validateSections` (course, slotGroup and pinned
   instructor must exist; enrollment 0 or more; features lowercased) and
-  `validateConflictGroups` (via `readGroups`). Settings comes in piece 9
+  `validateConflictGroups` (via `readGroups`), `validateSettings` (unknown
+  names and repeats are errors; left-out constraints get `DEFAULT_SETTINGS`
+  with a note, unless named on a reported row)
 - `src/io/validateInput.ts` returns in piece 9 as the single entry point
   (raw input -> `ValidInput` or messages). `ValidInput` is in `types.ts`
 - `src/testing/validation.ts`: `emptyLog` and `run` for validation tests
 - TypeScript `strict` is on in `tsconfig.app.json` (null checks enforced)
-- 217 tests pass; coverage 99% statements, 100% branches
+- 224 tests pass; coverage 99% statements, 100% branches
 - All tracked files are ASCII-only
 - `npm run test:coverage`, `npm run lint`, and `npm run build` pass
 

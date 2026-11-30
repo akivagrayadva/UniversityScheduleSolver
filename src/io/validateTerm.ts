@@ -1,11 +1,19 @@
-import type { ConflictGroup, Course, Instructor, Section, TimeSlot } from "../model/types.ts";
+import type {
+  ConflictGroup,
+  Course,
+  Instructor,
+  Priority,
+  Section,
+  Settings,
+  SoftConstraintId,
+  TimeSlot,
+} from "../model/types.ts";
 import { readGroups, readReference, readRows, withoutDuplicates, type MessageLog, type Row } from "./tabs.ts";
 
 /**
- * The this-term tabs, which change every term (PLAN.md, Input): Sections
- * and ConflictGroups. (Settings arrives with the validateInput entry point.)
- * They refer to the catalog, so each checker takes the validated catalog
- * lists it needs.
+ * The this-term tabs, which change every term (PLAN.md, Input): Sections,
+ * ConflictGroups and Settings. They refer to the catalog, so each checker
+ * takes the validated catalog lists it needs.
  */
 
 /**
@@ -58,4 +66,50 @@ export function validateConflictGroups(rows: Row[], log: MessageLog, sections: S
   const sectionIds = new Set(sections.map((s) => s.id));
   const groups = readGroups("ConflictGroups", rows, log, "section", sectionIds, "Sections");
   return groups.map(({ id, members }) => ({ id, sections: members }));
+}
+
+// ---- Settings --------------------------------------------------------------
+
+/**
+ * PLAN.md's priority for each soft constraint when the Settings tab leaves
+ * it out: High for take-together overlap and blackout-avoid, Medium for
+ * the rest. Typed as Settings, so the compiler insists on all six.
+ */
+export const DEFAULT_SETTINGS: Settings = {
+  primeTime: "Medium",
+  blackoutAvoid: "High",
+  instructorPreference: "Medium",
+  roomFit: "Medium",
+  sectionSpread: "Medium",
+  takeTogetherOverlap: "High",
+};
+
+/** Every soft constraint id, in DEFAULT_SETTINGS' order (also the order of messages). */
+// Object.keys always says string[]; DEFAULT_SETTINGS has exactly these keys.
+const SOFT_CONSTRAINTS = Object.keys(DEFAULT_SETTINGS) as SoftConstraintId[];
+const PRIORITIES: readonly Priority[] = ["Off", "Low", "Medium", "High"];
+
+/**
+ * Settings: one row per soft constraint, giving its priority. Unknown
+ * names and repeated rows are errors. A constraint with no row gets its
+ * default and a note, so the Review step can show what was filled in;
+ * one named on a row that was reported gets no note (that would cascade).
+ */
+export function validateSettings(rows: Row[], log: MessageLog): Settings {
+  const mentioned = new Set<SoftConstraintId>(); // named on any row, good or bad
+  const given = readRows("Settings", rows, log, (cells) => {
+    const constraint = cells.choice("constraint", SOFT_CONSTRAINTS);
+    const priority = cells.choice("priority", PRIORITIES);
+    if (constraint !== null) mentioned.add(constraint);
+    if (constraint === null || priority === null) return null;
+    return { constraint, priority };
+  });
+  const unique = withoutDuplicates("Settings", given, log, (s) => s.constraint, (id) => `constraint '${id}'`);
+
+  const settings: Settings = { ...DEFAULT_SETTINGS };
+  for (const { constraint, priority } of unique) settings[constraint] = priority;
+  for (const id of SOFT_CONSTRAINTS) {
+    if (!mentioned.has(id)) log.notes.push({ tab: "Settings", text: `no row for ${id}; using ${DEFAULT_SETTINGS[id]}` });
+  }
+  return settings;
 }
