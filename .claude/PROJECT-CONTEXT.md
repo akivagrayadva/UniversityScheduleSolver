@@ -13,9 +13,10 @@ data.
 **Language:** TypeScript. React + Vite for the UI; the solver core is plain
 TypeScript.
 **Current Phase:** Milestone 1 (data model and checker) in progress. The
-model layer and input validation are done (types, slot overlap, prerequisite
-graph, take-together pairs, pathway oracle tests, `validateInput`);
-`io/buildProblem.ts` is next.
+model layer, input validation and the CSP problem are done (types, slot
+overlap, prerequisite graph, take-together pairs, pathway oracle tests,
+`validateInput`, `buildProblem`); the hard constraints are next, starting
+with the shared `Constraint` interface.
 
 **Where the truth lives:**
 - [../docs/PLAN.md](../docs/PLAN.md) - **How it works** (design, constraints, algorithms, layout)
@@ -257,8 +258,12 @@ end
   checks use `idsOnTab` sets (ids on dropped rows still count), so one typo
   gives one message across tabs. `ValidInput` is in `types.ts`
 - `src/testing/validation.ts`: `emptyLog`, `run` and `ids` for validation tests
+- `src/io/buildProblem.ts`: `buildProblem(input)` -> `Problem` (type in
+  `types.ts`): the input, id lookups (`sectionById`, `slotById`,
+  `roomById`, `instructorById`) and tables (`qualified`, `blockedBy` for
+  Never blackouts, `overlapping`, `conflictGroupsOf`). Can't fail
 - TypeScript `strict` is on in `tsconfig.app.json` (null checks enforced)
-- 245 tests pass; coverage 99% statements, 100% branches. Includes an
+- 254 tests pass; coverage 99% statements, 100% branches. Includes an
   end-to-end test (validateInput -> buildPrereqGraph -> takeTogetherPairs
   reproduces tiny.expected.json) and broken copies of tiny.json checked for
   exact admin-facing messages
@@ -319,6 +324,20 @@ end
   alphabetically.
 - **Tests import sample JSON directly** (`resolveJsonModule` in
   `tsconfig.app.json`) rather than reading files with `node:fs`.
+- **`Problem` lives in `model/types.ts`**, not `io/`, so the solver core
+  (`constraints/`, `solver/`, `checker/`) never imports from the input
+  layer. It holds only what the current milestone uses; the prerequisite
+  graph and course pairs join in M2/M3 (a type-only import from
+  `prereqGraph.ts`, harmless at runtime).
+- **`check()` vs `localCost()` data rule:** `check()` uses only
+  `problem.input` and the id lookups, computing anything else the obvious
+  way (e.g. `weeklyTimesOverlap` on the two slots); `localCost()` may use
+  the precomputed tables (`overlapping`, `blockedBy`, ...). A table built
+  wrong then makes the two disagree, which the M3 agreement test catches,
+  instead of hiding in both.
+- **Problem tables have every id as a key** (`qualified`, `overlapping`,
+  `conflictGroupsOf`), possibly with an empty value, so lookups need no
+  "missing" check. Exception: `blockedBy`, where absent means not blocked.
 - **Validation layout:** `model/weeklyTime.ts` (clock, days, slot ids and
   slot references; in `model/` because constraint messages need slot ids
   too), `io/cells.ts` (reads one cell), `io/tabs.ts` (reads tabs and rows;
@@ -397,7 +416,7 @@ Suggested order (each step leans on the one before it):
 3. `src/model/prereqGraph.ts` - cycles, ancestor sets, depth with `level` floor, components (done)
 4. `src/model/takeTogetherPairs.ts` - pair classes, weights, reasons (done)
 5. Pathway tests - reproduce the `eng-pathway.md` matrix from both prerequisite styles (done)
-6. `src/io/validateInput.ts` (done), then `src/io/buildProblem.ts`
+6. `src/io/validateInput.ts` (done), then `src/io/buildProblem.ts` (done)
 7. `src/constraints/hard/*` - one file each, with `check` and `localCost`
 8. `src/checker/checkSchedule.ts` - tested against valid and deliberately broken `samples/tiny` schedules
 

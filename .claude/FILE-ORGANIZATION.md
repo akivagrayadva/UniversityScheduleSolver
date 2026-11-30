@@ -89,7 +89,7 @@ src/
 |   |-- validateCatalog.ts       (exists) M1  Checkers for the catalog tabs
 |   |-- validateTerm.ts          (exists) M1  Checkers for Sections, ConflictGroups, Settings
 |   |-- validateInput.ts         (exists) M1  The single entry point: raw input -> ValidInput or messages
-|   |-- buildProblem.ts          M1  Validated input -> CSP problem
+|   |-- buildProblem.ts          (exists) M1  Validated input -> CSP problem
 |   |-- readWorkbook.ts          M6
 |   `-- writeSchedule.ts         M6
 |
