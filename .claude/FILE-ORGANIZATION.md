@@ -86,7 +86,7 @@ src/
 |-- io/                          M1, M6  Input/output boundary
 |   |-- cells.ts                 (exists) M1  Reads one spreadsheet cell at a time
 |   |-- tabs.ts                  (exists) M1  Messages, shape check, per-row loop, shared readers
-|   |-- validateCatalog.ts       (exists, in progress) M1  Checkers for the catalog tabs
+|   |-- validateCatalog.ts       (exists) M1  Checkers for the catalog tabs
 |   |-- validateTerm.ts          M1  Checkers for Sections, ConflictGroups, Settings
 |   |-- validateInput.ts         M1  The single entry point: raw input -> ValidInput or messages
 |   |-- buildProblem.ts          M1  Validated input -> CSP problem

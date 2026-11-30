@@ -239,13 +239,16 @@ end
   loop on its lowest row, naming all its rows; PLAN wording for a coreq
   that also requires its partner), `validateTakeTogether` (rows gathered
   into groups; one-course groups are errors unless a row of the group was
-  already reported) and `validateRooms` (features lowercased, restrictedTo
-  courses checked). Still to come: Instructors + Qualifications (piece 7)
+  already reported), `validateRooms` (features lowercased, restrictedTo
+  courses checked), `validateInstructors` (maxSections 0 or more; slot
+  lists in full or short form via `readSlotList`, ambiguous short forms
+  asked for in full; a slot can't be both unavailable and preferred) and
+  `validateQualifications` (exact repeats merged). All catalog tabs done
 - `src/io/validateInput.ts` returns in piece 9 as the single entry point
   (raw input -> `ValidInput` or messages). `ValidInput` is in `types.ts`
 - `src/testing/validation.ts`: `emptyLog` and `run` for validation tests
 - TypeScript `strict` is on in `tsconfig.app.json` (null checks enforced)
-- 199 tests pass; coverage 99% statements, 100% branches
+- 209 tests pass; coverage 99% statements, 100% branches
 - All tracked files are ASCII-only
 - `npm run test:coverage`, `npm run lint`, and `npm run build` pass
 
@@ -333,6 +336,12 @@ end
 - **Spreadsheet library (M6):** SheetJS vs. ExcelJS; CSV is the fallback.
 - **Option difference threshold (M4):** 10% is a starting guess; tune it on
   the department sample.
+- **Cross-tab cascades (decide in piece 9):** a row dropped for a non-id
+  problem (e.g. a Courses row with a bad level) takes its id with it, so
+  every reference to that id on other tabs also reports "not on the
+  Courses tab". Options: checkers also report the ids of rows they
+  dropped, so references to them stay quiet; or validateInput skips
+  reference checks against a tab that had errors.
 - **"unscheduled" violations:** the checker reports a section with no value
   as a hard violation (`Violation.constraint = "unscheduled"`). Proposed,
   not yet confirmed.

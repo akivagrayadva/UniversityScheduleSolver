@@ -5,12 +5,15 @@ import { run } from "../testing/validation.ts";
 import {
   validateBlackouts,
   validateCourses,
+  validateInstructors,
   validatePrerequisites,
+  validateQualifications,
   validateRooms,
   validateTakeTogether,
   validateTimeSlots,
 } from "./validateCatalog.ts";
 import type { Row } from "./tabs.ts";
+import type { TimeSlot } from "../model/types.ts";
 
 describe("validateTimeSlots", () => {
   /** A good TimeSlots row, with any cells replaced. */
@@ -324,6 +327,130 @@ describe("validateRooms", () => {
       "Rooms row 4: capacity 'big' is not a whole number",
       "Rooms row 5: id is blank",
       "Rooms row 6: id 'Hall A' is already used on row 2",
+    ]);
+  });
+});
+
+describe("validateInstructors", () => {
+  const tinySlots = run(validateTimeSlots, tiny.TimeSlots).value;
+  /** A 75-minute MWF slot that also starts at 09:00, so "MWF 09:00" is ambiguous. */
+  const long: TimeSlot = { id: "MWF 09:00-10:15", group: "MWF75", days: ["M", "W", "F"], start: 540, end: 615, primeTime: true };
+  const instructor = (cells: Row = {}): Row => ({
+    id: "ADAMS", name: "Dr. Adams", maxSections: 2, unavailableSlots: "", preferredSlots: "", ...cells,
+  });
+  const runWith = (rows: Row[], slots = tinySlots) => run((r, log) => validateInstructors(r, log, slots), rows);
+
+  it("reads samples/tiny.json's instructors, resolving short-form slots", () => {
+    const { value, errors } = runWith(tiny.Instructors);
+    expect(errors).toEqual([]);
+    expect(value).toHaveLength(6);
+    expect(value[0]).toEqual({ id: "ADAMS", name: "Dr. Adams", maxSections: 2, unavailableSlots: [], preferredSlots: [] });
+    expect(value[3].unavailableSlots).toEqual(["MWF 09:00-09:50"]); // DIAZ
+    expect(value[5].preferredSlots).toEqual(["MWF 10:00-10:50", "MWF 11:00-11:50"]); // FOX
+  });
+
+  it("accepts the full form, any case or spacing, and merges a slot listed twice", () => {
+    const { value, errors } = runWith([instructor({ preferredSlots: "MWF 09:00-09:50, mwf 9:00 ,wmf 10:00" })]);
+    expect(errors).toEqual([]);
+    expect(value[0].preferredSlots).toEqual(["MWF 09:00-09:50", "MWF 10:00-10:50"]);
+  });
+
+  it("explains a slot it can't read or can't find", () => {
+    const { value, errors } = runWith([
+      instructor({ unavailableSlots: "MWF 9" }),
+      instructor({ id: "B", unavailableSlots: "MWF 08:00" }),
+      instructor({ id: "C", preferredSlots: "MWF 09:00-09:45" }),
+    ]);
+    expect(value).toEqual([]);
+    expect(errors).toEqual([
+      "Instructors row 2: unavailableSlots 'MWF 9' must be a slot like MWF 09:00 or MWF 09:00-09:50",
+      "Instructors row 3: unavailableSlots 'MWF 08:00' is not on the TimeSlots tab",
+      "Instructors row 4: preferredSlots 'MWF 09:00-09:45' is not on the TimeSlots tab",
+    ]);
+  });
+
+  it("asks for the full time when the short form matches more than one slot", () => {
+    const slots = [...tinySlots, long];
+    const { errors } = runWith([instructor({ unavailableSlots: "MWF 09:00" })], slots);
+    expect(errors).toEqual([
+      "Instructors row 2: unavailableSlots 'MWF 09:00' matches more than one slot (MWF 09:00-09:50, MWF 09:00-10:15); write the full time",
+    ]);
+    expect(runWith([instructor({ unavailableSlots: "MWF 09:00-10:15" })], slots).value[0].unavailableSlots).toEqual([
+      "MWF 09:00-10:15",
+    ]);
+  });
+
+  it("reports a slot that is both unavailable and preferred", () => {
+    const { value, errors } = runWith([instructor({ unavailableSlots: "MWF 09:00", preferredSlots: "MWF 09:00-09:50, MWF 10:00" })]);
+    expect(value).toEqual([]);
+    expect(errors).toEqual([
+      "Instructors row 2: slot MWF 09:00-09:50 is in both unavailableSlots and preferredSlots",
+    ]);
+  });
+
+  it("allows maxSections of 0 (teaching nothing this term)", () => {
+    expect(runWith([instructor({ maxSections: 0 })]).value[0].maxSections).toBe(0);
+  });
+
+  it("reports a bad maxSections, a blank name, and a repeated id", () => {
+    const { value, errors } = runWith([
+      instructor(),
+      instructor({ id: "B", maxSections: "-1" }),
+      instructor({ id: "C", name: "" }),
+      instructor({ name: "Someone Else" }),
+    ]);
+    expect(value.map((i) => i.id)).toEqual(["ADAMS"]);
+    expect(errors).toEqual([
+      "Instructors row 3: maxSections '-1' is not a whole number",
+      "Instructors row 4: name is blank",
+      "Instructors row 5: id 'ADAMS' is already used on row 2",
+    ]);
+  });
+});
+
+describe("validateQualifications", () => {
+  const courses = ["ENG 101", "ENG 110"].map((id) => course(id));
+  const instructors = run((r, log) => validateInstructors(r, log, []), [
+    { id: "ADAMS", name: "Dr. Adams", maxSections: 2 },
+    { id: "BAKER", name: "Dr. Baker", maxSections: 2 },
+  ]).value;
+  const runWith = (rows: Row[]) => run((r, log) => validateQualifications(r, log, instructors, courses), rows);
+
+  it("reads samples/tiny.json's qualifications against its instructors and courses", () => {
+    const tinyCourses = run(validateCourses, tiny.Courses).value;
+    const tinySlots = run(validateTimeSlots, tiny.TimeSlots).value;
+    const tinyInstructors = run((r, log) => validateInstructors(r, log, tinySlots), tiny.Instructors).value;
+    const { value, errors } = run(
+      (r, log) => validateQualifications(r, log, tinyInstructors, tinyCourses),
+      tiny.Qualifications,
+    );
+    expect(errors).toEqual([]);
+    expect(value).toHaveLength(15);
+    expect(value[0]).toEqual({ instructor: "ADAMS", course: "ENG 101" });
+  });
+
+  it("reports an instructor or course that is not on its tab", () => {
+    const { value, errors } = runWith([
+      { instructor: "Dr. Smth", course: "ENG 101" },
+      { instructor: "ADAMS", course: "ENG 999" },
+    ]);
+    expect(value).toEqual([]);
+    expect(errors).toEqual([
+      "Qualifications row 2: instructor 'Dr. Smth' is not on the Instructors tab",
+      "Qualifications row 3: course 'ENG 999' is not on the Courses tab",
+    ]);
+  });
+
+  it("merges an exact repeated row without complaint", () => {
+    const { value, errors } = runWith([
+      { instructor: "ADAMS", course: "ENG 101" },
+      { instructor: "BAKER", course: "ENG 101" },
+      { instructor: "ADAMS", course: "ENG 101" },
+    ]);
+    expect(errors).toEqual([]);
+    expect(value).toEqual([
+      { instructor: "ADAMS", course: "ENG 101" },
+      { instructor: "BAKER", course: "ENG 101" },
     ]);
   });
 });

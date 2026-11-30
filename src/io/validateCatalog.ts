@@ -1,14 +1,17 @@
 import { findCycle, mustGet } from "../model/prereqGraph.ts";
-import { formatWeeklyTime, parseClock, parseDays } from "../model/weeklyTime.ts";
+import { formatWeeklyTime, parseClock, parseDays, parseSlotRef } from "../model/weeklyTime.ts";
 import type {
   Blackout,
   Course,
   CourseId,
+  Instructor,
   Level,
   Prerequisite,
+  Qualification,
   Room,
   TakeTogetherGroup,
   TimeSlot,
+  TimeSlotId,
   WeeklyTime,
 } from "../model/types.ts";
 import type { CellReader } from "./cells.ts";
@@ -202,12 +205,102 @@ export function validateRooms(rows: Row[], log: MessageLog, courses: Course[]): 
   return withoutDuplicates("Rooms", rooms, log, (room) => room.id, (id) => `id '${id}'`);
 }
 
+// ---- Instructors and who can teach what ------------------------------------
+
+/**
+ * Instructors: unique ids, a name, maxSections of 0 or more (0 = teaching
+ * nothing this term), and two slot lists checked against the TimeSlots tab
+ * (see readSlotList). A slot can't be both unavailable and preferred.
+ */
+export function validateInstructors(rows: Row[], log: MessageLog, timeSlots: TimeSlot[]): Instructor[] {
+  const instructors = readRows("Instructors", rows, log, (cells) => {
+    const id = cells.text("id");
+    const name = cells.text("name");
+    const maxSections = cells.wholeNumber("maxSections", 0);
+    const unavailableSlots = readSlotList(cells, "unavailableSlots", timeSlots);
+    const preferredSlots = readSlotList(cells, "preferredSlots", timeSlots);
+    for (const slot of unavailableSlots) {
+      if (preferredSlots.includes(slot)) {
+        cells.problems.push(`slot ${slot} is in both unavailableSlots and preferredSlots`);
+      }
+    }
+    if (id === null || name === null || maxSections === null) return null;
+    return { id, name, maxSections, unavailableSlots, preferredSlots };
+  });
+  return withoutDuplicates("Instructors", instructors, log, (instructor) => instructor.id, (id) => `id '${id}'`);
+}
+
+/**
+ * Qualifications: who can teach what. The instructor must be on the
+ * Instructors tab and the course on the Courses tab. An exact repeated row
+ * adds nothing, so it is merged without a message.
+ */
+export function validateQualifications(
+  rows: Row[],
+  log: MessageLog,
+  instructors: Instructor[],
+  courses: Course[],
+): Qualification[] {
+  const instructorIds = new Set(instructors.map((i) => i.id));
+  const courseIds = new Set(courses.map((c) => c.id));
+  const qualifications = readRows("Qualifications", rows, log, (cells) => {
+    const instructor = readReference(cells, "instructor", instructorIds, "Instructors");
+    const course = readReference(cells, "course", courseIds, "Courses");
+    if (instructor === null || course === null) return null;
+    return { instructor, course };
+  });
+
+  const seen = new Set<string>();
+  const result: Qualification[] = [];
+  for (const { value } of qualifications) {
+    const key = `${value.instructor}\n${value.course}`; // ids never contain a newline
+    if (seen.has(key)) continue;
+    seen.add(key);
+    result.push(value);
+  }
+  return result;
+}
+
 /** [2, 3, 4] -> "rows 2, 3 and 4". Always two or more rows. */
 function listRows(rows: number[]): string {
   return `rows ${rows.slice(0, -1).join(", ")} and ${rows[rows.length - 1]}`;
 }
 
 // ---- Time readers ------------------------------------------------------------
+
+/**
+ * A comma list of slots, e.g. "MWF 09:00, TR 13:30-14:45", as slot ids.
+ * The full form must match a slot exactly. The short form (no end) must
+ * match exactly one slot with those days and start; if several share them,
+ * the admin is asked for the full time (PLAN.md, Input notes). A slot
+ * listed twice is kept once.
+ */
+function readSlotList(cells: CellReader, column: string, timeSlots: TimeSlot[]): TimeSlotId[] {
+  const ids = new Set<TimeSlotId>();
+  for (const text of cells.list(column)) {
+    const ref = parseSlotRef(text);
+    if (ref === null) {
+      cells.problems.push(`${column} '${text}' must be a slot like MWF 09:00 or MWF 09:00-09:50`);
+      continue;
+    }
+    // Days are always in week order (parseDays), so joining them compares fairly.
+    const matches = timeSlots.filter(
+      (slot) =>
+        slot.days.join("") === ref.days.join("") &&
+        slot.start === ref.start &&
+        (ref.end === undefined || slot.end === ref.end),
+    );
+    if (matches.length === 0) {
+      cells.problems.push(`${column} '${text}' is not on the TimeSlots tab`);
+    } else if (matches.length > 1) {
+      const candidates = matches.map((slot) => slot.id).join(", ");
+      cells.problems.push(`${column} '${text}' matches more than one slot (${candidates}); write the full time`);
+    } else {
+      ids.add(matches[0].id);
+    }
+  }
+  return [...ids];
+}
 
 /** The `days`, `start` and `end` cells of a TimeSlots or Blackouts row. */
 function readWeeklyTime(cells: CellReader): WeeklyTime | null {
