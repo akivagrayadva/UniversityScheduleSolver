@@ -221,7 +221,10 @@ end
 - `samples/tiny.json` (the ENG pathway as a dataset) and `samples/tiny.expected.json`
   (blocked slots, depths, all 36 course pairs, two reference schedules), using
   time-based slot ids (`MWF 09:00-09:50`)
-- 112 tests pass; coverage 99% statements, 100% branches
+- `src/model/weeklyTime.ts`: `parseClock` / `formatClock`, `parseDays`
+  (any order and case, normalized), `formatWeeklyTime` (the slot id format,
+  also used for blackout windows) and `parseSlotRef` (full or short form)
+- 129 tests pass; coverage 99% statements, 100% branches
 - All tracked files are ASCII-only
 - `npm run test:coverage`, `npm run lint`, and `npm run build` pass
 
@@ -279,14 +282,31 @@ end
   alphabetically.
 - **Tests import sample JSON directly** (`resolveJsonModule` in
   `tsconfig.app.json`) rather than reading files with `node:fs`.
+- **Validation layout:** `model/weeklyTime.ts` (clock, days, slot ids and
+  slot references; in `model/` because constraint messages need slot ids
+  too), `io/cells.ts` (generic cell readers), `io/validateInput.ts` (the
+  per-tab checks). Built in 10 test-first pieces: weeklyTime, cells,
+  skeleton + `ValidInput` type, TimeSlots/Blackouts/Courses,
+  Prerequisites, TakeTogether/Qualifications/Rooms, Instructors,
+  Sections, ConflictGroups/Settings, tiny.json and broken copies.
+- **Validation rules:**
+  - Messages give the spreadsheet row (header = row 1, first data row = row 2).
+  - Report every problem, not just the first; a cross-reference is skipped
+    when its row already failed, so one typo does not cascade.
+  - Day letters are accepted in any order and case and normalized
+    (`wmf` -> `MWF`); unknown or repeated letters are errors.
+  - Results carry non-blocking notes alongside errors (e.g. a Settings row
+    left out, filled with its default).
+  - A blank Prerequisites `type` is an error ("every cell is explicit").
+  - A TakeTogether or ConflictGroups group with one member is an error.
+  - A pinned instructor need not be on the Qualifications tab.
+  - Cells may arrive as text or numbers; readers accept both.
 
 ### Open Decisions
 
 - **Spreadsheet library (M6):** SheetJS vs. ExcelJS; CSV is the fallback.
 - **Option difference threshold (M4):** 10% is a starting guess; tune it on
   the department sample.
-- **Slot-id formatter location:** `slotOverlap.ts` or a new
-  `model/weeklyTime.ts`. Decide when writing `validateInput.ts`.
 - **"unscheduled" violations:** the checker reports a section with no value
   as a hard violation (`Violation.constraint = "unscheduled"`). Proposed,
   not yet confirmed.
