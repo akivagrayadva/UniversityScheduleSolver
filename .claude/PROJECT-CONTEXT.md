@@ -237,9 +237,13 @@ end
   number), `validatePrerequisites` (unknown courses, self-requires, and the
   first loop on its lowest row, naming all its rows; PLAN wording for a
   coreq that also requires its partner). Shared: `readWeeklyTime`,
-  `readParsed`, `readReference`, `withoutDuplicates`
+  `readParsed`, `readReference`, `withoutDuplicates`. `validateTakeTogether`
+  (rows gathered into groups; one-course groups are errors unless a row of
+  the group was already reported) and `validateRooms` (features lowercased,
+  restrictedTo courses checked). Qualifications moved to piece 7, with
+  Instructors, since it refers to them
 - TypeScript `strict` is on in `tsconfig.app.json` (null checks enforced)
-- 189 tests pass; coverage 99% statements, 100% branches
+- 199 tests pass; coverage 99% statements, 100% branches
 - All tracked files are ASCII-only
 - `npm run test:coverage`, `npm run lint`, and `npm run build` pass
 

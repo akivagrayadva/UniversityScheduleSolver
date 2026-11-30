@@ -8,6 +8,8 @@ import {
   validateBlackouts,
   validateCourses,
   validatePrerequisites,
+  validateRooms,
+  validateTakeTogether,
   validateTimeSlots,
   type MessageLog,
   type Row,
@@ -359,5 +361,99 @@ describe("validatePrerequisites", () => {
         "Prerequisites row 2: A -> B -> A is a loop (rows 2 and 4); one of these rows is wrong",
       ]);
     });
+  });
+});
+
+describe("validateTakeTogether", () => {
+  const courses = ["A", "B", "C"].map((id) => course(id));
+  const row = (group: string, c: string): Row => ({ group, course: c });
+  const runWith = (rows: Row[]) => run((r, log) => validateTakeTogether(r, log, courses), rows);
+
+  it("gives no groups for samples/tiny.json's empty tab", () => {
+    expect(runWith(tiny.TakeTogether)).toEqual({ value: [], errors: [], notes: [] });
+  });
+
+  it("gathers rows into groups, in the order each group and course first appears", () => {
+    const { value, errors } = runWith([row("G1", "A"), row("G1", "B"), row("G2", "B"), row("G2", "C"), row("G1", "C")]);
+    expect(errors).toEqual([]);
+    expect(value).toEqual([
+      { id: "G1", courses: ["A", "B", "C"] },
+      { id: "G2", courses: ["B", "C"] },
+    ]);
+  });
+
+  it("merges a course listed twice in one group without complaint", () => {
+    const { value, errors } = runWith([row("G", "A"), row("G", "A"), row("G", "B")]);
+    expect(errors).toEqual([]);
+    expect(value).toEqual([{ id: "G", courses: ["A", "B"] }]);
+  });
+
+  it("reports a group with only one course, on that group's first row", () => {
+    const { value, errors } = runWith([row("G1", "A"), row("G1", "B"), row("Solo", "C"), row("Twice", "A"), row("Twice", "A")]);
+    expect(value).toEqual([{ id: "G1", courses: ["A", "B"] }]);
+    expect(errors).toEqual([
+      "TakeTogether row 4: group 'Solo' has only one course (C); a group needs at least two",
+      "TakeTogether row 5: group 'Twice' has only one course (A); a group needs at least two",
+    ]);
+  });
+
+  it("reports a blank or unknown cell, without also calling its group too small", () => {
+    const { value, errors } = runWith([row("G", "A"), row("G", "ENG 999"), row("", "B")]);
+    expect(value).toEqual([]);
+    expect(errors).toEqual([
+      "TakeTogether row 3: course 'ENG 999' is not on the Courses tab",
+      "TakeTogether row 4: group is blank",
+    ]);
+  });
+});
+
+describe("validateRooms", () => {
+  const courses = ["BCHM 101", "BCHM 102"].map((id) => course(id));
+  const room = (cells: Row = {}): Row => ({ id: "Hall A", capacity: 80, features: "", restrictedTo: "", ...cells });
+  const runWith = (rows: Row[]) => run((r, log) => validateRooms(r, log, courses), rows);
+
+  it("reads samples/tiny.json's rooms", () => {
+    const tinyCourses = run(validateCourses, tiny.Courses).value;
+    const { value, errors } = run((r, log) => validateRooms(r, log, tinyCourses), tiny.Rooms);
+    expect(errors).toEqual([]);
+    expect(value).toHaveLength(3);
+    expect(value[2]).toEqual({ id: "Lab C", capacity: 30, features: ["computers", "projector"], restrictedTo: [] });
+  });
+
+  it("lowercases features, which may include the room's type", () => {
+    const { value } = runWith([room({ features: " Projector, Chem Lab " })]);
+    expect(value[0].features).toEqual(["projector", "chem lab"]);
+  });
+
+  it("keeps restrictedTo courses that are on the Courses tab", () => {
+    const { value, errors } = runWith([room({ restrictedTo: "BCHM 101, BCHM 102" })]);
+    expect(errors).toEqual([]);
+    expect(value[0].restrictedTo).toEqual(["BCHM 101", "BCHM 102"]);
+  });
+
+  it("names every restrictedTo course that is not on the Courses tab", () => {
+    const { value, errors } = runWith([room({ restrictedTo: "BCHM 101, ENG 101, BIO 101" })]);
+    expect(value).toEqual([]);
+    expect(errors).toEqual([
+      "Rooms row 2: restrictedTo 'ENG 101' is not on the Courses tab",
+      "Rooms row 2: restrictedTo 'BIO 101' is not on the Courses tab",
+    ]);
+  });
+
+  it("reports a bad capacity, a blank id, and a repeated id", () => {
+    const { value, errors } = runWith([
+      room(),
+      room({ id: "Hall B", capacity: 0 }),
+      room({ id: "Hall C", capacity: "big" }),
+      room({ id: "" }),
+      room({ capacity: 40 }),
+    ]);
+    expect(value.map((r) => r.id)).toEqual(["Hall A"]);
+    expect(errors).toEqual([
+      "Rooms row 3: capacity '0' must be at least 1",
+      "Rooms row 4: capacity 'big' is not a whole number",
+      "Rooms row 5: id is blank",
+      "Rooms row 6: id 'Hall A' is already used on row 2",
+    ]);
   });
 });
