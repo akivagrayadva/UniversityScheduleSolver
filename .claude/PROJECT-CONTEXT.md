@@ -234,9 +234,12 @@ end
   once every tab has a checker. `ValidInput` type is in `types.ts`.
   Tab checkers done: `validateTimeSlots` (ids from times, repeated times
   are errors), `validateBlackouts`, `validateCourses` (level by name or
-  number). Shared: `readWeeklyTime`, `readParsed`, `withoutDuplicates`
+  number), `validatePrerequisites` (unknown courses, self-requires, and the
+  first loop on its lowest row, naming all its rows; PLAN wording for a
+  coreq that also requires its partner). Shared: `readWeeklyTime`,
+  `readParsed`, `readReference`, `withoutDuplicates`
 - TypeScript `strict` is on in `tsconfig.app.json` (null checks enforced)
-- 179 tests pass; coverage 99% statements, 100% branches
+- 189 tests pass; coverage 99% statements, 100% branches
 - All tracked files are ASCII-only
 - `npm run test:coverage`, `npm run lint`, and `npm run build` pass
 

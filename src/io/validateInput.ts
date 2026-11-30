@@ -1,5 +1,6 @@
+import { findCycle, mustGet } from "../model/prereqGraph.ts";
 import { formatWeeklyTime, parseClock, parseDays } from "../model/weeklyTime.ts";
-import type { Blackout, Course, Level, TimeSlot, WeeklyTime } from "../model/types.ts";
+import type { Blackout, Course, Level, Prerequisite, TimeSlot, WeeklyTime } from "../model/types.ts";
 import { isBlankRow, readCells, type CellReader } from "./cells.ts";
 
 /**
@@ -201,7 +202,77 @@ function readLevel(cells: CellReader): Level | null {
   return null;
 }
 
+// ---- Prerequisites ---------------------------------------------------------
+
+/**
+ * Prerequisites (optional tab). Both courses must be on the Courses tab and
+ * a course can't require itself. Then the good rows are checked for a loop,
+ * which must be caught here: the prerequisite graph refuses to build with one.
+ */
+export function validatePrerequisites(rows: Row[], log: MessageLog, courses: Course[]): Prerequisite[] {
+  const courseIds = new Set(courses.map((c) => c.id));
+  const prerequisites = readRows("Prerequisites", rows, log, (cells): Prerequisite | null => {
+    const course = readReference(cells, "course", courseIds, "Courses");
+    const requires = readReference(cells, "requires", courseIds, "Courses");
+    const type = cells.choice("type", ["prereq", "coreq"]);
+    if (course === null || requires === null || type === null) return null;
+    if (course === requires) {
+      cells.problems.push(`${course} can't require itself`);
+      return null;
+    }
+    return { course, requires, type };
+  });
+  reportLoop(prerequisites, log, courses);
+  return prerequisites.map(({ value }) => value);
+}
+
+/**
+ * Logs the first prerequisite loop, if any, on the loop's lowest row, naming
+ * all its rows. Only the first: the admin sees any second loop after fixing
+ * this one (PROJECT-CONTEXT, Known Issues).
+ */
+function reportLoop(prerequisites: FromRow<Prerequisite>[], log: MessageLog, courses: Course[]): void {
+  // findCycle hands back the same row objects it was given, so this map
+  // turns them back into spreadsheet rows.
+  const rowOf = new Map(prerequisites.map(({ row, value }) => [value, row]));
+  const loop = findCycle(courses, [...rowOf.keys()]);
+  if (!loop) return;
+
+  const loopRows = loop.rows.map((r) => mustGet(rowOf, r)).sort((a, b) => a - b);
+  const prereqRows = loop.rows.filter((r) => r.type === "prereq");
+  // One prereq row and the rest coreq rows: a coreq pair where one also
+  // requires the other. PLAN.md gives this its own wording.
+  const what =
+    prereqRows.length === 1
+      ? `${prereqRows[0].requires} is a corequisite of ${prereqRows[0].course}, but ${prereqRows[0].course} also requires it`
+      : `${loop.path.join(" -> ")} is a loop`;
+  log.errors.push({
+    tab: "Prerequisites",
+    row: loopRows[0],
+    text: `${what} (${listRows(loopRows)}); one of these rows is wrong`,
+  });
+}
+
+/** [2, 3, 4] -> "rows 2, 3 and 4". Always two or more rows. */
+function listRows(rows: number[]): string {
+  return `rows ${rows.slice(0, -1).join(", ")} and ${rows[rows.length - 1]}`;
+}
+
 // ---- Shared readers ----------------------------------------------------------
+
+/**
+ * A required id that must name something on another tab, e.g. a course on
+ * the Courses tab: "requires 'ENG 999' is not on the Courses tab".
+ */
+function readReference(cells: CellReader, column: string, known: Set<string>, tab: TabName): string | null {
+  const id = cells.text(column);
+  if (id === null) return null;
+  if (!known.has(id)) {
+    cells.problems.push(`${column} '${id}' is not on the ${tab} tab`);
+    return null;
+  }
+  return id;
+}
 
 /** The `days`, `start` and `end` cells of a TimeSlots or Blackouts row. */
 function readWeeklyTime(cells: CellReader): WeeklyTime | null {

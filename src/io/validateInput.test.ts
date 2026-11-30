@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import tiny from "../../samples/tiny.json";
+import { course } from "../testing/catalog.ts";
 import {
   formatMessage,
   readRows,
   readTabs,
   validateBlackouts,
   validateCourses,
+  validatePrerequisites,
   validateTimeSlots,
   type MessageLog,
   type Row,
@@ -276,5 +278,86 @@ describe("validateCourses", () => {
       "Courses row 3: id is blank",
       "Courses row 4: id 'ENG 101' is already used on row 2",
     ]);
+  });
+});
+
+describe("validatePrerequisites", () => {
+  const abc = ["A", "B", "C"].map((id) => course(id));
+  const bchm = ["BCHM 101", "BCHM 102"].map((id) => course(id));
+  const row = (c: string, requires: string, type: unknown = "prereq"): Row => ({ course: c, requires, type });
+  const runWith = (courses: ReturnType<typeof course>[], rows: Row[]) =>
+    run((r, log) => validatePrerequisites(r, log, courses), rows);
+
+  it("reads samples/tiny.json's prerequisites against its courses", () => {
+    const courses = run(validateCourses, tiny.Courses).value;
+    const { value, errors } = runWith(courses, tiny.Prerequisites);
+    expect(errors).toEqual([]);
+    expect(value).toHaveLength(7);
+    expect(value[0]).toEqual({ course: "ENG 150", requires: "ENG 101", type: "prereq" });
+  });
+
+  it("accepts the type in any case", () => {
+    expect(runWith(abc, [row("B", "A", "COREQ")]).value).toEqual([{ course: "B", requires: "A", type: "coreq" }]);
+  });
+
+  it("reports courses that are blank or not on the Courses tab", () => {
+    const { value, errors } = runWith(abc, [row("Z", "A"), row("B", "ENG 999"), row("", "A")]);
+    expect(value).toEqual([]);
+    expect(errors).toEqual([
+      "Prerequisites row 2: course 'Z' is not on the Courses tab",
+      "Prerequisites row 3: requires 'ENG 999' is not on the Courses tab",
+      "Prerequisites row 4: course is blank",
+    ]);
+  });
+
+  it("reports a blank or unknown type", () => {
+    const { errors } = runWith(abc, [row("B", "A", ""), row("C", "A", "pre")]);
+    expect(errors).toEqual([
+      "Prerequisites row 2: type is blank",
+      "Prerequisites row 3: type 'pre' must be one of: prereq, coreq",
+    ]);
+  });
+
+  it("reports a course that requires itself", () => {
+    expect(runWith(abc, [row("A", "A")]).errors).toEqual(["Prerequisites row 2: A can't require itself"]);
+  });
+
+  describe("loops", () => {
+    it("reports a loop on its first row, naming every row in it", () => {
+      const { errors } = runWith(abc, [row("B", "A"), row("C", "B"), row("A", "C")]);
+      expect(errors).toEqual([
+        "Prerequisites row 2: A -> B -> C -> A is a loop (rows 2, 3 and 4); one of these rows is wrong",
+      ]);
+    });
+
+    it("lists the rows in sheet order, whatever order the loop runs in", () => {
+      const { errors } = runWith(abc, [row("C", "B"), row("B", "A"), row("A", "C"), row("C", "A")]);
+      expect(errors).toEqual([
+        "Prerequisites row 2: A -> B -> C -> A is a loop (rows 2, 3 and 4); one of these rows is wrong",
+      ]);
+    });
+
+    it("leaves rows outside the loop out of the message", () => {
+      const courses = ["X", "A", "B"].map((id) => course(id));
+      const { errors } = runWith(courses, [row("A", "X"), row("B", "A"), row("A", "B")]);
+      expect(errors).toEqual([
+        "Prerequisites row 3: A -> B -> A is a loop (rows 3 and 4); one of these rows is wrong",
+      ]);
+    });
+
+    it("uses PLAN's wording when a corequisite also requires its partner", () => {
+      const { errors } = runWith(bchm, [row("BCHM 101", "BCHM 102", "coreq"), row("BCHM 102", "BCHM 101")]);
+      expect(errors).toEqual([
+        "Prerequisites row 2: BCHM 101 is a corequisite of BCHM 102, but BCHM 102 also requires it (rows 2 and 3); one of these rows is wrong",
+      ]);
+    });
+
+    it("still finds a loop among the good rows when other rows are bad", () => {
+      const { errors } = runWith(abc, [row("B", "A"), row("Z", "A"), row("A", "B")]);
+      expect(errors).toEqual([
+        "Prerequisites row 3: course 'Z' is not on the Courses tab",
+        "Prerequisites row 2: A -> B -> A is a loop (rows 2 and 4); one of these rows is wrong",
+      ]);
+    });
   });
 });
