@@ -53,6 +53,41 @@ describe("prune", () => {
     }
   });
 
+  it("counts each removed value once, under the first rule it breaks (worked by hand)", () => {
+    const { events } = prune(problem);
+    const prunedBy = (section: SectionId) =>
+      events.filter((e) => e.section === section).map((e) => [e.reason, e.count]);
+    // 108 = 6 slots x 3 rooms x 6 instructors. Only Diaz may teach 301; she can't do 9:00.
+    expect(prunedBy("ENG 301-01")).toEqual([["instructorQualified", 90], ["instructorAvailable", 3], ["blackoutNever", 3]]);
+    // 60 students fit only Hall A; Adams or Baker may teach it.
+    expect(prunedBy("ENG 101-01")).toEqual([["roomCapacity", 72], ["instructorQualified", 24], ["blackoutNever", 2]]);
+  });
+
+  it("records each count as a prune event, before any search (step 0)", () => {
+    expect(prune(problem).events[0]).toEqual({
+      step: 0,
+      phase: "prune",
+      event: "prune",
+      section: "ENG 101-01",
+      reason: "roomCapacity",
+      count: 72,
+    });
+  });
+
+  it.each([
+    ["tiny", problem],
+    ["ewu-fall-2025", ewuReference("fall-2025").problem],
+    ["ewu-winter-2026", ewuReference("winter-2026").problem],
+  ] as const)("accounts for every combination in %s: kept + counted = all", (_name, p) => {
+    const { domains, events } = prune(p);
+    const all = p.input.timeSlots.length * p.input.rooms.length * p.input.instructors.length;
+    for (const section of p.input.sections) {
+      const counts = events.filter((e) => e.section === section.id).map((e) => e.count ?? 0);
+      expect(counts.every((count) => count > 0)).toBe(true);
+      expect((domains.get(section.id)?.length ?? 0) + counts.reduce((sum, count) => sum + count, 0)).toBe(all);
+    }
+  });
+
   it.each(["fall-2025", "winter-2026"] as const)(
     "keeps the real department's own choice for every ewu-%s section",
     (term) => {

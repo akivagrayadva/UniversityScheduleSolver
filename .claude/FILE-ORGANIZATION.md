@@ -123,10 +123,11 @@ src/
 |   `-- checkSchedule.ts         (exists) Uses check() only, never solver state
 |
 |-- trace/                       M2
-|   `-- trace.ts
+|   `-- trace.ts                 (exists) TraceEvent (the type only, for now)
 |
 |-- solver/                      M2-M4
-|   |-- prune.ts
+|   |-- prune.ts                 (exists) domains + prune events; unplaceable next
+|   |-- prune.test.ts            (exists)
 |   |-- ordering.ts
 |   |-- backtrack.ts
 |   |-- solve.ts                 Single-run orchestrator only
