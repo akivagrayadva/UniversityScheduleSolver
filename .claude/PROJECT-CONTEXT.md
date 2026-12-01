@@ -289,10 +289,12 @@ By folder. The pipeline runs top to bottom: raw input -> `validateInput`
   within the total budget; stops at the first complete or exhausted
   attempt; returns the complete schedule or the best partial; the trace
   keeps the returned attempt's events plus one `restart` event per other
-  attempt. Every one of seeds 1-10 completes both EWU terms (about 0.3 s
-  per solve on the benchmark laptop, plugged in).
+  attempt. Every one of seeds 1-10 completes both EWU terms: median
+  0.055 s, slowest 1.07 s (8 attempts), on the benchmark laptop on battery.
 - **`src/solver/limits.ts`:** `TARGET_SECONDS_PER_OPTION` (10),
-  `DEFAULT_CHECK_BUDGET` (provisional 1,000,000 until measured on battery),
+  `DEFAULT_CHECK_BUDGET` (14,000,000: measured on battery 2026-12-01,
+  slowest trapped-attempt rate 1.79 million checks/s x 10 s x 0.8; the
+  comment says how to re-measure),
   `RESTART_FIRST_ATTEMPT_CHECKS` (100,000: about twice a clean EWU pass),
   `RESTART_GROWTH` (1.5).
 - **`src/checker/checkSchedule.ts`:** an `"unscheduled"` violation per
@@ -567,8 +569,8 @@ recommended; the design is written into PLAN.md, "Solver pipeline" and
   safety net in the worker (M5).
 - **Target: about 10 seconds per option** on the benchmark machine (on
   battery, worst case). The default check budget = target x measured
-  checks per second x a safety margin, measured once forward checking
-  exists (build step 6).
+  checks per second x a 0.8 safety margin = 14,000,000 (measured
+  2026-12-01; see `limits.ts`).
 - **Tunable numbers live in `src/solver/limits.ts`** (created at build
   step 5): the check budget, the target time it comes from, and later the
   worker's safety-net time and M4's option-difference threshold. Each
@@ -604,7 +606,7 @@ development machine: Intel i5-1334U (2 performance + 8 efficiency cores,
 12 threads, 1.3 GHz base), 16 GB RAM, no GPU. Deliberately budget-class.
 The solver is single-threaded JavaScript, so one core's speed is what
 matters. The default step limit must leave a comfortable run time on this
-laptop; it is measured once backtracking exists, not guessed.
+laptop; measured, not guessed (14,000,000 checks, 2026-12-01).
 
 **M2 done when:** `samples/tiny` solves (five-slot and four-slot
 variants) and the checker confirms zero hard violations (the cost 0 / cost
