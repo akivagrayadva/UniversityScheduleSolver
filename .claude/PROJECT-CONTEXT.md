@@ -195,7 +195,7 @@ end
 
 ### What Works
 
-**Milestone 1 is complete** (2026-11-30). 380 tests in 27 files pass;
+**Milestone 1 is complete** (2026-11-30). 391 tests in 28 files pass;
 coverage 99.9% statements, 100% branches, 99.4% functions, 99.8% lines.
 `npm run test:coverage`, `npm run lint` and `npm run build` pass; all
 tracked files are ASCII-only.
@@ -271,6 +271,16 @@ By folder. The pipeline runs top to bottom: raw input -> `validateInput`
   course id, section id; plain character order, never locale order) and
   `orderValues` (seeded shuffle, then a stable sort by score; M2's score
   is always 0). Reproduces `courseOrderWhenTied`.
+- **`src/solver/backtrack.ts`** (M2, part 1 of 2): plain backtracking over
+  prune's domains (live domains as position lists), one check and one step
+  per value tried, a check budget, the best partial schedule (most placed)
+  when it stops, status `complete` / `outOfBudget` / `exhausted`, assign
+  and backtrack trace events. Completes tiny and EWU fall; thrashes on EWU
+  winter (an early choice uses up the only free instructor for CSCD 240,
+  decided last), the motivating case for forward checking (part 2). About
+  400,000 checks per second on the benchmark laptop without FC.
+- **`src/solver/limits.ts`:** `TARGET_SECONDS_PER_OPTION` (10) and
+  `DEFAULT_CHECK_BUDGET` (provisional 1,000,000 until measured with FC).
 - **`src/checker/checkSchedule.ts`:** an `"unscheduled"` violation per
   unplaced section, then every hard constraint's `check()`. Never uses
   localCost or solver state.
