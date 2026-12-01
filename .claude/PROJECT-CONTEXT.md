@@ -195,7 +195,7 @@ end
 
 ### What Works
 
-**Milestone 1 is complete** (2026-11-30). 391 tests in 28 files pass;
+**Milestone 1 is complete** (2026-11-30). 408 tests in 29 files pass;
 coverage 99.9% statements, 100% branches, 99.4% functions, 99.8% lines.
 `npm run test:coverage`, `npm run lint` and `npm run build` pass; all
 tracked files are ASCII-only.
@@ -271,16 +271,30 @@ By folder. The pipeline runs top to bottom: raw input -> `validateInput`
   course id, section id; plain character order, never locale order) and
   `orderValues` (seeded shuffle, then a stable sort by score; M2's score
   is always 0). Reproduces `courseOrderWhenTied`.
-- **`src/solver/backtrack.ts`** (M2, part 1 of 2): plain backtracking over
-  prune's domains (live domains as position lists), one check and one step
-  per value tried, a check budget, the best partial schedule (most placed)
-  when it stops, status `complete` / `outOfBudget` / `exhausted`, assign
-  and backtrack trace events. Completes tiny and EWU fall; thrashes on EWU
-  winter (an early choice uses up the only free instructor for CSCD 240,
-  decided last), the motivating case for forward checking (part 2). About
-  400,000 checks per second on the benchmark laptop without FC.
-- **`src/solver/limits.ts`:** `TARGET_SECONDS_PER_OPTION` (10) and
-  `DEFAULT_CHECK_BUDGET` (provisional 1,000,000 until measured with FC).
+- **`src/solver/backtrack.ts`** (M2): backtracking over prune's domains
+  (live domains as position lists), one check and one step per value
+  tried, a check budget (may run over by one forward-checking pass), the
+  best partial schedule (most placed) when it stops, status `complete` /
+  `outOfBudget` / `exhausted`, assign and backtrack trace events.
+  `forwardCheck` (switchable, as is MRV): after each placement, re-tests
+  every live value elsewhere (one check each) against the new section
+  alone for pair rules, and against the full schedule for
+  `instructorMaxLoad` only when the instructor matches; reports the first
+  section emptied. Invariant tested by replaying the real winter
+  timetable. Plain backtracking thrashes on EWU winter; with forward
+  checking roughly half of single attempts still get trapped (an early
+  choice spends an instructor's last slot), hence restarts.
+- **`src/solver/restarts.ts`** (M2): `searchWithRestarts`: attempts with
+  their own seeds (from the option's RNG) and caps that grow by half,
+  within the total budget; stops at the first complete or exhausted
+  attempt; returns the complete schedule or the best partial; the trace
+  keeps the returned attempt's events plus one `restart` event per other
+  attempt. Every one of seeds 1-10 completes both EWU terms (about 0.3 s
+  per solve on the benchmark laptop, plugged in).
+- **`src/solver/limits.ts`:** `TARGET_SECONDS_PER_OPTION` (10),
+  `DEFAULT_CHECK_BUDGET` (provisional 1,000,000 until measured on battery),
+  `RESTART_FIRST_ATTEMPT_CHECKS` (100,000: about twice a clean EWU pass),
+  `RESTART_GROWTH` (1.5).
 - **`src/checker/checkSchedule.ts`:** an `"unscheduled"` violation per
   unplaced section, then every hard constraint's `check()`. Never uses
   localCost or solver state.
@@ -531,6 +545,7 @@ Build order (agreed 2026-12-01; each step leans on the one before it):
 5. `src/solver/backtrack.ts`, part 1 - plain backtracking, check budget,
    best partial schedule; `src/solver/limits.ts`
 6. `src/solver/backtrack.ts`, part 2 - forward checking
+6b. `src/solver/restarts.ts` - added after real data (decision above)
 7. `src/solver/solve.ts` - single-run orchestrator, end-to-end tests, tick
    ROADMAP
 
@@ -575,6 +590,11 @@ recommended; the design is written into PLAN.md, "Solver pipeline" and
 - **M7 switches now:** forward checking and MRV can each be turned off.
 - **Out of budget / exhausted:** the partial schedule with the most
   sections placed, with a status (`complete`, `outOfBudget`, `exhausted`).
+- **Restarts (decided 2026-12-01, after real data):** forward checking
+  alone gets trapped on about half of EWU attempts, so the search runs in
+  restarts (`solver/restarts.ts`, caps growing by half, seeds from the
+  option's RNG). Stronger propagation (instructor capacity, the "naked
+  pairs" idea) is a stretch item, to be measured against restarts in M7.
 - **Depth:** a `depthOf` map in `Problem`, nothing more.
 - **`solve.ts` result:** schedule, status, checks and steps used, unplaceable sections,
   trace, and violations from `checkSchedule`.

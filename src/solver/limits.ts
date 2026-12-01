@@ -22,3 +22,19 @@ export const TARGET_SECONDS_PER_OPTION = 10;
  * the checks per second measured on the benchmark laptop x a safety margin.
  */
 export const DEFAULT_CHECK_BUDGET = 1_000_000;
+
+/**
+ * Restarts (restarts.ts): the first attempt's share of the check budget.
+ * On the real EWU terms an attempt either finishes in one clean pass
+ * (50,000-62,000 checks) or gets trapped by an early instructor choice and
+ * never finishes; this is about twice a clean pass, so a trapped attempt is
+ * abandoned quickly.
+ */
+export const RESTART_FIRST_ATTEMPT_CHECKS = 100_000;
+
+/**
+ * Restarts: each attempt may use this many times the checks of the one
+ * before, so a problem that truly needs a long search still gets one, and
+ * a first cap that is too small for a larger problem corrects itself.
+ */
+export const RESTART_GROWTH = 1.5;

@@ -34,7 +34,8 @@ item is what gets dropped, never a core one.
 - [x] `trace/trace.ts`: structured trace events
 - [x] `solver/prune.ts`: node consistency, unplaceable-section reporting
 - [x] `solver/ordering.ts`: sections: MRV, deepest course first, degree, course id; values: lowest soft cost, seeded tie-break
-- [ ] `solver/backtrack.ts`: backtracking + forward checking under a budget
+- [x] `solver/backtrack.ts`: backtracking + forward checking under a budget
+- [x] `solver/restarts.ts`: restarts with growing check caps (real data traps about half of single attempts)
 - [ ] `solver/solve.ts`: single-run orchestrator
 - [ ] Solves `samples/tiny`; checker confirms zero hard violations
 - [x] Real department reference case: `samples/ewu-*` (2025-26 catalogue; the published fall and winter timetables pass the checker), worked in `docs/examples/ewu-2025-26.md`
@@ -82,6 +83,7 @@ item is what gets dropped, never a core one.
 
 - [ ] Compare view: highlight sections that differ between two options
 - [ ] Full LCV value ordering
+- [ ] Explore stronger propagation than forward checking, in the spirit of "naked pairs" from extensions of Norvig's sudoku solver (the programmer recalls roughly 50% faster average solves there; unverified). Here: if k sections can only use the same k room-time places, remove those places from every other section's domain; likewise k sections that only one instructor with k sections left can teach. Measure with the check counts, against forward checking with restarts on the EWU terms. Evidence it would help: in both EWU terms about half of single attempts are trapped because an early choice spends an instructor's last slot that later sections need (e.g. winter: CSCD 210, 211, 240, 330, 330L and CYBR 439crn can only be taught by two instructors with exactly enough slots between them); forward checking only notices once a domain is empty
 - [ ] Multi-component courses: optional `component` column on Sections, overlap summed per component pair
 - [ ] Experiment: deepest-first ordering vs. plain MRV/degree (search effort and first-solution cost)
 - [ ] Experiment: option diversity and cost vs. number of options requested

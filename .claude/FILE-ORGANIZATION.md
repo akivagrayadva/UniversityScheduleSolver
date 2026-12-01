@@ -130,9 +130,11 @@ src/
 |   |-- prune.test.ts            (exists)
 |   |-- ordering.ts              (exists) sectionKeys (depth, degree), nextSection, orderValues
 |   |-- ordering.test.ts         (exists)
-|   |-- backtrack.ts             (exists) plain backtracking; forward checking next
+|   |-- backtrack.ts             (exists) backtracking + forward checking (forwardCheck)
 |   |-- backtrack.test.ts        (exists)
 |   |-- solve.ts                 Single-run orchestrator only
+|   |-- restarts.ts              (exists) attempts with growing caps and their own seeds
+|   |-- restarts.test.ts         (exists)
 |   |-- limits.ts                (exists) Every tunable solver number (check budget, ...)
 |   |-- cost.ts                  M3
 |   |-- minConflicts.ts          M3

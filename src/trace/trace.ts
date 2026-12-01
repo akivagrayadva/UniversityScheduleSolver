@@ -6,15 +6,17 @@ import type { SectionId, Value } from "../model/types.ts";
  * and the full list downloads as CSV (M5).
  *
  * Pruning is summarized: one event per section and rule, with a count.
- * The search adds one event per assignment and per backtrack.
+ * The search adds one event per assignment and per backtrack, and one
+ * restart event per abandoned attempt (restarts.ts).
  */
 export interface TraceEvent {
   /** How many values the search had tried when this happened; 0 for pruning, which comes first. */
   step: number;
   /** The pipeline stage it belongs to. */
   phase: "prune" | "backtrack" | "repair";
-  event: "prune" | "assign" | "backtrack" | "repair";
-  section: SectionId;
+  event: "prune" | "assign" | "backtrack" | "restart" | "repair";
+  /** The section involved. A restart event (a whole attempt abandoned) has none. */
+  section?: SectionId;
   /** The value assigned, given up or repaired. Prune events have none. */
   value?: Value;
   /** Why it happened. For a prune event, the id of the rule that removed the values. */

@@ -1,22 +1,37 @@
 import { describe, expect, it } from "vitest";
 import { checkSchedule } from "../checker/checkSchedule.ts";
-import type { Problem, Schedule } from "../model/types.ts";
+import { HARD_CONSTRAINTS } from "../constraints/hardConstraints.ts";
+import type { Problem, Schedule, SectionId, Value } from "../model/types.ts";
 import { ewuReference, tinyProblem, tinyReference } from "../testing/problem.ts";
+import { mustGet } from "../util/maps.ts";
 import { createRng } from "../util/rng.ts";
-import { backtrack, type BacktrackOptions } from "./backtrack.ts";
+import { backtrack, forwardCheck, type BacktrackOptions } from "./backtrack.ts";
 import { DEFAULT_CHECK_BUDGET } from "./limits.ts";
 import { prune } from "./prune.ts";
 
-/** Backtracking with M2's defaults (seed 1, no soft cost, MRV on), any of them overridden. */
+/** Plain backtracking (seed 1, no soft cost, MRV on, no forward checking), any of them overridden. */
 function search(problem: Problem, overrides: Partial<BacktrackOptions> = {}) {
   return backtrack(problem, prune(problem), {
     rng: createRng(1),
     checkBudget: DEFAULT_CHECK_BUDGET,
     score: () => 0,
     mrv: true,
+    forwardChecking: false,
     ...overrides,
   });
 }
+
+/** The same with forward checking on (M2's real setting). */
+const searchFc = (problem: Problem, overrides: Partial<BacktrackOptions> = {}) =>
+  search(problem, { forwardChecking: true, ...overrides });
+
+/** samples/tiny.json with only the listed slots. */
+const tinyWithSlots = (...ids: string[]) =>
+  tinyProblem((input) => ({ ...input, timeSlots: input.timeSlots.filter((slot) => ids.includes(slot.id)) }));
+
+/** Every pruned position, for every section: the live domains before anything is placed. */
+const allLive = (domains: ReadonlyMap<SectionId, Value[]>) =>
+  new Map([...domains].map(([section, values]) => [section, values.map((_, position) => position)]));
 
 const asText = (schedule: Schedule) => JSON.stringify([...schedule]);
 
@@ -114,5 +129,115 @@ describe("backtrack (plain: no forward checking yet)", () => {
     const stepsSeen = events.map((e) => e.step);
     expect(stepsSeen).toEqual([...stepsSeen].sort((a, b) => a - b));
     expect(stepsSeen.at(-1)).toBeLessThanOrEqual(steps);
+  });
+});
+
+describe("forwardCheck", () => {
+  const SEARCH_RULES = HARD_CONSTRAINTS.filter((rule) => rule.scope !== "unary");
+
+  /** Places `section` at `value` and forward checks every section not yet in `schedule`. */
+  function placeAndCheck(problem: Problem, domains: ReadonlyMap<SectionId, Value[]>, schedule: Schedule, live: ReadonlyMap<SectionId, number[]>, section: SectionId, value: Value) {
+    schedule.set(section, value);
+    const unassigned = [...domains.keys()].filter((id) => !schedule.has(id));
+    return forwardCheck(problem, domains, schedule, live, unassigned, section);
+  }
+
+  it("re-tests every live value of every unplaced section once (151 in tiny)", () => {
+    const problem = tinyProblem();
+    const { domains } = prune(problem);
+    const first101 = domains.get("ENG 101-01")?.[0];
+    if (!first101) throw new Error("ENG 101-01 should have values");
+    // The other eight sections' domains: 5 + 15 + 20 + 30 + 12 + 27 + 27 + 15.
+    expect(placeAndCheck(problem, domains, new Map(), allLive(domains), "ENG 101-01", first101).checks).toBe(151);
+  });
+
+  it("reports a section left with no value, through a rule between two sections", () => {
+    // One slot: ENG 110's only value is Lab C at 9:00 with Adams.
+    const problem = tinyWithSlots("MWF 09:00-09:50");
+    const { domains } = prune(problem);
+    const result = placeAndCheck(problem, domains, new Map(), allLive(domains), "ENG 150-01", {
+      slot: "MWF 09:00-09:50",
+      room: "Lab C",
+      instructor: "BAKER",
+    });
+    expect(result.emptied).toBe("ENG 110-01");
+  });
+
+  it("reports a section left with no value, through an instructor's limit", () => {
+    // Only Adams may teach ENG 110; with a limit of 1, ENG 101 taking Adams leaves it nothing.
+    const problem = tinyProblem((input) => ({
+      ...input,
+      instructors: input.instructors.map((i) => (i.id === "ADAMS" ? { ...i, maxSections: 1 } : i)),
+    }));
+    const { domains } = prune(problem);
+    const result = placeAndCheck(problem, domains, new Map(), allLive(domains), "ENG 101-01", {
+      slot: "MWF 09:00-09:50",
+      room: "Hall A",
+      instructor: "ADAMS",
+    });
+    expect(result.emptied).toBe("ENG 110-01");
+  });
+
+  it("keeps every live value legal, and the real choices live, replaying the real winter timetable", () => {
+    const { problem, schedule: real } = ewuReference("winter-2026");
+    const { domains } = prune(problem);
+    const schedule: Schedule = new Map();
+    let live: ReadonlyMap<SectionId, number[]> = allLive(domains);
+    for (const [section, value] of real) {
+      const result = placeAndCheck(problem, domains, schedule, live, section, value);
+      expect(result.emptied).toBeNull();
+      live = result.live;
+      for (const [other, positions] of live) {
+        if (schedule.has(other)) continue;
+        const values = positions.map((p) => mustGet(domains, other)[p]);
+        for (const v of values) expect(SEARCH_RULES.every((rule) => rule.localCost(other, v, schedule, problem) === 0)).toBe(true);
+        expect(values).toContainEqual(mustGet(real, other));
+      }
+    }
+  });
+});
+
+describe("backtrack with forward checking", () => {
+  it("schedules every section of the real ewu-winter-2026 term with seed 1, where plain backtracking thrashes", () => {
+    // With the same seed, plain backtracking runs out of budget (above).
+    // Not every seed escapes the trap with forward checking alone: about
+    // half get caught by an early instructor choice, which is what
+    // restarts.ts is for (tested there over many seeds).
+    const { problem } = ewuReference("winter-2026");
+    const result = searchFc(problem);
+    expect(result.status).toBe("complete");
+    expect(checkSchedule(result.schedule, problem).map((v) => v.message)).toEqual([]);
+  });
+
+  it.each([
+    ["tiny fiveSlots", tinyReference("fiveSlots").problem],
+    ["tiny fourSlots", tinyReference("fourSlots").problem],
+  ] as const)("schedules every section of %s, and the checker agrees", (_name, problem) => {
+    const result = searchFc(problem);
+    expect(result.status).toBe("complete");
+    expect(checkSchedule(result.schedule, problem)).toEqual([]);
+  });
+
+  it("counts forward checking's re-tests as checks, on top of one per value tried", () => {
+    const result = searchFc(tinyProblem());
+    expect(result.checks).toBeGreaterThan(result.steps);
+  });
+
+  it("gives the same schedule for the same seed", () => {
+    const problem = ewuReference("winter-2026").problem;
+    expect(asText(searchFc(problem).schedule)).toBe(asText(searchFc(problem).schedule));
+  });
+
+  it("still returns a valid best partial schedule when nothing fits", () => {
+    const twoSlots = tinyWithSlots("MWF 09:00-09:50", "MWF 10:00-10:50");
+    const result = searchFc(twoSlots);
+    expect(result.status).toBe("exhausted");
+    expect(result.schedule.size).toBe(6);
+    expect(checkSchedule(result.schedule, twoSlots).map((v) => v.constraint)).toEqual(["unscheduled", "unscheduled", "unscheduled"]);
+  });
+
+  it("records a value forward checking rejects as placed, then given up, naming the section it would empty", () => {
+    const { events } = searchFc(tinyWithSlots("MWF 09:00-09:50", "MWF 10:00-10:50"));
+    expect(events.some((e) => e.event === "backtrack" && e.reason.endsWith("would have no value left"))).toBe(true);
   });
 });

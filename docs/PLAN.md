@@ -341,6 +341,14 @@ Each step is its own file in `src/solver/`; `solve.ts` only orchestrates.
      schedule.
    - Forward checking and MRV can each be switched off, for M7's
      comparison of plain backtracking vs. +FC vs. +MRV.
+   - **Restarts (`restarts.ts`):** on real data an attempt either finishes
+     in one clean pass or is trapped by an early choice it never revisits
+     (an instructor's last slot given to a section someone else could
+     teach). So the search runs in attempts, each with its own seed (drawn
+     from the option's RNG, so still repeatable) and a cap on checks that
+     grows by half each time, all within the option's budget. It stops at
+     the first complete attempt, or when an attempt is exhausted (it tried
+     everything; a restart cannot do better).
    - **MRV:** pick the section with the fewest remaining values.
    - **Deepest course first:** break ties by course depth, highest first.
      Deep courses have the fewest sequential partners (fewest free
@@ -485,7 +493,7 @@ src/
                 instructorClash.ts, conflictGroup.ts, instructorMaxLoad.ts
     soft/       primeTime.ts, blackoutAvoid.ts, instructorPreference.ts, roomFit.ts,
                 sectionSpread.ts, takeTogetherOverlap.ts
-  solver/       prune.ts, ordering.ts, backtrack.ts, minConflicts.ts, cost.ts, solve.ts,
+  solver/       prune.ts, ordering.ts, backtrack.ts, restarts.ts, minConflicts.ts, cost.ts, solve.ts,
                 diversity.ts, solveMany.ts, limits.ts (every tunable solver number)
   compare/      diffSchedules.ts
   checker/      checkSchedule.ts
