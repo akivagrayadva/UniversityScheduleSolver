@@ -3,7 +3,7 @@
 Progress tracker for Course Correction. The design behind each
 item is in [docs/PLAN.md](docs/PLAN.md).
 
-**Status:** Milestones 0 and 1 done; Milestone 2 (core solver) next. Target: core done in about a week.
+**Status:** Milestones 0, 1 and 2 done; Milestone 3 (soft constraints and repair) next. Target: core done in about a week.
 Day labels are a guide, not a contract. If a day slips, the next stretch
 item is what gets dropped, never a core one.
 
@@ -35,11 +35,11 @@ item is what gets dropped, never a core one.
 - [x] `solver/prune.ts`: node consistency, unplaceable-section reporting
 - [x] `solver/ordering.ts`: sections: MRV, deepest course first, degree, course id; values: lowest soft cost, seeded tie-break
 - [x] `solver/backtrack.ts`: backtracking + forward checking under a budget
-- [x] `solver/restarts.ts`: restarts with growing check caps (real data traps about half of single attempts)
+- [x] `solver/restarts.ts`: restarts with growing check caps (on real data many single attempts get trapped)
 - [x] `solver/solve.ts`: single-run orchestrator
 - [x] Solves `samples/tiny`; checker confirms zero hard violations
-- [x] Real department reference case: `samples/ewu-*` (2025-26 catalogue; the published fall and winter timetables pass the checker), worked in `docs/examples/ewu-2025-26.md`
-- [ ] Solves `samples/ewu-spring-2026` (once its timetable is transcribed); checker confirms zero hard violations
+- [x] Real department reference case: `samples/ewu-*` (2025-26 catalogue; the published fall, winter and spring timetables pass the checker), worked in `docs/examples/ewu-2025-26.md`
+- [x] Solves `samples/ewu-spring-2026`; checker confirms zero hard violations (seeds 1-10, with restarts)
 
 ## M3: Soft constraints and repair *(day 4, morning)*
 

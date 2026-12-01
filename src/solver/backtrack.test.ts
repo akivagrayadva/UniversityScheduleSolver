@@ -44,25 +44,10 @@ describe("backtrack (plain: no forward checking yet)", () => {
     expect(checkSchedule(result.schedule, problem)).toEqual([]);
   });
 
-  it("schedules every section of the real ewu-fall-2025 term, and the checker agrees", () => {
-    const { problem } = ewuReference("fall-2025");
-    const result = search(problem);
-    expect(result.status).toBe("complete");
-    expect(checkSchedule(result.schedule, problem).map((v) => v.message)).toEqual([]);
-  });
-
-  it("thrashes on the real ewu-winter-2026 term, which is why forward checking exists", () => {
-    // Only I02 and I07 may teach CSCD 240, which comes last in the order.
-    // I02 is full, and an early choice gives I07 a section someone else
-    // could teach (CYBR 101), using up I07's last slot. Plain backtracking
-    // only revisits the latest choice, so it never gets back that far.
-    // Forward checking sees CSCD 240 lose its last instructor at the moment
-    // of the early choice (build step 6 adds that test).
-    const { problem } = ewuReference("winter-2026");
-    const result = search(problem, { checkBudget: 100_000 });
-    expect(result.status).toBe("outOfBudget");
-    expect(result.schedule.has("CSCD 240-01")).toBe(false);
-  });
+  // Real terms are tested in restarts.test.ts and solve.test.ts: whether
+  // one attempt with one seed finishes depends on the data (a single
+  // attempt can be trapped by an early choice), so the promise to finish is
+  // made with restarts, over many seeds.
 
   it("gives the same schedule for the same seed", () => {
     const problem = tinyProblem();
@@ -198,17 +183,6 @@ describe("forwardCheck", () => {
 });
 
 describe("backtrack with forward checking", () => {
-  it("schedules every section of the real ewu-winter-2026 term with seed 1, where plain backtracking thrashes", () => {
-    // With the same seed, plain backtracking runs out of budget (above).
-    // Not every seed escapes the trap with forward checking alone: about
-    // half get caught by an early instructor choice, which is what
-    // restarts.ts is for (tested there over many seeds).
-    const { problem } = ewuReference("winter-2026");
-    const result = searchFc(problem);
-    expect(result.status).toBe("complete");
-    expect(checkSchedule(result.schedule, problem).map((v) => v.message)).toEqual([]);
-  });
-
   it.each([
     ["tiny fiveSlots", tinyReference("fiveSlots").problem],
     ["tiny fourSlots", tinyReference("fourSlots").problem],
@@ -224,8 +198,8 @@ describe("backtrack with forward checking", () => {
   });
 
   it("gives the same schedule for the same seed", () => {
-    const problem = ewuReference("winter-2026").problem;
-    expect(asText(searchFc(problem).schedule)).toBe(asText(searchFc(problem).schedule));
+    const problem = tinyProblem();
+    expect(asText(searchFc(problem, { rng: createRng(7) }).schedule)).toBe(asText(searchFc(problem, { rng: createRng(7) }).schedule));
   });
 
   it("still returns a valid best partial schedule when nothing fits", () => {

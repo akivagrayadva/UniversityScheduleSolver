@@ -37,7 +37,7 @@ function runs(term: EwuTerm): RestartResult[] {
 }
 
 describe("searchWithRestarts", () => {
-  it.each(["fall-2025", "winter-2026"] as const)(
+  it.each(["fall-2025", "winter-2026", "spring-2026"] as const)(
     "schedules the real ewu-%s term for every one of ten seeds, restarting when an attempt is trapped",
     (term) => {
       const { problem } = ewuReference(term);
@@ -46,11 +46,16 @@ describe("searchWithRestarts", () => {
         expect(result.status).toBe("complete");
         expect(checkSchedule(result.schedule, problem)).toEqual([]);
       }
-      // About half of single attempts get trapped, so some seed must have needed a restart.
-      expect(results.some((result) => result.attempts > 1)).toBe(true);
     },
-    30_000, // ten real solves: about 3 s normally, longer under coverage measurement
+    30_000, // ten real solves: a few seconds normally, longer under coverage measurement
   );
+
+  it("needed restarts on real data: some of those runs were trapped at first", () => {
+    // Which seeds get trapped depends on the data; that some do is the
+    // reason restarts exist. Checked over all three terms together.
+    const all = (["fall-2025", "winter-2026", "spring-2026"] as const).flatMap((term) => runs(term));
+    expect(all.some((result) => result.attempts > 1)).toBe(true);
+  }, 30_000);
 
   it("gives the same schedule, after the same attempts, for the same seed", () => {
     const { problem } = ewuReference("winter-2026");
@@ -84,13 +89,13 @@ describe("searchWithRestarts", () => {
   });
 
   it("traces one restart event per abandoned attempt, then the returned attempt, with steps in order", () => {
-    const trapped = runs("winter-2026").find((result) => result.attempts > 1);
+    const trapped = [...runs("winter-2026"), ...runs("spring-2026")].find((result) => result.attempts > 1);
     if (!trapped) throw new Error("some seed should need a restart (see above)");
     const restarts = trapped.events.filter((e) => e.event === "restart");
     expect(restarts.length).toBe(trapped.attempts - 1);
     expect(restarts[0]).toMatchObject({ phase: "backtrack", event: "restart" });
     expect(restarts[0].section).toBeUndefined();
-    expect(restarts[0].reason).toMatch(/^attempt 1 stopped after \d+ checks with \d+ of 44 sections placed$/);
+    expect(restarts[0].reason).toMatch(/^attempt 1 stopped after \d+ checks with \d+ of \d+ sections placed$/);
     const steps = trapped.events.map((e) => e.step);
     expect(steps).toEqual([...steps].sort((a, b) => a - b));
     expect(steps.at(-1)).toBeLessThanOrEqual(trapped.steps);

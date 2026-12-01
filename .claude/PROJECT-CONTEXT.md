@@ -12,10 +12,10 @@ report explaining every decision. No machine learning, no server, no stored
 data.
 **Language:** TypeScript. React + Vite for the UI; the solver core is plain
 TypeScript.
-**Current Phase:** Milestone 1 (data model and checker) is complete
-(2026-11-30): every M1 box is ticked, the pathway tests match the oracle,
-and the checker finds zero violations in both reference schedules.
-Milestone 2 (core solver, hard constraints only) is next; plan it first.
+**Current Phase:** Milestones 1 (data model and checker) and 2 (core
+solver, hard constraints only) are complete (2026-12-01): the solver
+schedules tiny and all three real EWU terms with zero hard violations.
+Milestone 3 (soft constraints and repair) is next; plan it first.
 
 **Where the truth lives:**
 - [../docs/PLAN.md](../docs/PLAN.md) - **How it works** (design, constraints, algorithms, layout)
@@ -195,7 +195,7 @@ end
 
 ### What Works
 
-**Milestone 1 is complete** (2026-11-30). 417 tests in 30 files pass;
+**Milestones 1 and 2 are complete** (M2 on 2026-12-01). 419 tests in 30 files pass;
 coverage 99.9% statements, 100% branches, 99.4% functions, 99.8% lines.
 `npm run test:coverage`, `npm run lint` and `npm run build` pass; all
 tracked files are ASCII-only.
@@ -281,16 +281,15 @@ By folder. The pipeline runs top to bottom: raw input -> `validateInput`
   alone for pair rules, and against the full schedule for
   `instructorMaxLoad` only when the instructor matches; reports the first
   section emptied. Invariant tested by replaying the real winter
-  timetable. Plain backtracking thrashes on EWU winter; with forward
-  checking roughly half of single attempts still get trapped (an early
-  choice spends an instructor's last slot), hence restarts.
+  timetable. Single attempts get trapped on real data (with forward
+  checking: winter 11 of 20 seeds, spring 14 of 20), hence restarts.
 - **`src/solver/restarts.ts`** (M2): `searchWithRestarts`: attempts with
   their own seeds (from the option's RNG) and caps that grow by half,
   within the total budget; stops at the first complete or exhausted
   attempt; returns the complete schedule or the best partial; the trace
   keeps the returned attempt's events plus one `restart` event per other
-  attempt. Every one of seeds 1-10 completes both EWU terms: median
-  0.055 s, slowest 1.07 s (8 attempts), on the benchmark laptop on battery.
+  attempt. Every one of seeds 1-10 completes all three EWU terms, within
+  4 attempts (median 0.055 s over fall and winter, on battery).
 - **`src/solver/solve.ts`** (M2): `solve(problem, { seed, checkBudget?,
   mrv?, forwardChecking? })` -> schedule, status, checks, steps,
   attempts, unplaceable sections, one trace (prune events, then search
@@ -315,7 +314,7 @@ By folder. The pipeline runs top to bottom: raw input -> `validateInput`
   `samples/tiny.expected.json` (blocked slots, depths, the tie-break
   course order, all 36 pairs, two reference schedules with time-based slot
   ids); `samples/ewu-catalog.json` plus `ewu-fall-2025` and
-  `ewu-winter-2026` (a real department: shared catalogue, each term's tabs,
+  `ewu-winter-2026` and `ewu-spring-2026` (a real department: shared catalogue, each term's tabs,
   and the timetable it published); `docs/PLAN.md`;
   `docs/examples/eng-pathway.md`; `docs/examples/ewu-2025-26.md`.
 - **End-to-end checks:** validateInput -> buildPrereqGraph ->
@@ -324,7 +323,7 @@ By folder. The pipeline runs top to bottom: raw input -> `validateInput`
   zero violations in both reference schedules. Real data: the EWU
   catalogue validates and gives hand-worked depths; its own source
   mistakes, put back, give one message each; the checker finds zero
-  violations in the department's published fall and winter timetables, and
+  violations in the department's published fall, winter and spring timetables, and
   catches a deliberately broken copy.
 
 ### Known Issues
@@ -346,6 +345,14 @@ By folder. The pipeline runs top to bottom: raw input -> `validateInput`
   same question. M2's `prune.ts` goes the plain way (every combination
   against every unary constraint), so it will not use them either; if
   nothing uses them by the end of M2, remove them.
+- **Whether one solver attempt finishes depends on the seed and the data.**
+  Adding spring to the shared catalogue changed which fall and winter seeds
+  get trapped. Tests therefore promise completion on real data only with
+  restarts, over many seeds; single-seed EWU outcomes are never asserted.
+- **Comparing search methods by checks alone is unfair** (M7): a forward-
+  checking step costs about a thousand cheap checks, so under the same
+  check budget it gets far fewer steps than plain backtracking. M7's
+  experiment must compare time as well as checks.
 - **The agreement rule is tested for `roomClash` and `instructorMaxLoad`
   only** (unary constraints agree by construction). The general test over
   every constraint is an M3 ROADMAP item.
@@ -496,74 +503,7 @@ By folder. The pipeline runs top to bottom: raw input -> `validateInput`
     `findCycle` throws on ids it does not know. Rejected: skipping all
     reference checks against a tab with errors (hides real typos).
 
-### Open Decisions
-
-- **Spreadsheet library (M6):** SheetJS vs. ExcelJS; CSV is the fallback.
-- **Option difference threshold (M4):** 10% is a starting guess; tune it on
-  the department sample.
-
-### Planned Features
-- See [../ROADMAP.md](../ROADMAP.md) for the full milestone breakdown
-
-### Test Files Location
-See [FILE-ORGANIZATION.md](FILE-ORGANIZATION.md) for test paths and naming conventions.
-
-## Commands You Should Know
-
-```bash
-# Development
-npm run dev              # Local dev server (Vite)
-npm run test:watch       # Auto-run tests (use this during coding!)
-npm test                 # Run all tests once
-npm run test:coverage    # Run all tests with coverage (fails below 80%)
-npx vitest run src/model # Run the tests in one folder
-
-# Quality checks before committing
-npm run test:coverage && npm run lint && npm run build
-
-# Other
-npm run preview          # Serve the production build locally
-```
-
-There is no CLI. The app runs in the browser; the solver core is exercised
-through tests until the UI exists (M5).
-
-## Current Phase Goals
-
-**Milestone 1 (data model and checker) is complete.** Every M1 box in
-ROADMAP.md is checked, the pathway tests match the oracle, and the checker
-finds zero violations in both reference schedules.
-
-**Milestone 2 - Core solver, hard constraints only.** Full checklist in
-[../ROADMAP.md](../ROADMAP.md#m2-core-solver-hard-constraints-only-day-3);
-design in PLAN.md, "Solver pipeline". **Start M2 with a planning step**
-(PROMPT-QUICK-REF, "Milestone Start"): settle the open questions below
-before any code.
-
-Build order (agreed 2026-12-01; each step leans on the one before it):
-1. `Problem` gains `depthOf` (course depth, from the prerequisite graph,
-   which validation already proved builds)
-2. `src/trace/trace.ts` - the event type and a small collector, so prune
-   and backtrack record events from their first version
-3. `src/solver/prune.ts` - node consistency, unplaceable sections with
-   reason counts
-4. `shuffle` in `src/util/rng.ts`, then `src/solver/ordering.ts` - section
-   order (MRV, deepest course first, degree, course id, section id) and
-   value order
-5. `src/solver/backtrack.ts`, part 1 - plain backtracking, check budget,
-   best partial schedule; `src/solver/limits.ts`
-6. `src/solver/backtrack.ts`, part 2 - forward checking
-6b. `src/solver/restarts.ts` - added after real data (decision above)
-7. `src/solver/solve.ts` - single-run orchestrator, end-to-end tests, tick
-   ROADMAP
-
-Oracles already in place: `tiny.expected.json`'s `courseOrderWhenTied`
-(ordering), both reference schedules (what a valid answer looks like), and
-the checker (every solver result is confirmed with it). eng-pathway.md
-"Test expectations" 4-5 are the M2/M3 targets. The EWU fall and winter
-terms (about 45 sections each, real meeting patterns) are a realistic
-size check for the solver; spring 2026 becomes the M2 acceptance case
-once the programmer transcribes its timetable from the student portal.
+#### Solver decisions (M2)
 
 **M2 decisions** (the programmer's, 2026-12-01, all as the agent
 recommended; the design is written into PLAN.md, "Solver pipeline" and
@@ -599,7 +539,7 @@ recommended; the design is written into PLAN.md, "Solver pipeline" and
 - **Out of budget / exhausted:** the partial schedule with the most
   sections placed, with a status (`complete`, `outOfBudget`, `exhausted`).
 - **Restarts (decided 2026-12-01, after real data):** forward checking
-  alone gets trapped on about half of EWU attempts, so the search runs in
+  alone gets trapped on many EWU attempts, so the search runs in
   restarts (`solver/restarts.ts`, caps growing by half, seeds from the
   option's RNG). Stronger propagation (instructor capacity, the "naked
   pairs" idea) is a stretch item, to be measured against restarts in M7.
@@ -611,15 +551,78 @@ recommended; the design is written into PLAN.md, "Solver pipeline" and
 development machine: Intel i5-1334U (2 performance + 8 efficiency cores,
 12 threads, 1.3 GHz base), 16 GB RAM, no GPU. Deliberately budget-class.
 The solver is single-threaded JavaScript, so one core's speed is what
-matters. The default step limit must leave a comfortable run time on this
+matters. The default check budget must leave a comfortable run time on this
 laptop; measured, not guessed (14,000,000 checks, 2026-12-01).
 
-**M2 done when:** `samples/tiny` solves (five-slot and four-slot
-variants) and the checker confirms zero hard violations (the cost 0 / cost
-1 targets are soft cost, so M3), section order matches
-`courseOrderWhenTied` when MRV and degree tie, the same seed gives the
-same schedule (determinism test), and the EWU spring 2026 term solves
-with zero hard violations once it is transcribed.
+### Open Decisions
+
+- **Spreadsheet library (M6):** SheetJS vs. ExcelJS; CSV is the fallback.
+- **Option difference threshold (M4):** 10% is a starting guess; tune it on
+  the department sample.
+
+### Planned Features
+- See [../ROADMAP.md](../ROADMAP.md) for the full milestone breakdown
+
+### Test Files Location
+See [FILE-ORGANIZATION.md](FILE-ORGANIZATION.md) for test paths and naming conventions.
+
+## Commands You Should Know
+
+```bash
+# Development
+npm run dev              # Local dev server (Vite)
+npm run test:watch       # Auto-run tests (use this during coding!)
+npm test                 # Run all tests once
+npm run test:coverage    # Run all tests with coverage (fails below 80%)
+npx vitest run src/model # Run the tests in one folder
+
+# Quality checks before committing
+npm run test:coverage && npm run lint && npm run build
+
+# Other
+npm run preview          # Serve the production build locally
+```
+
+There is no CLI. The app runs in the browser; the solver core is exercised
+through tests until the UI exists (M5).
+
+## Current Phase Goals
+
+**Milestone 2 (core solver, hard constraints only) is complete**
+(2026-12-01). Every M2 box in ROADMAP.md is checked: tiny (5 and 4 slots)
+and all three real EWU terms solve with zero hard violations, the section
+order matches `courseOrderWhenTied`, and the same seed gives the same
+result. The M2 decisions are under Decisions Made, "Solver decisions (M2)".
+
+**Milestone 3 - Soft constraints and repair.** Full checklist in
+[../ROADMAP.md](../ROADMAP.md#m3-soft-constraints-and-repair-day-4-morning);
+design in PLAN.md (soft constraint table, cost, `minConflicts.ts`).
+**Start M3 with a planning step** (PROMPT-QUICK-REF, "Milestone Start").
+
+Already in place for M3:
+- The soft-cost hooks: `orderValues(values, score, rng)` takes a score,
+  and `solve.ts` passes `NO_SOFT_COST`; M3 replaces it with `cost.ts`.
+- `Violation.cost` is unweighted; Settings priorities are validated with
+  defaults (`DEFAULT_SETTINGS`).
+- Oracles: eng-pathway.md expectation 4 (tiny: cost 0 with 5 slots, cost
+  1 with 4; weighted 0 and 20), `tiny.expected.json`'s pairs and reference
+  schedules, and the three EWU terms for scale.
+
+To settle in the M3 planning step:
+- **`problem.qualified` and `problem.blockedBy`:** nothing used them by the
+  end of M2 (the Known Issue said to remove them then). Remove now, or does
+  an M3 piece need them?
+- **Course pairs in `Problem`:** `takeTogetherOverlap` needs the pairs;
+  build the prerequisite graph once in `buildProblem` for both depths and
+  pairs.
+- **How hard costs dwarf soft ones** in `cost.ts` (PLAN: "weighted far
+  above any possible soft total").
+- **minConflicts' move and stopping rule**, its budget (in `limits.ts`),
+  and how it uses restarts' best partial when the search ran out.
+- **Whether soft-cost value ordering changes how often attempts get
+  trapped** (measure on the EWU terms; restarts stay either way).
+- **`samples/impossible.json`:** what it contains, so "best effort with
+  flagged violations, no crash" has a concrete oracle.
 
 ## Common Pitfalls to Avoid
 

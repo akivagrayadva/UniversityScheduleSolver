@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import ewuCatalog from "../../samples/ewu-catalog.json";
 import ewuFall2025 from "../../samples/ewu-fall-2025.json";
+import ewuSpring2026 from "../../samples/ewu-spring-2026.json";
 import ewuWinter2026 from "../../samples/ewu-winter-2026.json";
 import tiny from "../../samples/tiny.json";
 import { checkSchedule } from "../checker/checkSchedule.ts";
@@ -25,6 +26,7 @@ describe("solve: input -> validateInput -> buildProblem -> solve", () => {
     ["tiny, 4 usable slots", tinyWithout("15:00")],
     ["the real ewu-fall-2025 term", { ...ewuCatalog, ...ewuFall2025 }],
     ["the real ewu-winter-2026 term", { ...ewuCatalog, ...ewuWinter2026 }],
+    ["the real ewu-spring-2026 term (M2's acceptance case)", { ...ewuCatalog, ...ewuSpring2026 }],
   ] as const)("schedules every section of %s with zero violations", (_name, raw) => {
     const { problem, result } = solveRaw(raw);
     expect(result.status).toBe("complete");

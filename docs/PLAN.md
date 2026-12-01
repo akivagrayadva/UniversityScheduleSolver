@@ -580,8 +580,8 @@ reasonable time. Whole-university runs are a stretch goal.
   days, back-to-back on shared days), but not always: an orchestra
   rehearsal coded as a lab of a theory course is often held late at night.
   A `coreqProximity` soft constraint is a stretch item. First real data
-  ([ewu-2025-26.md](examples/ewu-2025-26.md)): in one department's two
-  published terms, 17 of 33 labs meet at the same hour as their lecture on
+  ([ewu-2025-26.md](examples/ewu-2025-26.md)): in one department's three
+  published terms, 29 of 51 labs meet at the same hour as their lecture on
   the other days, and the rest are one long block on a single day.
 - **Names match exactly** (after trimming; feature names also ignore case).
   `Rm 123` and `Room 123` are different rooms. Fuzzy matching with "did you

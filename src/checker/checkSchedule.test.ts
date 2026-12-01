@@ -23,7 +23,7 @@ describe("checkSchedule", () => {
 
   // A real department's published timetable must pass every hard rule, or
   // our model is missing something about how real schedules work.
-  it.each(["fall-2025", "winter-2026"] as const)("finds zero hard violations in the real ewu-%s timetable", (term) => {
+  it.each(["fall-2025", "winter-2026", "spring-2026"] as const)("finds zero hard violations in the real ewu-%s timetable", (term) => {
     const reference = ewuReference(term);
     expect(checkSchedule(reference.schedule, reference.problem).map((v) => v.message)).toEqual([]);
   });

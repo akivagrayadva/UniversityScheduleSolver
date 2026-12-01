@@ -144,7 +144,7 @@ describe("prune", () => {
     expect(prune(ewuReference(term).problem).unplaceable).toEqual([]);
   });
 
-  it.each(["fall-2025", "winter-2026"] as const)(
+  it.each(["fall-2025", "winter-2026", "spring-2026"] as const)(
     "keeps the real department's own choice for every ewu-%s section",
     (term) => {
       const { problem: ewu, schedule } = ewuReference(term);

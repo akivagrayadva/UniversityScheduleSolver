@@ -20,25 +20,27 @@ export const TARGET_SECONDS_PER_OPTION = 10;
  *
  * Measured 2026-12-01 on the benchmark laptop, on battery, Balanced power
  * plan, after a warm-up run: single attempts that stay trapped (EWU winter,
- * seeds 2-4, forward checking, no restarts) ran 1.79-1.83 million checks
- * per second. TARGET_SECONDS_PER_OPTION x the slowest (1,785,334) x 0.8
- * safety margin = 14.3 million, rounded down. Normal EWU solves with
+ * forward checking, no restarts, with the fall + winter catalogue of that
+ * day) ran 1.79-1.83 million checks per second. TARGET_SECONDS_PER_OPTION
+ * x the slowest (1,785,334) x 0.8 safety margin = 14.3 million, rounded
+ * down. Normal EWU solves with
  * restarts took a median of 0.055 s and at most 1.07 s, so this budget
  * mostly matters when every attempt is trapped.
  *
- * To re-measure: on battery, time a few single trapped attempts at
- * 10,000,000 checks each (backtrack with forward checking; EWU winter seeds
- * 2-4 are trapped), after a warm-up run, and set this to
- * TARGET_SECONDS_PER_OPTION x the slowest checks per second x 0.8.
+ * To re-measure: on battery, after a warm-up run, time single attempts
+ * (backtrack with forward checking, no restarts) at 10,000,000 checks for
+ * EWU seeds 1-10, keep the ones that end out of budget (which seeds get
+ * trapped depends on the data), and set this to TARGET_SECONDS_PER_OPTION x
+ * the slowest of their checks per second x 0.8.
  */
 export const DEFAULT_CHECK_BUDGET = 14_000_000;
 
 /**
  * Restarts (restarts.ts): the first attempt's share of the check budget.
  * On the real EWU terms an attempt either finishes in one clean pass
- * (50,000-62,000 checks) or gets trapped by an early instructor choice and
- * never finishes; this is about twice a clean pass, so a trapped attempt is
- * abandoned quickly.
+ * (54,000-72,000 checks with the three-term catalogue) or gets trapped by
+ * an early choice and never finishes; this is about 1.5 times a clean
+ * pass, so a trapped attempt is abandoned quickly.
  */
 export const RESTART_FIRST_ATTEMPT_CHECKS = 100_000;
 
