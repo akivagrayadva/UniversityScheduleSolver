@@ -25,6 +25,14 @@ describe("createRng", () => {
     }
   });
 
+  it("picks an element from a non-empty array", () => {
+    const items = ["a", "b", "c"];
+    const rng = createRng(3);
+    for (let i = 0; i < 50; i++) {
+      expect(items).toContain(rng.pick(items));
+    }
+  });
+
   it("refuses to pick from an empty array", () => {
     expect(() => createRng(1).pick([])).toThrow();
   });

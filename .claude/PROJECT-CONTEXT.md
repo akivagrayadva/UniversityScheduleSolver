@@ -1,0 +1,639 @@
+# Project Context for AI Agents
+
+**Read this file at the start of every development session.**
+
+## Project Overview
+
+**Name:** Course Correction (repository: UniversityScheduleSolver)
+**Purpose:** A browser-based university course scheduler built on constraint
+satisfaction (CSP). An admin loads a spreadsheet, sets a few priorities,
+clicks Solve, and compares several alternative weekly schedules, each with a
+report explaining every decision. No machine learning, no server, no stored
+data.
+**Language:** TypeScript. React + Vite for the UI; the solver core is plain
+TypeScript.
+**Current Phase:** Milestone 1 (data model and checker) is complete
+(2026-11-30): every M1 box is ticked, the pathway tests match the oracle,
+and the checker finds zero violations in both reference schedules.
+Milestone 2 (core solver, hard constraints only) is next; plan it first.
+
+**Where the truth lives:**
+- [../docs/PLAN.md](../docs/PLAN.md) - **How it works** (design, constraints, algorithms, layout)
+- [../ROADMAP.md](../ROADMAP.md) - **What to build next** (milestones, checklist)
+
+If this file disagrees with PLAN.md on design, PLAN.md wins. Point out the
+mismatch so this file can be fixed.
+
+## Reference Material (Not Part of This Project)
+
+`.claude/Sample TS Project/` holds a finished, unrelated project
+(IngredientPredictor) kept only as an example of how these `.claude/` docs
+and prompts were used before. It is gitignored and will be deleted after
+development.
+
+- Do NOT apply its rules, commands, tooling, or file layout here. It uses
+  Jest, ESLint, Zod, ts-node, kebab-case files, and `__tests__/` folders;
+  this project uses none of those.
+- Do NOT modify anything inside it.
+- Only open it when the programmer asks you to.
+
+## Critical Development Rules
+
+### Code Authorship (Hybrid Workflow)
+
+There is no HOMEWORK-MANIFESTO.md in this project, on purpose. The class
+allows AI-generated code, and this project is a deliberate experiment in a
+hybrid workflow: AI agents may write code, but the programmer must be able
+to own, maintain, and extend all of it long after initial development. Code
+the programmer can't work in is a failure even if it passes every test.
+
+DO NOT:
+- Write large blocks of code without explaining your rationale
+- Act without the permission of the programmer
+- Make changes that the programmer does not understand
+- Hand over finished code without walking through it
+
+DO:
+- Write code when asked, in small reviewable pieces (one file or function at a time)
+- Explain each piece in plain language: what it does, why it is built that
+  way, and what alternatives were rejected
+- Point out the parts most likely to need changing later, and how to change them
+- Explain your thought process using uncomplicated language
+- Act as the "passenger" in a pair-programming context (where the programmer is the "driver")
+- Proof-read the codebase and identify errors in programmer-written code
+- Identify code the programmer does not seem to understand, and offer to walk through it
+- Track progress of the project, including who wrote what (see Session Checklist)
+
+### Testing Philosophy (NON-NEGOTIABLE)
+
+The checker and the hand-worked examples are the test oracles. They exist so
+the solver's output can be trusted without trusting the solver.
+
+**BEFORE writing any new code, you MUST:**
+
+1. **Write tests first** - For new features, write at least one test before implementing
+2. **Run tests with coverage** - `npm run test:coverage` passes, including the coverage thresholds
+3. **Run lint and build** - `npm run lint` is clean and `npm run build` type-checks
+
+**Project-specific test rules:**
+
+- **Checker before solver.** `src/checker/checkSchedule.ts` and its tests
+  (M1) come before any solver code (M2). Every solver test confirms its
+  output with the checker, which uses only each constraint's `check()`.
+- **Hand-worked oracles are expectations.** `docs/examples/eng-pathway.md`
+  and `samples/tiny.expected.json` give exact numbers. Tests reproduce them
+  exactly. If code and oracle disagree, work out which one is wrong before
+  changing either.
+- **Equivalent inputs give equal results.** Full-chain and most-recent-only
+  prerequisite lists must produce identical pairs, depths, and weights.
+- **`check()` and `localCost()` agree.** For every constraint, a test
+  asserts the `localCost` terms add up to the `check()` total (M3).
+- **Determinism.** All randomness goes through `src/util/rng.ts`. Same
+  input + same seed => same output, and there is a test for it.
+- **Bad input never crashes.** Invalid input yields plain-language errors;
+  over-constrained input yields a best-effort schedule with flagged
+  violations. Neither throws.
+
+**Test types:**
+- **Unit test** - Every pure function (overlap, graph, pair classification, each constraint)
+- **Oracle test** - Against `samples/` and `docs/examples/`
+- **Invariant test** - Properties that must always hold (the rules above)
+- **Integration test** - Input -> `validateInput` -> `buildProblem` -> solve -> checker
+
+**Coverage (NON-NEGOTIABLE):** `npm run test:coverage` fails if statements,
+branches, functions, or lines drop below **80%**. Coverage exists to make a
+missing or broken test obvious, so:
+- Every source file in `src/` is measured, including files no test imports
+  (they show as 0%). Only test files, `src/testing/`, and `src/main.tsx` are
+  excluded (see `vite.config.ts`).
+- Never lower a threshold or add an exclusion to make a run pass. Add the
+  missing test, or ask the programmer.
+- Every test file under `src/` runs: Vitest matches `*.test.ts`,
+  `*.test.tsx`, `*.spec.ts`, and `*.spec.tsx`. Use `*.test.ts(x)` by
+  convention.
+
+### Code Quality Standards
+
+- **Solver core has no React or DOM imports.** `src/model`, `src/constraints`,
+  `src/solver`, `src/checker`, `src/trace`, `src/compare` and `src/util` must
+  run in Node under Vitest. Only `src/ui` and `src/worker` touch the browser.
+- **One file = one task or algorithm.** Each constraint is its own file in
+  `src/constraints/hard/` or `src/constraints/soft/` and implements the
+  shared `Constraint` interface from PLAN.md.
+- **KISS.** Build only what the current milestone needs. Stretch items wait
+  until every core item is done.
+- **`check()` is written for obviousness, `localCost()` for speed.** Never
+  let the checker reuse solver state or the `localCost` path.
+- **No `any`.** If a shape is unknown, validate it and narrow the type.
+
+```
+-- NEVER: raw spreadsheet rows flowing into the solver
+function build_problem(rows)
+  return { sections: rows.Sections }       -- unchecked strings, unknown ids
+end
+
+-- ALWAYS: validate at the boundary, then trust the types
+function build_problem(rows)
+  result = validate_input(rows)            -- io/validateInput.ts
+  if result has errors: return errors      -- "Sections row 14: instructor 'Dr. Smth' ..."
+  return problem from result.data          -- typed, ids resolved
+end
+```
+
+(Above is pseudocode. Apply the pattern in TypeScript.)
+
+### Error Handling
+
+- Never silently catch errors
+- All external data (spreadsheet or JSON input) is validated once, in
+  `src/io/validateInput.ts`, before it reaches `buildProblem`. Downstream
+  code trusts the typed `Problem` and does not re-validate.
+- Validation is hand-written TypeScript. Do not add Zod or another schema
+  library (see Decisions Made).
+- Messages are for non-expert admins: plain language, naming the tab and row
+  (or the section, slot, or blackout window) involved. See PLAN.md for the
+  phrasing style.
+- Constraint violations are results, not errors. They are returned and
+  shown, never thrown.
+
+### Code Maintainability (HUMAN-MAINTAINED CODEBASE)
+
+**This code will be maintained by humans.** Write code that is easy to understand and modify.
+
+**DRY (Don't Repeat Yourself):**
+- **Never duplicate helper functions** across test files
+- Shared test helpers (for example, loading `samples/tiny.json` or building
+  a small schedule) go in `src/testing/`. Propose the file before creating it.
+- If you find yourself copying code, extract it to a shared location first
+
+**Documentation:**
+- Write comments for exported functions
+- Explain "why" not just "what" in complex logic
+- Don't over-comment obvious code
+
+**Code Organization:**
+- Keep functions focused (single responsibility)
+- Use descriptive names that explain intent
+- Group related functionality in the same file
+- Don't create files with just one small function (constraint files are the
+  exception: one constraint per file, by design)
+
+### File Organization (MANDATORY)
+
+**BEFORE creating ANY file, read:** [FILE-ORGANIZATION.md](FILE-ORGANIZATION.md)
+
+**Critical rules:**
+- Root = MINIMAL (README, ROADMAP, LICENSE, CLAUDE.md, `index.html`, configs only)
+- Design and user-facing docs go in `docs/`; hand-worked examples in `docs/examples/`
+- Sample datasets go in `samples/`
+- AI context goes in `.claude/`
+- Source code goes in `src/`, one folder per concern, as laid out in PLAN.md
+- Source files are `camelCase.ts`; tests are `camelCase.test.ts` next to the file they test
+- **Always propose location before creating**
+
+## Current Project State
+
+### What Works
+
+**Milestone 1 is complete** (2026-11-30). 345 tests in 25 files pass;
+coverage 99.9% statements, 100% branches, 99.4% functions, 99.8% lines.
+`npm run test:coverage`, `npm run lint` and `npm run build` pass; all
+tracked files are ASCII-only.
+
+By folder. The pipeline runs top to bottom: raw input -> `validateInput`
+-> `buildProblem` -> constraints -> `checkSchedule`.
+
+- **Tooling:** Vite + React 19 + TypeScript; Vitest with
+  `@vitest/coverage-v8` (80% thresholds over all of `src/`); oxlint.
+  `tsconfig.app.json` has `strict` (null checks enforced) and
+  `resolveJsonModule` (tests import `samples/*.json` directly).
+  `src/ui/App.tsx` is a placeholder page.
+- **`src/util/`:** `rng.ts` (seeded mulberry32) and `maps.ts` (`mustGet`,
+  `addTo`).
+- **`src/model/`:**
+  - `types.ts`: every shared type: the validated input shapes,
+    `ValidInput`, `Problem`, `Value`, `Schedule` (a Map), `Violation`, and
+    the `HardConstraintId` / `SoftConstraintId` unions.
+  - `weeklyTime.ts`: `parseClock` / `formatClock`, `parseDays` (any order
+    and case, normalized), `formatWeeklyTime` (the slot id format, also
+    used for blackout windows), `parseSlotRef` (full or short form).
+  - `slotOverlap.ts`: `weeklyTimesOverlap` (shared day + overlapping
+    times, exclusive end), for slot vs. slot and slot vs. blackout.
+  - `prereqGraph.ts`: `groupCoreqs`, `findCycle` (path + rows),
+    `ancestorSets`, `courseDepths` (level floor), `courseComponents`,
+    `buildPrereqGraph` (also keeps node-level `parents`), `prereqRoute`
+    (longest route, for "via" reasons; ties alphabetical). Matches the
+    oracle from both prerequisite styles, including the level-floor case.
+  - `takeTogetherPairs.ts`: `classifyPair`, `pairWeight`, `pairReason`
+    (the "why" only), `takeTogetherPairs` (every pair once, catalog
+    order). All 36 pairs and the totals in `tiny.expected.json` match from
+    both prerequisite styles, reasons included.
+- **`src/io/`** (validation, then the problem):
+  - `cells.ts`: `readCells(row)` (`text`, `optionalText`, `wholeNumber`,
+    `list`, `choice`; accepts text or numbers; never throws) and
+    `isBlankRow`.
+  - `tabs.ts`: `InputMessage` / `MessageLog` / `formatMessage`,
+    `readTabs` (shape check), `readRows` (per-row loop; spreadsheet row
+    numbers; blank rows skipped), and the shared readers `readReference`,
+    `readParsed`, `withoutDuplicates`, `readGroups`, `idsOnTab`.
+  - `validateCatalog.ts`: one checker per catalog tab: TimeSlots,
+    Blackouts, Courses, Prerequisites (with loop detection), TakeTogether,
+    Rooms, Instructors (with slot lists), Qualifications.
+  - `validateTerm.ts`: Sections, ConflictGroups, Settings (with
+    `DEFAULT_SETTINGS` and a note for each row left out).
+  - `validateInput.ts`: `validateInput(raw)` -> `{ errors, notes, input }`,
+    with `input` null on any error. One typo gives one message, across tabs.
+  - `buildProblem.ts`: `buildProblem(input)` -> `Problem`: the input, id
+    lookups, and the tables `qualified`, `blockedBy`, `overlapping`,
+    `conflictGroupsOf`. Can't fail.
+- **`src/constraints/`:**
+  - `constraint.ts`: the `Constraint` interface (localCost contract in its
+    doc comment), the `unaryHardConstraint` and `pairHardConstraint`
+    factories, and `whenTheyMeet`.
+  - `hard/`: all 11 hard constraints, one file each, each with `check`,
+    `localCost` and its own tests (7 unary, 3 binary, and
+    `instructorMaxLoad`, the one global rule).
+  - `hardConstraints.ts`: `HARD_CONSTRAINTS`, all 11 in PLAN's order.
+- **`src/checker/checkSchedule.ts`:** an `"unscheduled"` violation per
+  unplaced section, then every hard constraint's `check()`. Never uses
+  localCost or solver state.
+- **`src/testing/`** (shared test helpers, excluded from coverage):
+  `catalog.ts` (builders, ENG and BCHM fixtures), `validation.ts`
+  (`emptyLog`, `run`, `ids`), `problem.ts` (`tinyInput`,
+  `tinyProblem(edit?)`, `tinyReference(name)`, `changed`, and for the
+  real department `ewuInput(term)`, `ewuReference(term)`).
+- **Samples and docs:** `samples/tiny.json` (the ENG pathway dataset) and
+  `samples/tiny.expected.json` (blocked slots, depths, the tie-break
+  course order, all 36 pairs, two reference schedules with time-based slot
+  ids); `samples/ewu-catalog.json` plus `ewu-fall-2025` and
+  `ewu-winter-2026` (a real department: shared catalogue, each term's tabs,
+  and the timetable it published); `docs/PLAN.md`;
+  `docs/examples/eng-pathway.md`; `docs/examples/ewu-2025-26.md`.
+- **End-to-end checks:** validateInput -> buildPrereqGraph ->
+  takeTogetherPairs reproduces `tiny.expected.json`; broken copies of
+  tiny.json are checked for exact admin-facing messages; the checker finds
+  zero violations in both reference schedules. Real data: the EWU
+  catalogue validates and gives hand-worked depths; its own source
+  mistakes, put back, give one message each; the checker finds zero
+  violations in the department's published fall and winter timetables, and
+  catches a deliberately broken copy.
+
+### Known Issues
+
+- **`src/ui/App.tsx` is at 0% coverage.** It is a placeholder. Component
+  tests need a DOM environment (jsdom) and React Testing Library, which
+  arrive with the real UI in M5. Its weight in the totals shrinks as M1-M4
+  code lands, but it still counts until then.
+- **`findCycle` reports only the first loop.** An admin with two separate
+  loops sees the second after fixing the first. Revisit if real catalogs
+  make that painful.
+- **Missing ids throw** (`mustGet` in `src/util/maps.ts`), and
+  `buildPrereqGraph` throws on a loop. Both are alarms for bugs, not user
+  errors: validation catches unknown ids and loops first, and schedules
+  are trusted to use known ids.
+- **`problem.qualified` and `problem.blockedBy` have no users yet.** Under
+  the check() data rule the unary constraints read the Qualifications and
+  Blackouts tabs directly, and the unary factory has localCost ask the
+  same question. `prune.ts` (M2) is the expected first user; if nothing
+  uses them by M3, remove them.
+- **The agreement rule is tested for `roomClash` and `instructorMaxLoad`
+  only** (unary constraints agree by construction). The general test over
+  every constraint is an M3 ROADMAP item.
+
+### Decisions Made
+
+- **Input validation: hand-written, no schema library.** `validateInput.ts`
+  checks the input directly and produces the plain-language, tab-and-row
+  messages. Zod was rejected as clunky for this. A later tool will generate
+  spreadsheets in the accepted format; its output is treated like internal
+  data, so friendly messages for hand-edited sheets matter more than schema
+  machinery.
+- **Coverage is enforced.** 80% on statements, branches, functions, and
+  lines, measured over all of `src/` (see Testing Philosophy).
+- **No HOMEWORK-MANIFESTO.md.** Intentional; see Code Authorship.
+- **The programmer makes all commits.** A commit is their approval of the
+  work. Agents say when a commit point is reached and never commit.
+- **Ids are plain strings** (`type CourseId = string`), not branded types.
+  The compiler will not catch a CourseId passed as a SectionId; tests do.
+- **Time slots are identified by their time** (`MWF 09:00-09:50`), built by
+  validation; the TimeSlots tab has no `id` column. Days are `M T W R F S U`
+  (R Thursday, S Saturday, U Sunday). End times are exclusive. Instructor
+  slot lists may use the short form `MWF 09:00` when unambiguous.
+- **Levels are 0-5** (0 not given, 1 Freshman ... 5 Graduate) with a depth
+  floor of `max(level - 1, 0)` (`depthFloor` in `prereqGraph.ts`).
+- **Coreqs share one graph node** (union of prerequisites, one depth, one
+  component). TakeTogether groups do NOT merge nodes.
+- **Room types are features; `Rooms.restrictedTo`** (comma list of courses,
+  blank = open) limits special rooms to listed courses, enforced by a new
+  hard constraint `roomRestriction.ts`. Feature names are trimmed and
+  lowercased.
+- **`Violation.cost` is unweighted**; `cost.ts` applies Settings priorities
+  (M3). Settings rows left out get PLAN's defaults, shown in Review.
+- **Stretch, not core:** a Defaults tab for university-wide assumptions,
+  and a `coreqProximity` soft constraint (orchestra rehearsals are a
+  counterexample to "labs sit near lectures"; the EWU data has 17 of 33
+  labs at their lecture's hour on the other days, the rest as one-day
+  blocks).
+- **Real department samples (`samples/ewu-*`, 2025-26).** Details and
+  reasons in `docs/examples/ewu-2025-26.md`. Decisions:
+  - Source PDFs stay off git (`samples/real_sample-ewu_spring_2026/`,
+    gitignored), with `instructor-key.txt`. Committed JSON uses instructor
+    codes `I01`... numbered by first appearance (fall, winter, spring), so
+    spring adds codes without renumbering.
+  - One shared `ewu-catalog.json` (catalog tabs) plus one file per term
+    (Sections, ConflictGroups, Settings), merged by `ewuInput(term)`.
+  - A stacked 4xx/5xx pair is one section under the 4xx course.
+  - Labs: a `coreq` row with their lecture, and one ConflictGroups pair
+    per (lecture section, lab section), so sections of one lab may overlap.
+  - Campus is a room feature (`cheney`, `spokane`) each section requires.
+  - Level from the course number. MATH 114 (named but not in the
+    catalogue) is added with no sections; APE (an exam) is dropped, since
+    MATH 114 already shows a never-offered prerequisite node.
+  - Stand-ins: capacity 40, enrollment 30, every slot prime time,
+    `maxSections` = most taught in any term, no availability data.
+  - The JSON files are the source of truth; the extraction script was a
+    one-off and is not committed.
+- **Shared test fixtures live in `src/testing/catalog.ts`** (builders, ENG
+  and BCHM fixtures). Oracle expectations stay in the test that checks them.
+- **Pair reasons hold only the "why"** (e.g. "ENG 302 requires ENG 101 via
+  ENG 201, ENG 301"); class and weight are separate fields and the UI
+  builds PLAN's full line. "Via" uses the LONGEST route so both
+  prerequisite styles give the same text; equal-length ties go
+  alphabetically.
+- **Tests import sample JSON directly** (`resolveJsonModule` in
+  `tsconfig.app.json`) rather than reading files with `node:fs`.
+- **`Problem` lives in `model/types.ts`**, not `io/`, so the solver core
+  (`constraints/`, `solver/`, `checker/`) never imports from the input
+  layer. It holds only what the current milestone uses; the prerequisite
+  graph and course pairs join in M2/M3 (a type-only import from
+  `prereqGraph.ts`, harmless at runtime).
+- **`check()` vs `localCost()` data rule:** `check()` uses only
+  `problem.input` and the id lookups, computing anything else the obvious
+  way (e.g. `weeklyTimesOverlap` on the two slots); `localCost()` may use
+  the precomputed tables (`overlapping`, `blockedBy`, ...). A table built
+  wrong then makes the two disagree, which the M3 agreement test catches,
+  instead of hiding in both.
+- **Problem tables have every id as a key** (`qualified`, `overlapping`,
+  `conflictGroupsOf`), possibly with an empty value, so lookups need no
+  "missing" check. Exception: `blockedBy`, where absent means not blocked.
+- **Generic Map helpers live in `src/util/maps.ts`** (`mustGet`, `addTo`),
+  not in any domain file, since model, io and constraint code all use them.
+- **Constraints:**
+  - The `Constraint` interface and the factories live in
+    `constraints/constraint.ts`; the `HARD_CONSTRAINTS` list lives in
+    `constraints/hardConstraints.ts`, because listing the constraints in
+    constraint.ts would make it and every `hard/*.ts` import each other.
+    Each `hard/*.ts` exports one constraint object.
+  - **localCost contract:** the total cost of the violations that would
+    involve the section at that value, with every other section where the
+    schedule has it (the section's own entry ignored). **Agreement rule
+    (M3 test):** sum of localCost over placed sections = sum over check()
+    violations of cost x number of sections named.
+  - **Cost units:** every hard violation costs 1, except
+    `instructorMaxLoad`, which costs the number of sections over the limit.
+    `cost.ts` scales hard far above soft (M3).
+  - **Unscheduled sections:** constraints look only at placed sections;
+    the checker reports each section with no value as a hard violation
+    (`constraint: "unscheduled"`, cost 1).
+  - **Unary constraints use the `unaryHardConstraint` factory**: each file
+    writes only `problemWith(section, value, problem)`, returning the
+    admin-facing message or null. check and localCost ask the same
+    question, so their agreement is automatic; correctness rests on each
+    constraint's own tests.
+  - **Binary constraints use the `pairHardConstraint` factory**: each file
+    writes only a symmetric `problemWithPair(a, b, problem)`, asked only
+    about pairs whose slots overlap. check() tests overlap with
+    `weeklyTimesOverlap`; localCost() uses the `overlapping` table. One
+    violation (cost 1) per clashing pair, naming both sections, even if
+    the pair shares several conflict groups.
+  - **Pins are enforced by `instructorQualified`**: a pinned section must
+    have exactly its pin (who counts as qualified); an unpinned one needs
+    an instructor the Qualifications tab lists for its course. PLAN lists
+    no separate pin rule, and the checker must catch an ignored pin.
+  - **Unavailability is judged by time**: an instructor is unavailable for
+    any slot that overlaps one of their unavailable slots, not just that
+    exact slot id.
+  - **Schedule ids are trusted** (schedules come from the solver or test
+    files, not admins): an unknown id is a bug and fails loudly (`mustGet`).
+- **Validation layout:** `model/weeklyTime.ts` (clock, days, slot ids and
+  slot references; in `model/` because constraint messages need slot ids
+  too), `io/cells.ts` (reads one cell), `io/tabs.ts` (reads tabs and rows;
+  messages and shared readers), `io/validateCatalog.ts` and
+  `io/validateTerm.ts` (one checker per tab, split the way PLAN splits
+  catalog from this term), and `io/validateInput.ts` (only the entry
+  point). Imports flow one way: validateInput -> validateCatalog/Term ->
+  tabs -> cells; a separate tabs.ts avoids a circular import. Built in 10
+  test-first pieces: weeklyTime, cells, skeleton + `ValidInput` type,
+  TimeSlots/Blackouts/Courses, Prerequisites, TakeTogether/Rooms,
+  Instructors/Qualifications, Sections, ConflictGroups/Settings and the
+  `validateInput` entry point, tiny.json and broken copies.
+- **Validation rules:**
+  - Messages give the spreadsheet row (header = row 1, first data row = row 2).
+  - Report every problem, not just the first; a cross-reference is skipped
+    when its row already failed, so one typo does not cascade.
+  - Day letters are accepted in any order and case and normalized
+    (`wmf` -> `MWF`); unknown or repeated letters are errors.
+  - Results carry non-blocking notes alongside errors (e.g. a Settings row
+    left out, filled with its default).
+  - A blank Prerequisites `type` is an error ("every cell is explicit").
+  - A TakeTogether or ConflictGroups group with one member is an error.
+  - A pinned instructor need not be on the Qualifications tab.
+  - Cells may arrive as text or numbers; readers accept both.
+  - **Cross-tab cascades: remember dropped ids (option a, done).** A row
+    dropped for a non-id problem (e.g. a Courses row with a bad level)
+    still counts as "on the tab", so references to its id elsewhere stay
+    quiet; the admin sees only the real problem. The prerequisite loop
+    check must then skip rows that mention a dropped course, because
+    `findCycle` throws on ids it does not know. Rejected: skipping all
+    reference checks against a tab with errors (hides real typos).
+
+### Open Decisions
+
+- **Spreadsheet library (M6):** SheetJS vs. ExcelJS; CSV is the fallback.
+- **Option difference threshold (M4):** 10% is a starting guess; tune it on
+  the department sample.
+
+### Planned Features
+- See [../ROADMAP.md](../ROADMAP.md) for the full milestone breakdown
+
+### Test Files Location
+See [FILE-ORGANIZATION.md](FILE-ORGANIZATION.md) for test paths and naming conventions.
+
+## Commands You Should Know
+
+```bash
+# Development
+npm run dev              # Local dev server (Vite)
+npm run test:watch       # Auto-run tests (use this during coding!)
+npm test                 # Run all tests once
+npm run test:coverage    # Run all tests with coverage (fails below 80%)
+npx vitest run src/model # Run the tests in one folder
+
+# Quality checks before committing
+npm run test:coverage && npm run lint && npm run build
+
+# Other
+npm run preview          # Serve the production build locally
+```
+
+There is no CLI. The app runs in the browser; the solver core is exercised
+through tests until the UI exists (M5).
+
+## Current Phase Goals
+
+**Milestone 1 (data model and checker) is complete.** Every M1 box in
+ROADMAP.md is checked, the pathway tests match the oracle, and the checker
+finds zero violations in both reference schedules.
+
+**Milestone 2 - Core solver, hard constraints only.** Full checklist in
+[../ROADMAP.md](../ROADMAP.md#m2-core-solver-hard-constraints-only-day-3);
+design in PLAN.md, "Solver pipeline". **Start M2 with a planning step**
+(PROMPT-QUICK-REF, "Milestone Start"): settle the open questions below
+before any code.
+
+Draft order (each step leans on the one before it; confirm when planning):
+1. `Problem` gains what ordering needs: course depth (from the prerequisite
+   graph, which validation already proved builds)
+2. `src/trace/trace.ts` - structured trace events (PLAN, Transparency)
+3. `src/solver/prune.ts` - node consistency: each section's possible
+   (slot, room, instructor) values after every unary constraint;
+   unplaceable sections reported with reason counts. First user of the
+   `qualified` and `blockedBy` tables
+4. `src/solver/ordering.ts` - section order (MRV, deepest course first,
+   degree, course id, section id) and value order
+5. `src/solver/backtrack.ts` - backtracking + forward checking under a budget
+6. `src/solver/solve.ts` - single-run orchestrator: prune -> backtrack ->
+   result (schedule, checker violations, trace)
+
+Oracles already in place: `tiny.expected.json`'s `courseOrderWhenTied`
+(ordering), both reference schedules (what a valid answer looks like), and
+the checker (every solver result is confirmed with it). eng-pathway.md
+"Test expectations" 4-5 are the M2/M3 targets. The EWU fall and winter
+terms (about 45 sections each, real meeting patterns) are a realistic
+size check for the solver; spring 2026 becomes the M2 acceptance case
+once the programmer transcribes its timetable from the student portal.
+
+**Open questions for the M2 planning step** (the agent's recommendation,
+where it has one, in brackets; nothing here is decided):
+- **Budget: steps or time?** PLAN says "step/time budget", but also "same
+  input + same seed => same output". A wall-clock limit breaks that: a
+  slower machine stops earlier. [A step budget in the solver for
+  determinism; a time limit only as a safety net in the worker (M5).]
+- **Value order before soft constraints exist.** PLAN orders values by
+  lowest soft cost (via localCost), but soft constraints arrive in M3.
+  [In M2: a seeded shuffle, with an ordering hook M3 fills in.]
+- **What "degree" means** for the MRV tie-break: how many other sections a
+  section can clash with (shared possible rooms, instructors or conflict
+  groups)? Needs a precise definition and a test.
+- **Domain representation.** PLAN's scope table suggests index arrays;
+  domains are slots x rooms x instructors, trimmed by pruning.
+- **Forward checking scope:** which constraints prune neighbours' domains
+  after an assignment (the binary ones; and instructorMaxLoad?).
+- **Out of budget in M2** (min-conflicts repair is M3): return the best
+  partial schedule; the checker then lists the unscheduled sections.
+- **Trace volume:** one event per removed value, or counts per section and
+  constraint (the "why here?" text needs counts).
+- **How depth reaches `Problem`:** the whole `PrereqGraph`, or only a
+  `depthOf` map (KISS: only what M2 uses).
+
+**M2 done when:** `samples/tiny` solves (five-slot and four-slot
+variants) and the checker confirms zero hard violations (the cost 0 / cost
+1 targets are soft cost, so M3), section order matches
+`courseOrderWhenTied` when MRV and degree tie, the same seed gives the
+same schedule (determinism test), and the EWU spring 2026 term solves
+with zero hard violations once it is transcribed.
+
+## Common Pitfalls to Avoid
+
+### DON'T:
+- Skip tests because "it's just a small change"
+- Import React or DOM APIs into the solver core
+- Let raw input past `validateInput.ts`
+- Use `Math.random()` (use `src/util/rng.ts`)
+- Compute pair classes from directly-listed prerequisites instead of ancestor sets and depths
+- Let a course stand in for a section, or vice versa
+- Write code without reading existing patterns first
+- Include emojis in any code or documentation
+- Create new files when editing existing ones would work
+- **Create files in root directory** (see FILE-ORGANIZATION.md)
+- Pull in conventions from `.claude/Sample TS Project/`
+
+### DO:
+- Run `npm run test:watch` while coding
+- Read the relevant section of PLAN.md before starting a file
+- Read similar existing code first
+- Use characters from the 128 standard ASCII characters
+- Ask clarifying questions before big changes
+- Update tests when changing behavior
+- Keep functions small and focused
+- Tick the box in ROADMAP.md when an item is done
+
+## Documentation
+
+- [../docs/PLAN.md](../docs/PLAN.md) - **How it works** (design)
+- [../ROADMAP.md](../ROADMAP.md) - **What to build** (milestones, progress)
+- [../docs/examples/eng-pathway.md](../docs/examples/eng-pathway.md) - **Hand-worked test oracle** for take-together pairs
+- [../docs/examples/ewu-2025-26.md](../docs/examples/ewu-2025-26.md) - **Real department reference case** (sources, modeling choices, stand-ins)
+- [../samples/README.md](../samples/README.md) - **Sample datasets** and what each one tests
+- [FILE-ORGANIZATION.md](FILE-ORGANIZATION.md) - **Where to put files** (mandatory)
+- [PROMPT-QUICK-REF.md](PROMPT-QUICK-REF.md) - **Copy-paste prompts** for the programmer
+- `session-summaries/` - **One summary per session**, including who wrote what
+
+## Key Architectural Decisions
+
+Short versions; the full reasoning is in PLAN.md.
+
+### Why CSP and not machine learning?
+Every decision must be explainable and checkable by hand. No training data,
+nothing tied to one university.
+
+### Why no server or storage?
+The data never leaves the admin's machine: file in, file out. That also
+makes hosting a static site.
+
+### Why does every constraint have both `check()` and `localCost()`?
+Local search tries thousands of moves. Re-scoring the whole schedule per
+move is O(n^2); `localCost` only looks at the moved section (O(n)). A test
+keeps the two in agreement.
+
+### Why build the checker before the solver?
+It is the independent proof that a schedule is valid, and the main testing
+tool for everything the solver does.
+
+### Why JSON samples first?
+The samples use the same shape the workbook reader will produce, so the
+whole solver can be built and tested before any spreadsheet or UI code
+exists.
+
+### Why several options instead of one answer?
+The output goes to a department meeting, not straight into use. Real
+alternatives are more useful than a single take-it-or-leave-it schedule.
+
+### Why enforce coverage?
+A failing threshold is smoke: it points at code with a missing or broken
+test before anyone has to notice the bug. That keeps the codebase easy to
+maintain and hard to break, which matters more in a hybrid workflow where
+not every line was written by the person maintaining it.
+
+### Why hand-written validation instead of a schema library?
+The error messages are the product: a non-expert admin needs "Sections row
+14: instructor 'Dr. Smth' is not on the Instructors tab", not a schema path.
+Writing the checks directly keeps those messages simple to produce.
+
+## Session Checklist
+
+At the start of each session, verify:
+- [ ] Read this file (PROJECT-CONTEXT.md)
+- [ ] Read [../ROADMAP.md](../ROADMAP.md) - Know what to build
+- [ ] Run `npm test` to confirm baseline
+- [ ] Check git status and branch for uncommitted changes
+- [ ] Identify current milestone and next item from the roadmap
+
+Before ending session:
+- [ ] All tests pass and coverage is at or above 80% (`npm run test:coverage`)
+- [ ] Lint is clean (`npm run lint`)
+- [ ] No build or type errors (`npm run build`)
+- [ ] ROADMAP.md boxes and "Current Project State" above reflect what was done
+- [ ] Session summary written in `session-summaries/`, noting which code the
+      agent wrote, which the programmer wrote, and anything the programmer
+      wants walked through again

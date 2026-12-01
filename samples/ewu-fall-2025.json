@@ -1,0 +1,536 @@
+{
+  "Sections": [
+    {
+      "id": "CSCD 110-01",
+      "course": "CSCD 110",
+      "enrollment": 30,
+      "slotGroup": "MTWRF50",
+      "requiredFeatures": "cheney",
+      "instructor": ""
+    },
+    {
+      "id": "CSCD 110-02",
+      "course": "CSCD 110",
+      "enrollment": 30,
+      "slotGroup": "MTWRF50",
+      "requiredFeatures": "cheney",
+      "instructor": ""
+    },
+    {
+      "id": "CSCD 202-01",
+      "course": "CSCD 202",
+      "enrollment": 30,
+      "slotGroup": "MTWRF50",
+      "requiredFeatures": "cheney",
+      "instructor": ""
+    },
+    {
+      "id": "CSCD 210-01",
+      "course": "CSCD 210",
+      "enrollment": 30,
+      "slotGroup": "MTWRF50",
+      "requiredFeatures": "cheney",
+      "instructor": ""
+    },
+    {
+      "id": "CSCD 211-01",
+      "course": "CSCD 211",
+      "enrollment": 30,
+      "slotGroup": "MTWRF50",
+      "requiredFeatures": "cheney",
+      "instructor": ""
+    },
+    {
+      "id": "CSCD 240-01",
+      "course": "CSCD 240",
+      "enrollment": 30,
+      "slotGroup": "MTWRF50",
+      "requiredFeatures": "cheney",
+      "instructor": ""
+    },
+    {
+      "id": "CSCD 260-01",
+      "course": "CSCD 260",
+      "enrollment": 30,
+      "slotGroup": "MTW50",
+      "requiredFeatures": "spokane",
+      "instructor": ""
+    },
+    {
+      "id": "CSCD 260L-01",
+      "course": "CSCD 260L",
+      "enrollment": 30,
+      "slotGroup": "M100",
+      "requiredFeatures": "spokane",
+      "instructor": ""
+    },
+    {
+      "id": "CSCD 260L-02",
+      "course": "CSCD 260L",
+      "enrollment": 30,
+      "slotGroup": "W100",
+      "requiredFeatures": "spokane",
+      "instructor": ""
+    },
+    {
+      "id": "CSCD 300-01",
+      "course": "CSCD 300",
+      "enrollment": 30,
+      "slotGroup": "MTWRF50",
+      "requiredFeatures": "spokane",
+      "instructor": ""
+    },
+    {
+      "id": "CSCD 320-01",
+      "course": "CSCD 320",
+      "enrollment": 30,
+      "slotGroup": "MTWRF50",
+      "requiredFeatures": "spokane",
+      "instructor": ""
+    },
+    {
+      "id": "CSCD 327-01",
+      "course": "CSCD 327",
+      "enrollment": 30,
+      "slotGroup": "MWF50",
+      "requiredFeatures": "spokane",
+      "instructor": ""
+    },
+    {
+      "id": "CSCD 327L-01",
+      "course": "CSCD 327L",
+      "enrollment": 30,
+      "slotGroup": "T100",
+      "requiredFeatures": "spokane",
+      "instructor": ""
+    },
+    {
+      "id": "CSCD 330-01",
+      "course": "CSCD 330",
+      "enrollment": 30,
+      "slotGroup": "MTW50",
+      "requiredFeatures": "spokane",
+      "instructor": ""
+    },
+    {
+      "id": "CSCD 330L-01",
+      "course": "CSCD 330L",
+      "enrollment": 30,
+      "slotGroup": "R100",
+      "requiredFeatures": "spokane",
+      "instructor": ""
+    },
+    {
+      "id": "CSCD 340-01",
+      "course": "CSCD 340",
+      "enrollment": 30,
+      "slotGroup": "MR140",
+      "requiredFeatures": "spokane",
+      "instructor": ""
+    },
+    {
+      "id": "CSCD 350-01",
+      "course": "CSCD 350",
+      "enrollment": 30,
+      "slotGroup": "MWF50",
+      "requiredFeatures": "spokane",
+      "instructor": ""
+    },
+    {
+      "id": "CSCD 350L-01",
+      "course": "CSCD 350L",
+      "enrollment": 30,
+      "slotGroup": "TR50",
+      "requiredFeatures": "spokane",
+      "instructor": ""
+    },
+    {
+      "id": "CSCD 371-01",
+      "course": "CSCD 371",
+      "enrollment": 30,
+      "slotGroup": "T140",
+      "requiredFeatures": "spokane",
+      "instructor": ""
+    },
+    {
+      "id": "CSCD 371L-01",
+      "course": "CSCD 371L",
+      "enrollment": 30,
+      "slotGroup": "R140",
+      "requiredFeatures": "spokane",
+      "instructor": ""
+    },
+    {
+      "id": "CSCD 377-01",
+      "course": "CSCD 377",
+      "enrollment": 30,
+      "slotGroup": "MWF50",
+      "requiredFeatures": "spokane",
+      "instructor": ""
+    },
+    {
+      "id": "CSCD 377L-01",
+      "course": "CSCD 377L",
+      "enrollment": 30,
+      "slotGroup": "TR50",
+      "requiredFeatures": "spokane",
+      "instructor": ""
+    },
+    {
+      "id": "CSCD 420-01",
+      "course": "CSCD 420",
+      "enrollment": 30,
+      "slotGroup": "MWF50",
+      "requiredFeatures": "spokane",
+      "instructor": ""
+    },
+    {
+      "id": "CSCD 420L-01",
+      "course": "CSCD 420L",
+      "enrollment": 30,
+      "slotGroup": "TR50",
+      "requiredFeatures": "spokane",
+      "instructor": ""
+    },
+    {
+      "id": "CSCD 467-01",
+      "course": "CSCD 467",
+      "enrollment": 30,
+      "slotGroup": "MWF50",
+      "requiredFeatures": "spokane",
+      "instructor": ""
+    },
+    {
+      "id": "CSCD 467L-01",
+      "course": "CSCD 467L",
+      "enrollment": 30,
+      "slotGroup": "TR50",
+      "requiredFeatures": "spokane",
+      "instructor": ""
+    },
+    {
+      "id": "CSCD 473-01",
+      "course": "CSCD 473",
+      "enrollment": 30,
+      "slotGroup": "MWF50",
+      "requiredFeatures": "spokane",
+      "instructor": ""
+    },
+    {
+      "id": "CSCD 473L-01",
+      "course": "CSCD 473L",
+      "enrollment": 30,
+      "slotGroup": "TR50",
+      "requiredFeatures": "spokane",
+      "instructor": ""
+    },
+    {
+      "id": "CSCD 483-01",
+      "course": "CSCD 483",
+      "enrollment": 30,
+      "slotGroup": "TRF50",
+      "requiredFeatures": "spokane",
+      "instructor": ""
+    },
+    {
+      "id": "CSCD 483L-01",
+      "course": "CSCD 483L",
+      "enrollment": 30,
+      "slotGroup": "MW50",
+      "requiredFeatures": "spokane",
+      "instructor": ""
+    },
+    {
+      "id": "CSCD 484-01",
+      "course": "CSCD 484",
+      "enrollment": 30,
+      "slotGroup": "MTW50",
+      "requiredFeatures": "spokane",
+      "instructor": ""
+    },
+    {
+      "id": "CSCD 484L-01",
+      "course": "CSCD 484L",
+      "enrollment": 30,
+      "slotGroup": "RF50",
+      "requiredFeatures": "spokane",
+      "instructor": ""
+    },
+    {
+      "id": "CSCD 488-01",
+      "course": "CSCD 488",
+      "enrollment": 30,
+      "slotGroup": "MW140",
+      "requiredFeatures": "spokane",
+      "instructor": ""
+    },
+    {
+      "id": "CYBR 101-01",
+      "course": "CYBR 101",
+      "enrollment": 30,
+      "slotGroup": "MTWRF50",
+      "requiredFeatures": "cheney",
+      "instructor": ""
+    },
+    {
+      "id": "CYBR 101-02",
+      "course": "CYBR 101",
+      "enrollment": 30,
+      "slotGroup": "MTWRF50",
+      "requiredFeatures": "spokane",
+      "instructor": ""
+    },
+    {
+      "id": "CYBR 303-01",
+      "course": "CYBR 303",
+      "enrollment": 30,
+      "slotGroup": "MTW50",
+      "requiredFeatures": "spokane",
+      "instructor": ""
+    },
+    {
+      "id": "CYBR 303L-01",
+      "course": "CYBR 303L",
+      "enrollment": 30,
+      "slotGroup": "T100",
+      "requiredFeatures": "spokane",
+      "instructor": ""
+    },
+    {
+      "id": "CYBR 434-01",
+      "course": "CYBR 434",
+      "enrollment": 30,
+      "slotGroup": "MTW50",
+      "requiredFeatures": "spokane",
+      "instructor": ""
+    },
+    {
+      "id": "CYBR 434L-01",
+      "course": "CYBR 434L",
+      "enrollment": 30,
+      "slotGroup": "F100",
+      "requiredFeatures": "spokane",
+      "instructor": ""
+    },
+    {
+      "id": "CYBR 437-01",
+      "course": "CYBR 437",
+      "enrollment": 30,
+      "slotGroup": "MWF50",
+      "requiredFeatures": "spokane",
+      "instructor": ""
+    },
+    {
+      "id": "CYBR 437L-01",
+      "course": "CYBR 437L",
+      "enrollment": 30,
+      "slotGroup": "R100",
+      "requiredFeatures": "spokane",
+      "instructor": ""
+    },
+    {
+      "id": "CYBR 439afc-01",
+      "course": "CYBR 439afc",
+      "enrollment": 30,
+      "slotGroup": "MTW50",
+      "requiredFeatures": "spokane",
+      "instructor": ""
+    },
+    {
+      "id": "CYBR 439afcL-01",
+      "course": "CYBR 439afcL",
+      "enrollment": 30,
+      "slotGroup": "F100",
+      "requiredFeatures": "spokane",
+      "instructor": ""
+    },
+    {
+      "id": "CYBR 455-01",
+      "course": "CYBR 455",
+      "enrollment": 30,
+      "slotGroup": "MTW50",
+      "requiredFeatures": "spokane",
+      "instructor": ""
+    },
+    {
+      "id": "CYBR 455L-01",
+      "course": "CYBR 455L",
+      "enrollment": 30,
+      "slotGroup": "F100",
+      "requiredFeatures": "spokane",
+      "instructor": ""
+    },
+    {
+      "id": "CYBR 515-01",
+      "course": "CYBR 515",
+      "enrollment": 30,
+      "slotGroup": "MTWF50",
+      "requiredFeatures": "spokane",
+      "instructor": ""
+    }
+  ],
+  "ConflictGroups": [
+    {
+      "group": "CSCD 260-01 / CSCD 260L-01",
+      "section": "CSCD 260-01"
+    },
+    {
+      "group": "CSCD 260-01 / CSCD 260L-01",
+      "section": "CSCD 260L-01"
+    },
+    {
+      "group": "CSCD 260-01 / CSCD 260L-02",
+      "section": "CSCD 260-01"
+    },
+    {
+      "group": "CSCD 260-01 / CSCD 260L-02",
+      "section": "CSCD 260L-02"
+    },
+    {
+      "group": "CSCD 327-01 / CSCD 327L-01",
+      "section": "CSCD 327-01"
+    },
+    {
+      "group": "CSCD 327-01 / CSCD 327L-01",
+      "section": "CSCD 327L-01"
+    },
+    {
+      "group": "CSCD 330-01 / CSCD 330L-01",
+      "section": "CSCD 330-01"
+    },
+    {
+      "group": "CSCD 330-01 / CSCD 330L-01",
+      "section": "CSCD 330L-01"
+    },
+    {
+      "group": "CSCD 350-01 / CSCD 350L-01",
+      "section": "CSCD 350-01"
+    },
+    {
+      "group": "CSCD 350-01 / CSCD 350L-01",
+      "section": "CSCD 350L-01"
+    },
+    {
+      "group": "CSCD 371-01 / CSCD 371L-01",
+      "section": "CSCD 371-01"
+    },
+    {
+      "group": "CSCD 371-01 / CSCD 371L-01",
+      "section": "CSCD 371L-01"
+    },
+    {
+      "group": "CSCD 377-01 / CSCD 377L-01",
+      "section": "CSCD 377-01"
+    },
+    {
+      "group": "CSCD 377-01 / CSCD 377L-01",
+      "section": "CSCD 377L-01"
+    },
+    {
+      "group": "CSCD 420-01 / CSCD 420L-01",
+      "section": "CSCD 420-01"
+    },
+    {
+      "group": "CSCD 420-01 / CSCD 420L-01",
+      "section": "CSCD 420L-01"
+    },
+    {
+      "group": "CSCD 467-01 / CSCD 467L-01",
+      "section": "CSCD 467-01"
+    },
+    {
+      "group": "CSCD 467-01 / CSCD 467L-01",
+      "section": "CSCD 467L-01"
+    },
+    {
+      "group": "CSCD 473-01 / CSCD 473L-01",
+      "section": "CSCD 473-01"
+    },
+    {
+      "group": "CSCD 473-01 / CSCD 473L-01",
+      "section": "CSCD 473L-01"
+    },
+    {
+      "group": "CSCD 483-01 / CSCD 483L-01",
+      "section": "CSCD 483-01"
+    },
+    {
+      "group": "CSCD 483-01 / CSCD 483L-01",
+      "section": "CSCD 483L-01"
+    },
+    {
+      "group": "CSCD 484-01 / CSCD 484L-01",
+      "section": "CSCD 484-01"
+    },
+    {
+      "group": "CSCD 484-01 / CSCD 484L-01",
+      "section": "CSCD 484L-01"
+    },
+    {
+      "group": "CYBR 303-01 / CYBR 303L-01",
+      "section": "CYBR 303-01"
+    },
+    {
+      "group": "CYBR 303-01 / CYBR 303L-01",
+      "section": "CYBR 303L-01"
+    },
+    {
+      "group": "CYBR 434-01 / CYBR 434L-01",
+      "section": "CYBR 434-01"
+    },
+    {
+      "group": "CYBR 434-01 / CYBR 434L-01",
+      "section": "CYBR 434L-01"
+    },
+    {
+      "group": "CYBR 437-01 / CYBR 437L-01",
+      "section": "CYBR 437-01"
+    },
+    {
+      "group": "CYBR 437-01 / CYBR 437L-01",
+      "section": "CYBR 437L-01"
+    },
+    {
+      "group": "CYBR 439afc-01 / CYBR 439afcL-01",
+      "section": "CYBR 439afc-01"
+    },
+    {
+      "group": "CYBR 439afc-01 / CYBR 439afcL-01",
+      "section": "CYBR 439afcL-01"
+    },
+    {
+      "group": "CYBR 455-01 / CYBR 455L-01",
+      "section": "CYBR 455-01"
+    },
+    {
+      "group": "CYBR 455-01 / CYBR 455L-01",
+      "section": "CYBR 455L-01"
+    }
+  ],
+  "Settings": [
+    {
+      "constraint": "takeTogetherOverlap",
+      "priority": "High"
+    },
+    {
+      "constraint": "primeTime",
+      "priority": "Medium"
+    },
+    {
+      "constraint": "blackoutAvoid",
+      "priority": "High"
+    },
+    {
+      "constraint": "instructorPreference",
+      "priority": "Medium"
+    },
+    {
+      "constraint": "roomFit",
+      "priority": "Medium"
+    },
+    {
+      "constraint": "sectionSpread",
+      "priority": "Medium"
+    }
+  ]
+}
