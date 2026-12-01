@@ -195,7 +195,7 @@ end
 
 ### What Works
 
-**Milestone 1 is complete** (2026-11-30). 368 tests in 26 files pass;
+**Milestone 1 is complete** (2026-11-30). 380 tests in 27 files pass;
 coverage 99.9% statements, 100% branches, 99.4% functions, 99.8% lines.
 `npm run test:coverage`, `npm run lint` and `npm run build` pass; all
 tracked files are ASCII-only.
@@ -265,6 +265,12 @@ By folder. The pipeline runs top to bottom: raw input -> `validateInput`
   `unplaceable` (sections with no value, one reason per rule with the
   rule's own check() message as an example). An EWU term prunes in under
   90 ms on the benchmark laptop.
+- **`src/solver/ordering.ts`** (M2): `sectionKeys` (depth, and degree:
+  other sections it could clash with, judged per dimension with a time
+  overlap required), `nextSection` (MRV switchable, then deepest, degree,
+  course id, section id; plain character order, never locale order) and
+  `orderValues` (seeded shuffle, then a stable sort by score; M2's score
+  is always 0). Reproduces `courseOrderWhenTied`.
 - **`src/checker/checkSchedule.ts`:** an `"unscheduled"` violation per
   unplaced section, then every hard constraint's `check()`. Never uses
   localCost or solver state.

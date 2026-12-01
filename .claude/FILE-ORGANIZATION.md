@@ -128,7 +128,8 @@ src/
 |-- solver/                      M2-M4
 |   |-- prune.ts                 (exists) domains, prune events, unplaceable sections
 |   |-- prune.test.ts            (exists)
-|   |-- ordering.ts
+|   |-- ordering.ts              (exists) sectionKeys (depth, degree), nextSection, orderValues
+|   |-- ordering.test.ts         (exists)
 |   |-- backtrack.ts
 |   |-- solve.ts                 Single-run orchestrator only
 |   |-- limits.ts                Every tunable solver number (check budget, ...)

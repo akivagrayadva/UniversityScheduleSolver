@@ -33,7 +33,7 @@ item is what gets dropped, never a core one.
 
 - [ ] `trace/trace.ts`: structured trace events
 - [x] `solver/prune.ts`: node consistency, unplaceable-section reporting
-- [ ] `solver/ordering.ts`: sections: MRV, deepest course first, degree, course id; values: lowest soft cost, seeded tie-break
+- [x] `solver/ordering.ts`: sections: MRV, deepest course first, degree, course id; values: lowest soft cost, seeded tie-break
 - [ ] `solver/backtrack.ts`: backtracking + forward checking under a budget
 - [ ] `solver/solve.ts`: single-run orchestrator
 - [ ] Solves `samples/tiny`; checker confirms zero hard violations
