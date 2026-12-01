@@ -195,7 +195,7 @@ end
 
 ### What Works
 
-**Milestone 1 is complete** (2026-11-30). 345 tests in 25 files pass;
+**Milestone 1 is complete** (2026-11-30). 363 tests in 26 files pass;
 coverage 99.9% statements, 100% branches, 99.4% functions, 99.8% lines.
 `npm run test:coverage`, `npm run lint` and `npm run build` pass; all
 tracked files are ASCII-only.
@@ -255,6 +255,16 @@ By folder. The pipeline runs top to bottom: raw input -> `validateInput`
     `localCost` and its own tests (7 unary, 3 binary, and
     `instructorMaxLoad`, the one global rule).
   - `hardConstraints.ts`: `HARD_CONSTRAINTS`, all 11 in PLAN's order.
+- **`src/trace/trace.ts`:** the `TraceEvent` type (PLAN's shape; a trace
+  is a plain list). Prune events so far; search events come with
+  backtracking.
+- **`src/solver/prune.ts`** (M2): `prune(problem)` -> `domains` (every
+  combination that breaks no unary rule, by slot, room, instructor in tab
+  order), `events` (one per section and rule, counting each removed value
+  under the first rule it breaks; kept + counted = all), and
+  `unplaceable` (sections with no value, one reason per rule with the
+  rule's own check() message as an example). An EWU term prunes in under
+  90 ms on the benchmark laptop.
 - **`src/checker/checkSchedule.ts`:** an `"unscheduled"` violation per
   unplaced section, then every hard constraint's `check()`. Never uses
   localCost or solver state.

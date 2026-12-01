@@ -1,14 +1,23 @@
 import { describe, expect, it } from "vitest";
 import { HARD_CONSTRAINTS } from "../constraints/hardConstraints.ts";
-import type { Problem, SectionId, Value } from "../model/types.ts";
+import type { Problem, Section, SectionId, Value } from "../model/types.ts";
 import { ewuReference, tinyProblem } from "../testing/problem.ts";
-import { prune } from "./prune.ts";
+import type { Constraint } from "../constraints/constraint.ts";
+import { exampleMessage, prune } from "./prune.ts";
 
 const UNARY = HARD_CONSTRAINTS.filter((constraint) => constraint.scope === "unary");
 
 /** Does placing `section` at `value` break a unary rule? Asked the checker's way, with check(). */
 function breaksAUnaryRule(section: SectionId, value: Value, problem: Problem): boolean {
   return UNARY.some((constraint) => constraint.check(new Map([[section, value]]), problem).length > 0);
+}
+
+/** samples/tiny.json with one section's cells changed. */
+function withSection(id: SectionId, changes: Partial<Section>): Problem {
+  return tinyProblem((input) => ({
+    ...input,
+    sections: input.sections.map((section) => (section.id === id ? { ...section, ...changes } : section)),
+  }));
 }
 
 describe("prune", () => {
@@ -86,6 +95,53 @@ describe("prune", () => {
       expect(counts.every((count) => count > 0)).toBe(true);
       expect((domains.get(section.id)?.length ?? 0) + counts.reduce((sum, count) => sum + count, 0)).toBe(all);
     }
+  });
+
+  it("finds nothing unplaceable in tiny", () => {
+    expect(prune(problem).unplaceable).toEqual([]);
+  });
+
+  it("reports a section no room can seat, with the rule's own message as the example", () => {
+    const { domains, unplaceable } = prune(withSection("ENG 101-01", { enrollment: 100 }));
+    expect(domains.get("ENG 101-01")).toEqual([]);
+    expect(unplaceable).toEqual([
+      {
+        section: "ENG 101-01",
+        reasons: [{ rule: "roomCapacity", count: 108, example: "ENG 101-01 has 100 students, but Hall A seats 80" }],
+      },
+    ]);
+  });
+
+  it("gives one reason per rule when only the combination is impossible", () => {
+    // The only room with computers seats 30; the rooms that seat 35 have no computers.
+    const { unplaceable } = prune(withSection("ENG 110-01", { enrollment: 35 }));
+    expect(unplaceable).toEqual([
+      {
+        section: "ENG 110-01",
+        reasons: [
+          { rule: "roomCapacity", count: 36, example: "ENG 110-01 has 35 students, but Lab C seats 30" },
+          { rule: "roomFeatures", count: 72, example: "ENG 110-01 needs computers, which Hall A doesn't have" },
+        ],
+      },
+    ]);
+  });
+
+  it("fails loudly if a rule's localCost and check() disagree (a bug, never an input problem)", () => {
+    const disagrees: Constraint = {
+      id: "slotGroup",
+      kind: "hard",
+      scope: "unary",
+      check: () => [], // finds nothing wrong...
+      localCost: () => 1, // ...but says the value is broken
+    };
+    const value = { slot: "MWF 09:00-09:50", room: "Hall A", instructor: "ADAMS" };
+    expect(() => exampleMessage(disagrees, "ENG 101-01", value, problem)).toThrow(
+      "slotGroup: localCost and check() disagree about ENG 101-01",
+    );
+  });
+
+  it.each(["fall-2025", "winter-2026"] as const)("finds nothing unplaceable in ewu-%s", (term) => {
+    expect(prune(ewuReference(term).problem).unplaceable).toEqual([]);
   });
 
   it.each(["fall-2025", "winter-2026"] as const)(

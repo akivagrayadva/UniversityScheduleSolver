@@ -126,7 +126,7 @@ src/
 |   `-- trace.ts                 (exists) TraceEvent (the type only, for now)
 |
 |-- solver/                      M2-M4
-|   |-- prune.ts                 (exists) domains + prune events; unplaceable next
+|   |-- prune.ts                 (exists) domains, prune events, unplaceable sections
 |   |-- prune.test.ts            (exists)
 |   |-- ordering.ts
 |   |-- backtrack.ts
