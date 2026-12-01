@@ -18,10 +18,20 @@ export const TARGET_SECONDS_PER_OPTION = 10;
  * Counted, never timed, so the same input and seed always stop at the same
  * point on any machine.
  *
- * PROVISIONAL: build step 6 replaces this with TARGET_SECONDS_PER_OPTION x
- * the checks per second measured on the benchmark laptop x a safety margin.
+ * Measured 2026-12-01 on the benchmark laptop, on battery, Balanced power
+ * plan, after a warm-up run: single attempts that stay trapped (EWU winter,
+ * seeds 2-4, forward checking, no restarts) ran 1.79-1.83 million checks
+ * per second. TARGET_SECONDS_PER_OPTION x the slowest (1,785,334) x 0.8
+ * safety margin = 14.3 million, rounded down. Normal EWU solves with
+ * restarts took a median of 0.055 s and at most 1.07 s, so this budget
+ * mostly matters when every attempt is trapped.
+ *
+ * To re-measure: on battery, time a few single trapped attempts at
+ * 10,000,000 checks each (backtrack with forward checking; EWU winter seeds
+ * 2-4 are trapped), after a warm-up run, and set this to
+ * TARGET_SECONDS_PER_OPTION x the slowest checks per second x 0.8.
  */
-export const DEFAULT_CHECK_BUDGET = 1_000_000;
+export const DEFAULT_CHECK_BUDGET = 14_000_000;
 
 /**
  * Restarts (restarts.ts): the first attempt's share of the check budget.
