@@ -195,7 +195,7 @@ end
 
 ### What Works
 
-**Milestone 1 is complete** (2026-11-30). 363 tests in 26 files pass;
+**Milestone 1 is complete** (2026-11-30). 368 tests in 26 files pass;
 coverage 99.9% statements, 100% branches, 99.4% functions, 99.8% lines.
 `npm run test:coverage`, `npm run lint` and `npm run build` pass; all
 tracked files are ASCII-only.
@@ -208,7 +208,7 @@ By folder. The pipeline runs top to bottom: raw input -> `validateInput`
   `tsconfig.app.json` has `strict` (null checks enforced) and
   `resolveJsonModule` (tests import `samples/*.json` directly).
   `src/ui/App.tsx` is a placeholder page.
-- **`src/util/`:** `rng.ts` (seeded mulberry32) and `maps.ts` (`mustGet`,
+- **`src/util/`:** `rng.ts` (seeded mulberry32: `next`, `int`, `pick`, `shuffle`) and `maps.ts` (`mustGet`,
   `addTo`).
 - **`src/model/`:**
   - `types.ts`: every shared type: the validated input shapes,

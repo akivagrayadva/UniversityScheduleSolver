@@ -12,6 +12,8 @@ export interface Rng {
   int(max: number): number;
   /** A uniformly chosen element of a non-empty array. */
   pick<T>(items: readonly T[]): T;
+  /** A new array with the same items in a random order (every order equally likely). */
+  shuffle<T>(items: readonly T[]): T[];
 }
 
 export function createRng(seed: number): Rng {
@@ -32,5 +34,17 @@ export function createRng(seed: number): Rng {
     return items[int(items.length)];
   };
 
-  return { next, int, pick };
+  // Fisher-Yates: walk from the end, swapping each item with one at or
+  // before it. Picking from the whole array each time instead would still
+  // give valid orders, but not equally often.
+  const shuffle = <T,>(items: readonly T[]): T[] => {
+    const result = [...items];
+    for (let i = result.length - 1; i > 0; i--) {
+      const j = int(i + 1);
+      [result[i], result[j]] = [result[j], result[i]];
+    }
+    return result;
+  };
+
+  return { next, int, pick, shuffle };
 }
