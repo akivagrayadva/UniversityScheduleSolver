@@ -1,4 +1,5 @@
 import { mustGet } from "../util/maps.ts";
+import { buildPrereqGraph } from "../model/prereqGraph.ts";
 import { weeklyTimesOverlap } from "../model/slotOverlap.ts";
 import type {
   Blackout,
@@ -15,7 +16,9 @@ import type {
 /**
  * Validated input -> the CSP problem the constraints work on (see Problem
  * in types.ts). Takes a ValidInput, so it can't fail: validation has
- * already made sure every id resolves. Run validateInput first.
+ * already made sure every id resolves and that the prerequisites have no
+ * loop (buildPrereqGraph throws on one, as a bug alarm). Run validateInput
+ * first.
  */
 export function buildProblem(input: ValidInput): Problem {
   return {
@@ -28,6 +31,7 @@ export function buildProblem(input: ValidInput): Problem {
     blockedBy: blockedSlots(input.timeSlots, input.blackouts),
     overlapping: overlappingSlots(input.timeSlots),
     conflictGroupsOf: conflictGroupsBySection(input),
+    depthOf: buildPrereqGraph(input.courses, input.prerequisites).depth,
   };
 }
 

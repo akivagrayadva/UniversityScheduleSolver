@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
+import tinyExpected from "../../samples/tiny.expected.json";
 import type { Blackout, TimeSlot, ValidInput } from "../model/types.ts";
-import { tinyInput } from "../testing/problem.ts";
+import { ewuInput, tinyInput } from "../testing/problem.ts";
 import { buildProblem } from "./buildProblem.ts";
 
 describe("buildProblem on samples/tiny.json", () => {
@@ -39,6 +40,20 @@ describe("buildProblem on samples/tiny.json", () => {
   it("gives every section an empty list of conflict groups (tiny has none)", () => {
     expect(problem.conflictGroupsOf.size).toBe(9);
     for (const groups of problem.conflictGroupsOf.values()) expect(groups).toEqual([]);
+  });
+
+  it("gives every course its depth (tiny.expected.json)", () => {
+    expect(Object.fromEntries(problem.depthOf)).toEqual(tinyExpected.depth);
+  });
+});
+
+describe("buildProblem on a real department (samples/ewu-*)", () => {
+  const problem = buildProblem(ewuInput("fall-2025"));
+
+  it("gives every catalogue course a depth, offered this term or not", () => {
+    expect(problem.depthOf.size).toBe(165);
+    expect(problem.depthOf.get("MATH 114")).toBe(0); // never offered; still in the graph
+    expect(problem.depthOf.get("CSCD 490")).toBe(6); // hand-worked in ewu-2025-26.md
   });
 });
 

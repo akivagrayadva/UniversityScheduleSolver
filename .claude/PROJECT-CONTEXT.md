@@ -245,7 +245,8 @@ By folder. The pipeline runs top to bottom: raw input -> `validateInput`
     with `input` null on any error. One typo gives one message, across tabs.
   - `buildProblem.ts`: `buildProblem(input)` -> `Problem`: the input, id
     lookups, and the tables `qualified`, `blockedBy`, `overlapping`,
-    `conflictGroupsOf`. Can't fail.
+    `conflictGroupsOf`, `depthOf` (course depth, for M2's ordering).
+    Can't fail.
 - **`src/constraints/`:**
   - `constraint.ts`: the `Constraint` interface (localCost contract in its
     doc comment), the `unaryHardConstraint` and `pairHardConstraint`
@@ -365,9 +366,8 @@ By folder. The pipeline runs top to bottom: raw input -> `validateInput`
   `tsconfig.app.json`) rather than reading files with `node:fs`.
 - **`Problem` lives in `model/types.ts`**, not `io/`, so the solver core
   (`constraints/`, `solver/`, `checker/`) never imports from the input
-  layer. It holds only what the current milestone uses; the prerequisite
-  graph and course pairs join in M2/M3 (a type-only import from
-  `prereqGraph.ts`, harmless at runtime).
+  layer. It holds only what the current milestone uses: M2 added only
+  `depthOf` (not the whole prerequisite graph); course pairs join in M3.
 - **`check()` vs `localCost()` data rule:** `check()` uses only
   `problem.input` and the id lookups, computing anything else the obvious
   way (e.g. `weeklyTimesOverlap` on the two slots); `localCost()` may use
@@ -502,8 +502,8 @@ Build order (agreed 2026-12-01; each step leans on the one before it):
 4. `shuffle` in `src/util/rng.ts`, then `src/solver/ordering.ts` - section
    order (MRV, deepest course first, degree, course id, section id) and
    value order
-5. `src/solver/backtrack.ts`, part 1 - plain backtracking, step budget,
-   best partial schedule
+5. `src/solver/backtrack.ts`, part 1 - plain backtracking, check budget,
+   best partial schedule; `src/solver/limits.ts`
 6. `src/solver/backtrack.ts`, part 2 - forward checking
 7. `src/solver/solve.ts` - single-run orchestrator, end-to-end tests, tick
    ROADMAP
@@ -519,9 +519,20 @@ once the programmer transcribes its timetable from the student portal.
 **M2 decisions** (the programmer's, 2026-12-01, all as the agent
 recommended; the design is written into PLAN.md, "Solver pipeline" and
 "Transparency"):
-- **Budget in steps** (one step = one value tried), never time, for
-  determinism. A wall-clock limit is only a safety net in the worker (M5).
-  The default is set by measuring on the benchmark machine (below).
+- **Budget in checks**, never time, for determinism (amended from "steps"
+  the same day). A check is one test of one value: trying it, or forward
+  checking re-testing it. Unlike steps, checks track running time at any
+  problem size. Steps stay the trace's unit. A wall-clock limit is only a
+  safety net in the worker (M5).
+- **Target: about 10 seconds per option** on the benchmark machine (on
+  battery, worst case). The default check budget = target x measured
+  checks per second x a safety margin, measured once forward checking
+  exists (build step 6).
+- **Tunable numbers live in `src/solver/limits.ts`** (created at build
+  step 5): the check budget, the target time it comes from, and later the
+  worker's safety-net time and M4's option-difference threshold. Each
+  with a comment on what it controls and how it was chosen. No magic
+  numbers inside solver code.
 - **Value order:** PLAN's rule with a scoring function as a parameter;
   in M2 every score is 0, so the order is a seeded shuffle.
 - **Degree:** the number of other sections a section could clash with
@@ -539,7 +550,7 @@ recommended; the design is written into PLAN.md, "Solver pipeline" and
 - **Out of budget / exhausted:** the partial schedule with the most
   sections placed, with a status (`complete`, `outOfBudget`, `exhausted`).
 - **Depth:** a `depthOf` map in `Problem`, nothing more.
-- **`solve.ts` result:** schedule, status, steps, unplaceable sections,
+- **`solve.ts` result:** schedule, status, checks and steps used, unplaceable sections,
   trace, and violations from `checkSchedule`.
 
 **Benchmark machine:** the programmer's laptop, which is also the

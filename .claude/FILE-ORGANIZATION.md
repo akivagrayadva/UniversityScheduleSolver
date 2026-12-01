@@ -130,6 +130,7 @@ src/
 |   |-- ordering.ts
 |   |-- backtrack.ts
 |   |-- solve.ts                 Single-run orchestrator only
+|   |-- limits.ts                Every tunable solver number (check budget, ...)
 |   |-- cost.ts                  M3
 |   |-- minConflicts.ts          M3
 |   |-- diversity.ts             M4

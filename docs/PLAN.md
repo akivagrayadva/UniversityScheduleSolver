@@ -361,8 +361,15 @@ Each step is its own file in `src/solver/`; `solve.ts` only orchestrates.
      the order is a seeded shuffle; M3 passes `cost.ts`. (Full LCV, "the
      value that removes the fewest neighbour options", is a stretch goal:
      with thousands of values per section it is expensive.)
-   - **Budget:** counted in steps (one step = one value tried), never in
-     time, so the same input and seed always stop at the same point. A
+   - **Budget:** counted in **checks**, never in time, so the same input
+     and seed always stop at the same point. A check is one test of one
+     value: trying it for a section, or forward checking re-testing it in
+     an unplaced section's domain. Checks track running time at any
+     problem size, where a step's cost grows with the number and size of
+     the domains. (Steps, one per value tried, remain the trace's unit.)
+     The default comes from a target time measured on a budget laptop
+     (about 10 seconds per option); both numbers live in
+     `solver/limits.ts` with every other tunable solver limit. A
      wall-clock limit exists only as a safety net in the worker (M5).
    - **Out of budget, or nothing left to try:** return the partial
      schedule with the most sections placed, with a status (`complete`,
@@ -374,7 +381,7 @@ Each step is its own file in `src/solver/`; `solve.ts` only orchestrates.
      keeping all hard constraints satisfied.
    - If backtracking ran out of budget: start from its best partial
      schedule and minimize the total weighted cost (hard + soft).
-4. **Result** (`solve.ts`): the schedule, its status, the steps used, the
+4. **Result** (`solve.ts`): the schedule, its status, the checks and steps used, the
    unplaceable sections, the trace, and every remaining violation, each
    marked *needs admin review*. The violations come from
    `checkSchedule`, never from the solver's own bookkeeping, so what the
@@ -417,7 +424,7 @@ How (`solver/solveMany.ts`, orchestrating the single-run `solve.ts`):
    separate trace for each.
 
 Options run one after another in the Web Worker, with progress shown
-("Building option 2 of 3...") and a step budget per option (the worker's
+("Building option 2 of 3...") and a check budget per option (the worker's
 time limit is only a safety net). The whole batch is deterministic: same
 input + same base seed => same set of options.
 
@@ -479,7 +486,7 @@ src/
     soft/       primeTime.ts, blackoutAvoid.ts, instructorPreference.ts, roomFit.ts,
                 sectionSpread.ts, takeTogetherOverlap.ts
   solver/       prune.ts, ordering.ts, backtrack.ts, minConflicts.ts, cost.ts, solve.ts,
-                diversity.ts, solveMany.ts
+                diversity.ts, solveMany.ts, limits.ts (every tunable solver number)
   compare/      diffSchedules.ts
   checker/      checkSchedule.ts
   trace/        trace.ts
