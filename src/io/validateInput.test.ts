@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import ewuCatalog from "../../samples/ewu-catalog.json";
+import ewuFall2025 from "../../samples/ewu-fall-2025.json";
 import tiny from "../../samples/tiny.json";
 import tinyExpected from "../../samples/tiny.expected.json";
 import { buildPrereqGraph } from "../model/prereqGraph.ts";
@@ -157,6 +158,31 @@ describe("samples/ewu-catalog.json: a real department's catalogue", () => {
       "CSCD 488": 5, // CSCD 350 (4), CSCD 327 (3)
       "CSCD 490": 6, // CSCD 488 (5): deeper than any level floor
     });
+  });
+});
+
+describe("the real catalogue's own mistakes, put back (docs/examples/ewu-2025-26.md)", () => {
+  it("reports all three at once, each on its own row", () => {
+    // ewu-catalog.json fixed these; a copy of fall with them restored is what
+    // an admin loading the department's documents as written would see.
+    const raw = {
+      ...ewuCatalog,
+      ...ewuFall2025,
+      // MATH 114: CSCD 210 requires it, but the catalogue never lists it.
+      Courses: ewuCatalog.Courses.filter((course) => course.id !== "MATH 114"),
+      // APE: an exam, written in the prerequisites column like a course.
+      Prerequisites: [...ewuCatalog.Prerequisites, { course: "CSCD 320", requires: "APE", type: "prereq" }],
+      // CSCD 439ga: offered in spring 2026, but newer than the catalogue.
+      Sections: [
+        ...ewuFall2025.Sections,
+        { id: "CSCD 439ga-01", course: "CSCD 439ga", enrollment: 30, slotGroup: "MWF50", requiredFeatures: "spokane", instructor: "" },
+      ],
+    };
+    expect(messages(raw).errors).toEqual([
+      "Prerequisites row 4: requires 'MATH 114' is not on the Courses tab",
+      "Prerequisites row 181: requires 'APE' is not on the Courses tab",
+      "Sections row 48: course 'CSCD 439ga' is not on the Courses tab",
+    ]);
   });
 });
 
