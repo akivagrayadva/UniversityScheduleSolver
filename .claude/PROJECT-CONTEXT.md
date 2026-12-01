@@ -294,8 +294,9 @@ By folder. The pipeline runs top to bottom: raw input -> `validateInput`
 - **`problem.qualified` and `problem.blockedBy` have no users yet.** Under
   the check() data rule the unary constraints read the Qualifications and
   Blackouts tabs directly, and the unary factory has localCost ask the
-  same question. `prune.ts` (M2) is the expected first user; if nothing
-  uses them by M3, remove them.
+  same question. M2's `prune.ts` goes the plain way (every combination
+  against every unary constraint), so it will not use them either; if
+  nothing uses them by the end of M2, remove them.
 - **The agreement rule is tested for `roomClash` and `instructorMaxLoad`
   only** (unary constraints agree by construction). The general test over
   every constraint is an M3 ROADMAP item.
@@ -491,19 +492,21 @@ design in PLAN.md, "Solver pipeline". **Start M2 with a planning step**
 (PROMPT-QUICK-REF, "Milestone Start"): settle the open questions below
 before any code.
 
-Draft order (each step leans on the one before it; confirm when planning):
-1. `Problem` gains what ordering needs: course depth (from the prerequisite
-   graph, which validation already proved builds)
-2. `src/trace/trace.ts` - structured trace events (PLAN, Transparency)
-3. `src/solver/prune.ts` - node consistency: each section's possible
-   (slot, room, instructor) values after every unary constraint;
-   unplaceable sections reported with reason counts. First user of the
-   `qualified` and `blockedBy` tables
-4. `src/solver/ordering.ts` - section order (MRV, deepest course first,
-   degree, course id, section id) and value order
-5. `src/solver/backtrack.ts` - backtracking + forward checking under a budget
-6. `src/solver/solve.ts` - single-run orchestrator: prune -> backtrack ->
-   result (schedule, checker violations, trace)
+Build order (agreed 2026-12-01; each step leans on the one before it):
+1. `Problem` gains `depthOf` (course depth, from the prerequisite graph,
+   which validation already proved builds)
+2. `src/trace/trace.ts` - the event type and a small collector, so prune
+   and backtrack record events from their first version
+3. `src/solver/prune.ts` - node consistency, unplaceable sections with
+   reason counts
+4. `shuffle` in `src/util/rng.ts`, then `src/solver/ordering.ts` - section
+   order (MRV, deepest course first, degree, course id, section id) and
+   value order
+5. `src/solver/backtrack.ts`, part 1 - plain backtracking, step budget,
+   best partial schedule
+6. `src/solver/backtrack.ts`, part 2 - forward checking
+7. `src/solver/solve.ts` - single-run orchestrator, end-to-end tests, tick
+   ROADMAP
 
 Oracles already in place: `tiny.expected.json`'s `courseOrderWhenTied`
 (ordering), both reference schedules (what a valid answer looks like), and
@@ -513,28 +516,38 @@ terms (about 45 sections each, real meeting patterns) are a realistic
 size check for the solver; spring 2026 becomes the M2 acceptance case
 once the programmer transcribes its timetable from the student portal.
 
-**Open questions for the M2 planning step** (the agent's recommendation,
-where it has one, in brackets; nothing here is decided):
-- **Budget: steps or time?** PLAN says "step/time budget", but also "same
-  input + same seed => same output". A wall-clock limit breaks that: a
-  slower machine stops earlier. [A step budget in the solver for
-  determinism; a time limit only as a safety net in the worker (M5).]
-- **Value order before soft constraints exist.** PLAN orders values by
-  lowest soft cost (via localCost), but soft constraints arrive in M3.
-  [In M2: a seeded shuffle, with an ordering hook M3 fills in.]
-- **What "degree" means** for the MRV tie-break: how many other sections a
-  section can clash with (shared possible rooms, instructors or conflict
-  groups)? Needs a precise definition and a test.
-- **Domain representation.** PLAN's scope table suggests index arrays;
-  domains are slots x rooms x instructors, trimmed by pruning.
-- **Forward checking scope:** which constraints prune neighbours' domains
-  after an assignment (the binary ones; and instructorMaxLoad?).
-- **Out of budget in M2** (min-conflicts repair is M3): return the best
-  partial schedule; the checker then lists the unscheduled sections.
-- **Trace volume:** one event per removed value, or counts per section and
-  constraint (the "why here?" text needs counts).
-- **How depth reaches `Problem`:** the whole `PrereqGraph`, or only a
-  `depthOf` map (KISS: only what M2 uses).
+**M2 decisions** (the programmer's, 2026-12-01, all as the agent
+recommended; the design is written into PLAN.md, "Solver pipeline" and
+"Transparency"):
+- **Budget in steps** (one step = one value tried), never time, for
+  determinism. A wall-clock limit is only a safety net in the worker (M5).
+  The default is set by measuring on the benchmark machine (below).
+- **Value order:** PLAN's rule with a scoring function as a parameter;
+  in M2 every score is 0, so the order is a seeded shuffle.
+- **Degree:** the number of other sections a section could clash with
+  (shared conflict group, possible room or possible instructor, with some
+  possible slots overlapping), computed once after pruning.
+- **Domains:** a fixed list of pruned values per section; live domains
+  are lists of positions in it, copied on each assignment (no undo log).
+- **Forward checking:** binary constraints plus `instructorMaxLoad`,
+  through the constraints' own `localCost`.
+- **Pruning the plain way:** every combination against every unary
+  constraint; a removed value counts under the first constraint it breaks.
+- **Trace:** one `prune` event per section and constraint with a `count`;
+  one event per assignment and backtrack; FC removals not logged singly.
+- **M7 switches now:** forward checking and MRV can each be turned off.
+- **Out of budget / exhausted:** the partial schedule with the most
+  sections placed, with a status (`complete`, `outOfBudget`, `exhausted`).
+- **Depth:** a `depthOf` map in `Problem`, nothing more.
+- **`solve.ts` result:** schedule, status, steps, unplaceable sections,
+  trace, and violations from `checkSchedule`.
+
+**Benchmark machine:** the programmer's laptop, which is also the
+development machine: Intel i5-1334U (2 performance + 8 efficiency cores,
+12 threads, 1.3 GHz base), 16 GB RAM, no GPU. Deliberately budget-class.
+The solver is single-threaded JavaScript, so one core's speed is what
+matters. The default step limit must leave a comfortable run time on this
+laptop; it is measured once backtracking exists, not guessed.
 
 **M2 done when:** `samples/tiny` solves (five-slot and four-slot
 variants) and the checker confirms zero hard violations (the cost 0 / cost

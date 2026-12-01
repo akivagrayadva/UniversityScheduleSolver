@@ -317,12 +317,30 @@ under the courses that need them without any extra rule.
 
 Each step is its own file in `src/solver/`; `solve.ts` only orchestrates.
 
-1. **`prune.ts`: node consistency.** Remove every domain value that breaks a
-   unary constraint, logging the reason counts per section. A section left
-   with an empty domain is reported immediately as **unplaceable** with the
+1. **`prune.ts`: node consistency.** Try every (slot, room, instructor)
+   combination for each section against every unary constraint's
+   `localCost`, and keep the ones that break none. The plain way on purpose:
+   obviously correct, and the counts fall straight out. A removed value is
+   counted once, under the **first** constraint it breaks in
+   `HARD_CONSTRAINTS` order, so the counts add up (*"360 options -> 24
+   (300 room too small, 36 instructor unavailable)"*). A section left with
+   an empty domain is reported immediately as **unplaceable** with the
    reason (e.g. *"CS-101-01: no room seats 250"*) and is left unscheduled.
 2. **`backtrack.ts`: backtracking + forward checking**, with ordering
    from `ordering.ts`:
+   - **Domains:** each section's pruned values sit in a fixed list; its
+     live domain is a list of positions in it. Each assignment makes new,
+     filtered lists, and backtracking simply returns to the old ones (no
+     undo log). Replace with an undo log only if a real sample is slow.
+   - **Forward checking:** after placing a section, remove from every
+     unplaced section the values that would now break a binary constraint
+     with it, and, once an instructor reaches `maxSections`, every value
+     using that instructor. It asks the constraints' own `localCost`, so no
+     rule is written twice. Invariant (tested): every value left in an
+     unplaced domain has zero hard `localCost` against the partial
+     schedule.
+   - Forward checking and MRV can each be switched off, for M7's
+     comparison of plain backtracking vs. +FC vs. +MRV.
    - **MRV:** pick the section with the fewest remaining values.
    - **Deepest course first:** break ties by course depth, highest first.
      Deep courses have the fewest sequential partners (fewest free
@@ -330,23 +348,42 @@ Each step is its own file in `src/solver/`; `solve.ts` only orchestrates.
      constrained and get first pick of slots. Shallow courses like 101 can
      overlap almost anything for free, so they go last and fill the gaps,
      which is how prerequisites end up "buried."
-   - **Degree:** then by how many other sections it constrains.
+   - **Degree:** then by how many other sections it could clash with:
+     sharing a conflict group, a possible room or a possible instructor,
+     with some possible slots overlapping. Worked out once after pruning;
+     it does not change during the search.
    - **Final tie-break:** course id, then section id. No random ordering of
      sections.
    - **Value order: lowest soft cost first** (via `localCost`), with seeded
      random tie-breaks so different options explore different schedules.
-     Good schedules appear early. (Full LCV, "the value that removes the
-     fewest neighbour options", is a stretch goal: with thousands of
-     values per section it is expensive.)
-   - Runs under a step/time budget.
+     Good schedules appear early. `ordering.ts` takes the scoring function
+     as a parameter: in M2 (no soft constraints yet) every score is 0, so
+     the order is a seeded shuffle; M3 passes `cost.ts`. (Full LCV, "the
+     value that removes the fewest neighbour options", is a stretch goal:
+     with thousands of values per section it is expensive.)
+   - **Budget:** counted in steps (one step = one value tried), never in
+     time, so the same input and seed always stop at the same point. A
+     wall-clock limit exists only as a safety net in the worker (M5).
+   - **Out of budget, or nothing left to try:** return the partial
+     schedule with the most sections placed, with a status (`complete`,
+     `outOfBudget` or `exhausted`). Backtracking never skips a section, so
+     the ones left out are the last in the ordering (the shallow courses);
+     `minConflicts.ts` (M3) repairs that.
 3. **`minConflicts.ts`: local search.**
    - If backtracking found a full schedule: improve the soft cost while
      keeping all hard constraints satisfied.
    - If backtracking ran out of budget: start from its best partial
      schedule and minimize the total weighted cost (hard + soft).
-4. **Result:** best schedule found + all remaining violations, each marked
-   *needs admin review*. Zero violations is the happy path, not the only
-   acceptable one.
+4. **Result** (`solve.ts`): the schedule, its status, the steps used, the
+   unplaceable sections, the trace, and every remaining violation, each
+   marked *needs admin review*. The violations come from
+   `checkSchedule`, never from the solver's own bookkeeping, so what the
+   admin sees is always the independent check. Zero violations is the
+   happy path, not the only acceptable one.
+
+Course depth (for deepest-first ordering) reaches the solver as a
+`depthOf` map in `Problem`, built by `buildProblem` from the prerequisite
+graph.
 
 **Determinism:** all randomness goes through a seeded RNG (`util/rng.ts`).
 Same input + same seed => same output, so any run can be reproduced and
@@ -380,8 +417,9 @@ How (`solver/solveMany.ts`, orchestrating the single-run `solve.ts`):
    separate trace for each.
 
 Options run one after another in the Web Worker, with progress shown
-("Building option 2 of 3...") and a time budget per option. The whole batch is
-deterministic: same input + same base seed => same set of options.
+("Building option 2 of 3...") and a step budget per option (the worker's
+time limit is only a safety net). The whole batch is deterministic: same
+input + same base seed => same set of options.
 
 What the admin sees (Results step):
 
@@ -399,8 +437,12 @@ two options.)*
 ## Transparency
 
 - **Trace (`trace/trace.ts`).** Structured events:
-  `{ step, phase, event: "prune" | "assign" | "backtrack" | "repair", section, value, reason }`.
-  The UI shows a summary; the full trace downloads as CSV.
+  `{ step, phase, event: "prune" | "assign" | "backtrack" | "repair", section, value, reason, count }`.
+  Pruning is summarized: one `prune` event per section and constraint,
+  with `count` values removed. The search records one event per
+  assignment and per backtrack, so the budget also bounds the trace;
+  values removed by forward checking are not logged one by one. The UI
+  shows a summary; the full trace downloads as CSV.
 - **"Why here?" per section.** E.g. *"360 options -> 24 after pruning
   (300 room too small, 36 instructor unavailable). Chosen: TR 10:30, Room
   B12, Dr. Lee. Soft cost 0."*
