@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import ewuCatalog from "../../samples/ewu-catalog.json";
 import tiny from "../../samples/tiny.json";
 import tinyExpected from "../../samples/tiny.expected.json";
 import { buildPrereqGraph } from "../model/prereqGraph.ts";
@@ -127,6 +128,35 @@ describe("samples/tiny.json end to end: validation feeds the model", () => {
       for (const slot of input.timeSlots.filter((s) => weeklyTimesOverlap(s, blackout))) blocked[slot.id] = blackout.name;
     }
     expect(blocked).toEqual(tinyExpected.blockedSlots);
+  });
+});
+
+describe("samples/ewu-catalog.json: a real department's catalogue", () => {
+  // The catalogue tabs only; the term tabs are left empty until a term is added.
+  const { errors, input } = messages({ ...ewuCatalog, Sections: [], ConflictGroups: [], Settings: [] });
+
+  it("validates with no errors", () => {
+    expect(errors).toEqual([]);
+  });
+
+  it("gives the depths worked out by hand", () => {
+    if (input === null) throw new Error("samples/ewu-catalog.json should validate");
+    const { depth } = buildPrereqGraph(input.courses, input.prerequisites);
+    const pick = (ids: string[]) => Object.fromEntries(ids.map((id) => [id, depth.get(id)]));
+    // Level floors: 1xx -> 0, 2xx -> 1, 3xx -> 2, 4xx -> 3. Every step below
+    // the floor is pushed up by a prerequisite chain.
+    expect(pick(["MATH 114", "CSCD 210", "CSCD 211", "CSCD 260", "CSCD 300", "CSCD 327", "CSCD 350", "CSCD 350L", "CSCD 488", "CSCD 490"])).toEqual({
+      "MATH 114": 0, // not in the catalogue; added with no prerequisites
+      "CSCD 210": 1, // CSCD 110 (0), MATH 114 (0); the 2xx floor
+      "CSCD 211": 2, // CSCD 210 (1)
+      "CSCD 260": 3, // CSCD 240 (2, via CSCD 210); a 2xx course above its floor
+      "CSCD 300": 3, // CSCD 211 (2), MATH 142 (1)
+      "CSCD 327": 3, // CSCD 211 (2), MATH 301 (2, via MATH 142)
+      "CSCD 350": 4, // CSCD 300 (3)
+      "CSCD 350L": 4, // coreq of CSCD 350: shares its node
+      "CSCD 488": 5, // CSCD 350 (4), CSCD 327 (3)
+      "CSCD 490": 6, // CSCD 488 (5): deeper than any level floor
+    });
   });
 });
 

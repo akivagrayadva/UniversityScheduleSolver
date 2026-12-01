@@ -3,6 +3,9 @@
  * (buildProblem, constraints, the checker). Test-only: excluded from
  * coverage, never imported by app code.
  */
+import ewuCatalog from "../../samples/ewu-catalog.json";
+import ewuFall2025Expected from "../../samples/ewu-fall-2025.expected.json";
+import ewuFall2025 from "../../samples/ewu-fall-2025.json";
 import tiny from "../../samples/tiny.json";
 import tinyExpected from "../../samples/tiny.expected.json";
 import { buildProblem } from "../io/buildProblem.ts";
@@ -39,10 +42,35 @@ export function tinyReference(name: ReferenceName): { problem: Problem; schedule
     ...input,
     timeSlots: input.timeSlots.filter((slot) => !removed.has(slot.id)),
   }));
-  const schedule: Schedule = new Map(
-    reference.assignments.map(({ section, slot, room, instructor }) => [section, { slot, room, instructor }]),
-  );
-  return { problem, schedule };
+  return { problem, schedule: toSchedule(reference.assignments) };
+}
+
+/** An expected file's assignment list as a Schedule. */
+function toSchedule(assignments: { section: SectionId; slot: string; room: string; instructor: string }[]): Schedule {
+  return new Map(assignments.map(({ section, slot, room, instructor }) => [section, { slot, room, instructor }]));
+}
+
+/**
+ * The real department's terms (docs/examples/ewu-2025-26.md): each is the
+ * shared samples/ewu-catalog.json plus that term's tabs, with the timetable
+ * the department published as its expected file.
+ */
+const EWU_TERMS = {
+  "fall-2025": { tabs: ewuFall2025, expected: ewuFall2025Expected },
+};
+
+export type EwuTerm = keyof typeof EWU_TERMS;
+
+/** One real term (catalogue + term tabs), validated. */
+export function ewuInput(term: EwuTerm): ValidInput {
+  const { input } = validateInput({ ...ewuCatalog, ...EWU_TERMS[term].tabs });
+  if (input === null) throw new Error(`samples/ewu-catalog.json + ewu-${term}.json should validate`);
+  return input;
+}
+
+/** One real term's published timetable, with the Problem it belongs to. */
+export function ewuReference(term: EwuTerm): { problem: Problem; schedule: Schedule } {
+  return { problem: buildProblem(ewuInput(term)), schedule: toSchedule(EWU_TERMS[term].expected.assignments) };
 }
 
 /** A copy of `schedule` with one section's slot, room and/or instructor changed. */

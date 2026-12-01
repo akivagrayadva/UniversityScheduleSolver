@@ -28,3 +28,7 @@ dist-ssr
 
 # Test coverage reports (npm run test:coverage)
 coverage
+
+# Real department source documents (kept on the programmer's machine only;
+# the samples/ewu-*.json files derived from them use instructor codes)
+samples/real_sample-ewu_spring_2026/

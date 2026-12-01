@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Schedule, SectionId } from "../model/types.ts";
-import { changed, tinyReference } from "../testing/problem.ts";
+import { changed, ewuReference, tinyReference } from "../testing/problem.ts";
 import { checkSchedule } from "./checkSchedule.ts";
 
 const { problem, schedule: fiveSlots } = tinyReference("fiveSlots");
@@ -20,6 +20,26 @@ describe("checkSchedule", () => {
       expect(checkSchedule(reference.schedule, reference.problem)).toEqual([]);
     },
   );
+
+  // A real department's published timetable must pass every hard rule, or
+  // our model is missing something about how real schedules work.
+  it.each(["fall-2025"] as const)("finds zero hard violations in the real ewu-%s timetable", (term) => {
+    const reference = ewuReference(term);
+    expect(checkSchedule(reference.schedule, reference.problem).map((v) => v.message)).toEqual([]);
+  });
+
+  it("catches a campus mix-up and a lab on its lecture's time in the real fall timetable", () => {
+    // Proves the real data's campus features and lecture/lab conflict groups are live.
+    const { problem: ewu, schedule: fall } = ewuReference("fall-2025");
+    let broken = changed(fall, "CSCD 110-01", { room: "CAT 006" }); // a Cheney section in a free Spokane room
+    broken = changed(broken, "CSCD 350L-01", { slot: "MWF 10:00-10:50" }); // the lab on its lecture's time
+    expect(checkSchedule(broken, ewu).map((v) => `${v.constraint}: ${v.sections.join(", ")}`)).toEqual([
+      "slotGroup: CSCD 350L-01", // a TR50 lab can't use an MWF50 slot
+      "roomFeatures: CSCD 110-01",
+      "instructorClash: CSCD 350-01, CSCD 350L-01", // both taught by I09
+      "conflictGroup: CSCD 350-01, CSCD 350L-01",
+    ]);
+  });
 
   it("reports a section with no value as unscheduled", () => {
     expect(checkSchedule(without(fiveSlots, "ENG 350-01"), problem)).toEqual([
