@@ -37,6 +37,8 @@ item is what gets dropped, never a core one.
 - [ ] `solver/backtrack.ts`: backtracking + forward checking under a budget
 - [ ] `solver/solve.ts`: single-run orchestrator
 - [ ] Solves `samples/tiny`; checker confirms zero hard violations
+- [x] Real department reference case: `samples/ewu-*` (2025-26 catalogue; the published fall and winter timetables pass the checker), worked in `docs/examples/ewu-2025-26.md`
+- [ ] Solves `samples/ewu-spring-2026` (once its timetable is transcribed); checker confirms zero hard violations
 
 ## M3: Soft constraints and repair *(day 4, morning)*
 

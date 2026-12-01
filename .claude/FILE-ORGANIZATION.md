@@ -147,7 +147,7 @@ src/
 |-- testing/                     Shared test helpers (excluded from coverage)
 |   |-- catalog.ts               (exists) Course/prereq builders, ENG and BCHM fixtures
 |   |-- validation.ts            (exists) emptyLog, run, ids for validation tests
-|   `-- problem.ts               (exists) tinyProblem, tinyReference, changed
+|   `-- problem.ts               (exists) tinyProblem, tinyReference, changed, ewuInput, ewuReference
 |
 |-- worker/                      M5
 |   `-- solver.worker.ts

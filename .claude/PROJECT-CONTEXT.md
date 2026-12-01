@@ -195,7 +195,7 @@ end
 
 ### What Works
 
-**Milestone 1 is complete** (2026-11-30). 339 tests in 25 files pass;
+**Milestone 1 is complete** (2026-11-30). 345 tests in 25 files pass;
 coverage 99.9% statements, 100% branches, 99.4% functions, 99.8% lines.
 `npm run test:coverage`, `npm run lint` and `npm run build` pass; all
 tracked files are ASCII-only.
@@ -260,15 +260,23 @@ By folder. The pipeline runs top to bottom: raw input -> `validateInput`
 - **`src/testing/`** (shared test helpers, excluded from coverage):
   `catalog.ts` (builders, ENG and BCHM fixtures), `validation.ts`
   (`emptyLog`, `run`, `ids`), `problem.ts` (`tinyInput`,
-  `tinyProblem(edit?)`, `tinyReference(name)`, `changed`).
+  `tinyProblem(edit?)`, `tinyReference(name)`, `changed`, and for the
+  real department `ewuInput(term)`, `ewuReference(term)`).
 - **Samples and docs:** `samples/tiny.json` (the ENG pathway dataset) and
   `samples/tiny.expected.json` (blocked slots, depths, the tie-break
   course order, all 36 pairs, two reference schedules with time-based slot
-  ids); `docs/PLAN.md`; `docs/examples/eng-pathway.md`.
+  ids); `samples/ewu-catalog.json` plus `ewu-fall-2025` and
+  `ewu-winter-2026` (a real department: shared catalogue, each term's tabs,
+  and the timetable it published); `docs/PLAN.md`;
+  `docs/examples/eng-pathway.md`; `docs/examples/ewu-2025-26.md`.
 - **End-to-end checks:** validateInput -> buildPrereqGraph ->
   takeTogetherPairs reproduces `tiny.expected.json`; broken copies of
   tiny.json are checked for exact admin-facing messages; the checker finds
-  zero violations in both reference schedules.
+  zero violations in both reference schedules. Real data: the EWU
+  catalogue validates and gives hand-worked depths; its own source
+  mistakes, put back, give one message each; the checker finds zero
+  violations in the department's published fall and winter timetables, and
+  catches a deliberately broken copy.
 
 ### Known Issues
 
@@ -322,8 +330,29 @@ By folder. The pipeline runs top to bottom: raw input -> `validateInput`
 - **`Violation.cost` is unweighted**; `cost.ts` applies Settings priorities
   (M3). Settings rows left out get PLAN's defaults, shown in Review.
 - **Stretch, not core:** a Defaults tab for university-wide assumptions,
-  and a `coreqProximity` soft constraint (pending a real catalog check:
-  orchestra rehearsals are a counterexample to "labs sit near lectures").
+  and a `coreqProximity` soft constraint (orchestra rehearsals are a
+  counterexample to "labs sit near lectures"; the EWU data has 17 of 33
+  labs at their lecture's hour on the other days, the rest as one-day
+  blocks).
+- **Real department samples (`samples/ewu-*`, 2025-26).** Details and
+  reasons in `docs/examples/ewu-2025-26.md`. Decisions:
+  - Source PDFs stay off git (`samples/real_sample-ewu_spring_2026/`,
+    gitignored), with `instructor-key.txt`. Committed JSON uses instructor
+    codes `I01`... numbered by first appearance (fall, winter, spring), so
+    spring adds codes without renumbering.
+  - One shared `ewu-catalog.json` (catalog tabs) plus one file per term
+    (Sections, ConflictGroups, Settings), merged by `ewuInput(term)`.
+  - A stacked 4xx/5xx pair is one section under the 4xx course.
+  - Labs: a `coreq` row with their lecture, and one ConflictGroups pair
+    per (lecture section, lab section), so sections of one lab may overlap.
+  - Campus is a room feature (`cheney`, `spokane`) each section requires.
+  - Level from the course number. MATH 114 (named but not in the
+    catalogue) is added with no sections; APE (an exam) is dropped, since
+    MATH 114 already shows a never-offered prerequisite node.
+  - Stand-ins: capacity 40, enrollment 30, every slot prime time,
+    `maxSections` = most taught in any term, no availability data.
+  - The JSON files are the source of truth; the extraction script was a
+    one-off and is not committed.
 - **Shared test fixtures live in `src/testing/catalog.ts`** (builders, ENG
   and BCHM fixtures). Oracle expectations stay in the test that checks them.
 - **Pair reasons hold only the "why"** (e.g. "ENG 302 requires ENG 101 via
@@ -479,7 +508,10 @@ Draft order (each step leans on the one before it; confirm when planning):
 Oracles already in place: `tiny.expected.json`'s `courseOrderWhenTied`
 (ordering), both reference schedules (what a valid answer looks like), and
 the checker (every solver result is confirmed with it). eng-pathway.md
-"Test expectations" 4-5 are the M2/M3 targets.
+"Test expectations" 4-5 are the M2/M3 targets. The EWU fall and winter
+terms (about 45 sections each, real meeting patterns) are a realistic
+size check for the solver; spring 2026 becomes the M2 acceptance case
+once the programmer transcribes its timetable from the student portal.
 
 **Open questions for the M2 planning step** (the agent's recommendation,
 where it has one, in brackets; nothing here is decided):
@@ -505,9 +537,11 @@ where it has one, in brackets; nothing here is decided):
   `depthOf` map (KISS: only what M2 uses).
 
 **M2 done when:** `samples/tiny` solves (five-slot and four-slot
-variants), the checker confirms zero hard violations, section order
-matches `courseOrderWhenTied` when MRV and degree tie, and the same seed
-gives the same schedule (determinism test).
+variants) and the checker confirms zero hard violations (the cost 0 / cost
+1 targets are soft cost, so M3), section order matches
+`courseOrderWhenTied` when MRV and degree tie, the same seed gives the
+same schedule (determinism test), and the EWU spring 2026 term solves
+with zero hard violations once it is transcribed.
 
 ## Common Pitfalls to Avoid
 
@@ -539,6 +573,7 @@ gives the same schedule (determinism test).
 - [../docs/PLAN.md](../docs/PLAN.md) - **How it works** (design)
 - [../ROADMAP.md](../ROADMAP.md) - **What to build** (milestones, progress)
 - [../docs/examples/eng-pathway.md](../docs/examples/eng-pathway.md) - **Hand-worked test oracle** for take-together pairs
+- [../docs/examples/ewu-2025-26.md](../docs/examples/ewu-2025-26.md) - **Real department reference case** (sources, modeling choices, stand-ins)
 - [../samples/README.md](../samples/README.md) - **Sample datasets** and what each one tests
 - [FILE-ORGANIZATION.md](FILE-ORGANIZATION.md) - **Where to put files** (mandatory)
 - [PROMPT-QUICK-REF.md](PROMPT-QUICK-REF.md) - **Copy-paste prompts** for the programmer

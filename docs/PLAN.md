@@ -445,8 +445,9 @@ src/
   testing/      shared test helpers (catalog.ts); excluded from coverage
   ui/           React components for the wizard
   worker/       solver.worker.ts
-samples/        tiny (hand-solvable), impossible (over-constrained), department (~200 sections)
-docs/           PLAN.md, examples/ (hand-worked reference cases)
+samples/        tiny (hand-solvable), ewu-* (a real department, 2025-26), impossible (over-constrained),
+                department (~200 sections)
+docs/           PLAN.md, examples/ (hand-worked reference cases: eng-pathway, ewu-2025-26)
 ```
 
 ## Scope for a one-week build
@@ -483,8 +484,16 @@ reasonable time. Whole-university runs are a stretch goal.
 
 ## Known simplifications
 
-- **Cross-listed courses** are entered as separate sections. At worst this
-  produces an obvious, easily-reviewed room/instructor clash.
+- **Cross-listed (stacked) courses** that meet together, such as an
+  undergraduate and a graduate course taught in one room at one time
+  (CSCD 467/567), are entered as **one section** under one of the courses.
+  Separate sections would always clash, since they share a room, an
+  instructor and a time. The other course keeps its catalogue entry
+  (prerequisites, pairs) but has no sections of its own.
+- **Several campuses** are handled with no special code: each room has its
+  campus as a feature (`cheney`, `spokane`) and each section requires its
+  campus. Travel time between campuses is not modeled, so an instructor
+  could be given back-to-back slots on two campuses.
 - **Labs** are entered as their own sections (same course properties,
   their own `slotGroup`). To keep a lab off its lecture's time, put both in a
   ConflictGroup -- no special code needed.
@@ -513,8 +522,10 @@ reasonable time. Whole-university runs are a stretch goal.
   A lab usually wants to sit close to its lecture (same start on other
   days, back-to-back on shared days), but not always: an orchestra
   rehearsal coded as a lab of a theory course is often held late at night.
-  A `coreqProximity` soft constraint is a stretch item, pending a look at a
-  real catalog.
+  A `coreqProximity` soft constraint is a stretch item. First real data
+  ([ewu-2025-26.md](examples/ewu-2025-26.md)): in one department's two
+  published terms, 17 of 33 labs meet at the same hour as their lecture on
+  the other days, and the rest are one long block on a single day.
 - **Names match exactly** (after trimming; feature names also ignore case).
   `Rm 123` and `Room 123` are different rooms. Fuzzy matching with "did you
   mean...?" suggestions is a possible later addition.
