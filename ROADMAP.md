@@ -36,8 +36,8 @@ item is what gets dropped, never a core one.
 - [x] `solver/ordering.ts`: sections: MRV, deepest course first, degree, course id; values: lowest soft cost, seeded tie-break
 - [x] `solver/backtrack.ts`: backtracking + forward checking under a budget
 - [x] `solver/restarts.ts`: restarts with growing check caps (real data traps about half of single attempts)
-- [ ] `solver/solve.ts`: single-run orchestrator
-- [ ] Solves `samples/tiny`; checker confirms zero hard violations
+- [x] `solver/solve.ts`: single-run orchestrator
+- [x] Solves `samples/tiny`; checker confirms zero hard violations
 - [x] Real department reference case: `samples/ewu-*` (2025-26 catalogue; the published fall and winter timetables pass the checker), worked in `docs/examples/ewu-2025-26.md`
 - [ ] Solves `samples/ewu-spring-2026` (once its timetable is transcribed); checker confirms zero hard violations
 

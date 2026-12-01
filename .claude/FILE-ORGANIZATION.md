@@ -132,7 +132,8 @@ src/
 |   |-- ordering.test.ts         (exists)
 |   |-- backtrack.ts             (exists) backtracking + forward checking (forwardCheck)
 |   |-- backtrack.test.ts        (exists)
-|   |-- solve.ts                 Single-run orchestrator only
+|   |-- solve.ts                 (exists) Single-run orchestrator only: prune -> restarts -> checker
+|   |-- solve.test.ts            (exists) end to end from raw input
 |   |-- restarts.ts              (exists) attempts with growing caps and their own seeds
 |   |-- restarts.test.ts         (exists)
 |   |-- limits.ts                (exists) Every tunable solver number (check budget, ...)

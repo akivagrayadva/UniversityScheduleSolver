@@ -195,7 +195,7 @@ end
 
 ### What Works
 
-**Milestone 1 is complete** (2026-11-30). 408 tests in 29 files pass;
+**Milestone 1 is complete** (2026-11-30). 417 tests in 30 files pass;
 coverage 99.9% statements, 100% branches, 99.4% functions, 99.8% lines.
 `npm run test:coverage`, `npm run lint` and `npm run build` pass; all
 tracked files are ASCII-only.
@@ -291,6 +291,12 @@ By folder. The pipeline runs top to bottom: raw input -> `validateInput`
   keeps the returned attempt's events plus one `restart` event per other
   attempt. Every one of seeds 1-10 completes both EWU terms: median
   0.055 s, slowest 1.07 s (8 attempts), on the benchmark laptop on battery.
+- **`src/solver/solve.ts`** (M2): `solve(problem, { seed, checkBudget?,
+  mrv?, forwardChecking? })` -> schedule, status, checks, steps,
+  attempts, unplaceable sections, one trace (prune events, then search
+  events) and violations from `checkSchedule`. Only orchestrates: prune ->
+  restarts -> checker; score is 0 until M3. Tested end to end from raw
+  JSON: tiny (5 and 4 slots) and both EWU terms solve with zero violations.
 - **`src/solver/limits.ts`:** `TARGET_SECONDS_PER_OPTION` (10),
   `DEFAULT_CHECK_BUDGET` (14,000,000: measured on battery 2026-12-01,
   slowest trapped-attempt rate 1.79 million checks/s x 10 s x 0.8; the
