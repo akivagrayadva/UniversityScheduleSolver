@@ -125,8 +125,10 @@ src/
 |-- checker/                     M1
 |   `-- checkSchedule.ts         (exists) Uses check() only, never solver state
 |
-|-- trace/                       M2
-|   `-- trace.ts                 (exists) TraceEvent (the type only, for now)
+|-- trace/                       M2, M5
+|   |-- trace.ts                 (exists) TraceEvent (the type only)
+|   |-- whyHere.ts               (exists) M5  "why here?" sentences for one section of one option (pruning counts, choice, cost, violations)
+|   `-- whyHere.test.ts          (exists)
 |
 |-- solver/                      M2-M4
 |   |-- prune.ts                 (exists) domains, prune events, unplaceable sections
@@ -157,11 +159,14 @@ src/
 |   |-- rng.ts                   (exists)
 |   |-- rng.test.ts              (exists)
 |   |-- maps.ts                  (exists) mustGet, addTo
-|   `-- maps.test.ts             (exists)
+|   |-- maps.test.ts             (exists)
+|   |-- format.ts                (exists) formatNumber (costs for the admin to read)
+|   `-- format.test.ts           (exists)
 |
 |-- testing/                     Shared test helpers (excluded from coverage)
 |   |-- catalog.ts               (exists) Course/prereq builders, ENG and BCHM fixtures
 |   |-- validation.ts            (exists) emptyLog, run, ids for validation tests
+|   |-- options.ts               (exists) keptOption, tinyOptions: hand-made solver options for the Results tests
 |   `-- problem.ts               (exists) tinyProblem, tinyReference, changed, hardOnly, ewuInput, ewuReference,
 |                                         richTinyProblem, randomSchedule, shaken
 |
@@ -172,7 +177,7 @@ src/
 |   `-- solver.worker.test.ts    (exists) loads the worker in Node with a stand-in `self`
 |
 `-- ui/                          M5  React components for the wizard (logic in plain .ts files, tested in Node)
-    |-- App.tsx                  (exists) the wizard: remembers the step; validates what was loaded
+    |-- App.tsx                  (exists) the wizard: remembers the step; validates what was loaded; solves (stand-in until step 6)
     |-- App.test.tsx             (exists)
     |-- LoadStep.tsx             (exists) step 1: bundled sample, JSON upload, template download
     |-- LoadStep.test.tsx        (exists)
@@ -181,7 +186,11 @@ src/
     |-- ReviewStep.tsx           (exists) step 2: messages, priority menus, options and seed, Solve, course pairs
     |-- ReviewStep.test.tsx      (exists)
     |-- review.ts                (exists) reviewPairs, PRIORITY_ROWS, readWholeNumber, batchRequest
-    `-- review.test.ts           (exists)
+    |-- review.test.ts           (exists)
+    |-- ResultsStep.tsx          (exists) step 3: summary table, option picker, timetable + filters, why here?, violations
+    |-- ResultsStep.test.tsx     (exists)
+    |-- results.ts               (exists) summaryRows, SUMMARY_COLUMNS, timetable, offeredCourses
+    `-- results.test.ts          (exists)
 ```
 
 Test files are shown for `model/` only to illustrate the pattern; every

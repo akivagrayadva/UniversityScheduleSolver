@@ -1,0 +1,132 @@
+import { describe, expect, it } from "vitest";
+import { SOFT_CONSTRAINTS } from "../constraints/softConstraints.ts";
+import type { Schedule } from "../model/types.ts";
+import { rankOptions } from "../solver/solveMany.ts";
+import { keptOption, tinyOptions } from "../testing/options.ts";
+import { tinyProblem, tinyReference } from "../testing/problem.ts";
+import { NO_FILTER, offeredCourses, SUMMARY_COLUMNS, summaryRows, timetable, type GridFilter } from "./results.ts";
+
+const OFF = null; // a rule set to Off: the checker does not look at it
+
+describe("summaryRows", () => {
+  it("gives each option's hard violations, each rule's own cost, the weighted total and its difference from #1", () => {
+    const { problem, result } = tinyOptions();
+    expect(summaryRows(result, problem)).toEqual([
+      {
+        rank: 1,
+        hardViolations: 0,
+        softCosts: { primeTime: OFF, blackoutAvoid: OFF, instructorPreference: OFF, roomFit: OFF, sectionSpread: OFF, takeTogetherOverlap: 0 },
+        weightedSoft: 0,
+        differsFromFirst: null,
+      },
+      {
+        rank: 2,
+        hardViolations: 0,
+        softCosts: { primeTime: OFF, blackoutAvoid: OFF, instructorPreference: OFF, roomFit: OFF, sectionSpread: OFF, takeTogetherOverlap: 1 },
+        weightedSoft: 20,
+        differsFromFirst: 3,
+      },
+      {
+        rank: 3,
+        hardViolations: 1,
+        softCosts: { primeTime: OFF, blackoutAvoid: OFF, instructorPreference: OFF, roomFit: OFF, sectionSpread: OFF, takeTogetherOverlap: 0 },
+        weightedSoft: 0,
+        differsFromFirst: 1,
+      },
+    ]);
+    expect(problem.input.settings.takeTogetherOverlap).toBe("High");
+  });
+
+  it("adds up a rule's raw costs, before its priority, once it is switched on", () => {
+    // Prime time at Low (1) and room fit at Medium (5). fiveSlots puts ENG
+    // 401-01 at MWF 15:00, tiny's one slot outside prime time: raw 1.
+    // Room fit is each section's empty fraction: ENG 101-01, 60 in Hall A
+    // (80): 0.25; ENG 110-01, 25 in Lab C (30): 1/6; ENG 150-01, 30 in
+    // Hall A: 0.625; ENG 201-01, 35 in Hall A: 0.5625; ENG 202-01, 25 in
+    // Hall B (40): 0.375; ENG 301-01, 25 in Hall B: 0.375; ENG 302-01, 18
+    // in Lab C: 0.4; ENG 350-01, 20 in Hall A: 0.75; ENG 401-01, 15 in
+    // Hall A: 0.8125. Sum: 4.3166...
+    const problem = tinyProblem((input) => ({
+      ...input,
+      settings: { ...input.settings, primeTime: "Low", roomFit: "Medium" },
+    }));
+    const option = keptOption(tinyReference("fiveSlots").schedule, problem, 1);
+    const [row] = summaryRows({ options: rankOptions([option], problem), solves: 1, discarded: 0, shortfall: null }, problem);
+    const roomFit = 0.25 + 1 / 6 + 0.625 + 0.5625 + 0.375 + 0.375 + 0.4 + 0.75 + 0.8125;
+    expect(row.softCosts.primeTime).toBe(1);
+    expect(row.softCosts.roomFit).toBeCloseTo(roomFit);
+    expect(row.weightedSoft).toBeCloseTo(1 * 1 + 5 * roomFit);
+  });
+
+  it("has one column per soft rule, in the checker's order", () => {
+    expect(SUMMARY_COLUMNS.map((column) => column.id)).toEqual(SOFT_CONSTRAINTS.map((rule) => rule.id));
+  });
+});
+
+/** Each row of a timetable as start -> section ids per day, empty rows left out. */
+function sectionsByRow(schedule: Schedule, filter: GridFilter = NO_FILTER, problem = tinyProblem()) {
+  const grid = timetable(schedule, problem, filter);
+  return {
+    days: grid.days,
+    rows: grid.rows
+      .filter((row) => row.cells.some((cell) => cell.length > 0))
+      .map((row) => [row.start, row.cells.map((cell) => cell.map((placement) => placement.section))]),
+    unscheduled: grid.unscheduled,
+  };
+}
+
+describe("timetable", () => {
+  const five = tinyReference("fiveSlots").schedule;
+
+  it("has a column per weekday and a row per start time, each cell listing what meets then", () => {
+    const grid = timetable(five, tinyProblem(), NO_FILTER);
+    expect(grid.days).toEqual(["M", "T", "W", "R", "F"]);
+    // Every start time any slot has, used or not: tiny's six, 09:00 to 15:00 (12:00 unused).
+    expect(grid.rows.map((row) => row.start)).toEqual([540, 600, 660, 720, 840, 900]);
+    const nine = ["ENG 101-01", "ENG 110-01", "ENG 202-01"];
+    expect(sectionsByRow(five).rows).toEqual([
+      [540, [nine, [], nine, [], nine]],
+      [600, [["ENG 150-01"], [], ["ENG 150-01"], [], ["ENG 150-01"]]],
+      [660, [["ENG 201-01", "ENG 301-01", "ENG 302-01"], [], ["ENG 201-01", "ENG 301-01", "ENG 302-01"], [], ["ENG 201-01", "ENG 301-01", "ENG 302-01"]]],
+      [840, [["ENG 350-01"], [], ["ENG 350-01"], [], ["ENG 350-01"]]],
+      [900, [["ENG 401-01"], [], ["ENG 401-01"], [], ["ENG 401-01"]]],
+    ]);
+    expect(grid.rows[0].cells[0][0]).toEqual({ section: "ENG 101-01", value: five.get("ENG 101-01") });
+    expect(grid.unscheduled).toEqual([]);
+  });
+
+  it.each<[string, GridFilter, [number, string[]][]]>([
+    ["instructor", { ...NO_FILTER, instructor: "CHEN" }, [[540, ["ENG 202-01"]], [660, ["ENG 201-01"]]]],
+    ["room", { ...NO_FILTER, room: "Lab C" }, [[540, ["ENG 110-01"]], [660, ["ENG 302-01"]]]],
+    ["course", { ...NO_FILTER, course: "ENG 101" }, [[540, ["ENG 101-01"]]]],
+    ["room and instructor together", { ...NO_FILTER, room: "Hall A", instructor: "BAKER" }, [[540, ["ENG 101-01"]], [600, ["ENG 150-01"]]]],
+  ])("shows only what the %s filter picks", (_name, filter, expected) => {
+    // Monday's cell is enough: every tiny slot meets MWF.
+    const mondays = sectionsByRow(five, filter).rows.map(([start, cells]) => [start, (cells as string[][])[0]]);
+    expect(mondays).toEqual(expected);
+  });
+
+  it("lists sections with no place apart, in Sections tab order", () => {
+    const partial = new Map(five);
+    partial.delete("ENG 401-01");
+    partial.delete("ENG 101-01");
+    expect(sectionsByRow(partial).unscheduled).toEqual(["ENG 101-01", "ENG 401-01"]);
+  });
+
+  it("adds Saturday and Sunday only when some slot meets then", () => {
+    const withSaturday = tinyProblem((input) => ({
+      ...input,
+      timeSlots: [...input.timeSlots, { id: "S 08:00-10:50", group: "SAT", days: ["S"], start: 480, end: 650, primeTime: false }],
+    }));
+    const grid = timetable(five, withSaturday, NO_FILTER);
+    expect(grid.days).toEqual(["M", "T", "W", "R", "F", "S"]);
+    expect(grid.rows[0].start).toBe(480);
+  });
+});
+
+describe("offeredCourses", () => {
+  it("lists the courses with sections this term, in catalog order", () => {
+    const problem = tinyProblem((input) => ({ ...input, sections: input.sections.filter((s) => s.course !== "ENG 150") }));
+    expect(offeredCourses(problem)).toEqual(["ENG 101", "ENG 110", "ENG 201", "ENG 202", "ENG 301", "ENG 302", "ENG 350", "ENG 401"]);
+  });
+});

@@ -26,13 +26,33 @@ describe("App", () => {
     expect(screen.getByRole("button", { name: "Load sample" })).toBeDefined();
   });
 
-  it("goes from Review to Results with what the admin asked for", async () => {
+  it("solves and shows the results under Review, so the admin can change something and solve again", async () => {
     const user = userEvent.setup();
     render(<App />);
     await user.click(screen.getByRole("button", { name: "Load sample" }));
     await user.click(screen.getByRole("button", { name: "Solve" }));
     expect(screen.getByRole("heading", { name: "Step 3: Results" })).toBeDefined();
-    expect(screen.getByText(/Asked for 3 options from seed 1/)).toBeDefined();
+    expect(screen.getAllByRole("button", { name: /^Show option/ })).toHaveLength(3);
+
+    await user.clear(screen.getByLabelText("Number of options"));
+    await user.type(screen.getByLabelText("Number of options"), "1");
+    await user.click(screen.getByRole("button", { name: "Solve" }));
+    expect(screen.getAllByRole("button", { name: /^Show option/ })).toHaveLength(1);
+
+    await user.click(screen.getByRole("button", { name: "Load a different file" }));
+    expect(screen.queryByRole("heading", { name: "Step 3: Results" })).toBeNull();
+  });
+
+  it("starts each new set of results from option 1, unfiltered", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(screen.getByRole("button", { name: "Load sample" }));
+    await user.click(screen.getByRole("button", { name: "Solve" }));
+    await user.click(screen.getByRole("button", { name: "Show option 2" }));
+    await user.selectOptions(screen.getByLabelText("Course"), "ENG 101");
+    await user.click(screen.getByRole("button", { name: "Solve" }));
+    expect(screen.getByRole("heading", { name: "Option 1" })).toBeDefined();
+    expect((screen.getByLabelText("Course") as HTMLSelectElement).value).toBe("");
   });
 
   it("shows validation's own plain-language message for a file with a mistake", async () => {
