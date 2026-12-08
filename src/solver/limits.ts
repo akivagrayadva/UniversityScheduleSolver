@@ -10,8 +10,9 @@ import type { Priority } from "../model/types.ts";
  * How long one option may take on the benchmark laptop (Intel i5-1334U, on
  * battery: the slow case), in seconds, split between the search and the
  * repair (decided 2026-12-07). With the default 3 options that is about 30
- * seconds behind a progress bar, at worst; a typical real term takes well
- * under a second. Each phase's check budget below comes from its share.
+ * seconds behind a progress bar, at worst; a real EWU term takes 3-8
+ * seconds (measured 2026-12-08). Each phase's check budget below comes
+ * from its share.
  */
 export const SEARCH_TARGET_SECONDS = 5;
 export const REPAIR_TARGET_SECONDS = 5;
@@ -120,3 +121,52 @@ export const REPAIR_STALL_MOVES_PER_SECTION = 10;
  * Moves still never raise the cost.
  */
 export const REPAIR_WALK_CHANCE = 0.3;
+
+/**
+ * Multiple results (diversity.ts): the soft cost, per section, of placing
+ * a section where an earlier option had it (same slot and instructor).
+ * Equal to one Low violation and below one Medium (5) or High (20)
+ * violation, so the solver never gives up a whole Medium or High violation
+ * for novelty. It can trade fractions of one: a roomFit cost of 0.2 at
+ * Medium is also 1. 0 turns the penalty off.
+ *
+ * Measured 2026-12-08 on battery (option 2 = the next seed, compared with
+ * option 1 by diffSchedules; EWU 3 seeds per term, tiny 10):
+ *
+ *                 sections different from option 1 (median)
+ *                 plain reseed   penalty 1   penalty 5   can differ at most
+ *   tiny (both)      7-8 of 9       9           9             9
+ *   EWU fall        24 of 46       31          32            35
+ *   EWU winter      19 of 44       25          26            33
+ *   EWU spring      24 of 48       35          36            39
+ *
+ * Real soft cost moved only within the seed-to-seed noise (EWU medians
+ * -8 to +9; tiny's optimum kept every time), and run time not at all. So 1
+ * takes the options near the most they can differ; 5 adds about one more
+ * section and risks trading more quality. To re-measure: solve option 1,
+ * then the next seed with and without the penalty, and compare.
+ */
+export const DIVERSITY_WEIGHT = 1;
+
+/**
+ * Multiple results (solveMany.ts): an option must differ from every other
+ * option in at least this percentage of the sections (rounded up, and
+ * never fewer than 1), by diffSchedules' count: a new slot or instructor.
+ * A result closer than that to one already kept is discarded and the next
+ * seed tried. A whole number of percent, so the arithmetic is exact (in
+ * floating point, 0.1 x 30 rounds up to 4 sections, not 3).
+ *
+ * PLAN's starting guess. Measured 2026-12-08 (PLAN.md, Open decisions):
+ * plain reseeds of the EWU terms are already 17-67% apart, so this never
+ * binds there; it guards small or tight problems.
+ */
+export const OPTION_MIN_DIFFERENCE_PERCENT = 10;
+
+/**
+ * Multiple results: the most solves a batch may make, per option asked
+ * for, kept or discarded (decided 2026-12-08). With 3 options that is 6
+ * solves: about a minute at worst on the benchmark laptop (10 seconds
+ * each), and only when most results are discarded, which on real terms
+ * none were.
+ */
+export const OPTION_SOLVES_PER_OPTION = 2;

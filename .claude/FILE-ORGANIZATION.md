@@ -141,13 +141,16 @@ src/
 |   |-- limits.ts                (exists) Every tunable solver number (check budget, ...)
 |   |-- cost.ts                  (exists) M3  scheduleCost, compareCost, valueScore, moveDelta (exact)
 |   |-- cost.test.ts             (exists)
-|   |-- minConflicts.ts          (exists) M3  repair: conflicted (or, by the walk, any) section, best value by moveDelta
+|   |-- minConflicts.ts          (exists) M3  repair: conflicted (or, by the walk, any) section, best value by moveDelta (+ optional penalty, M4)
 |   |-- minConflicts.test.ts     (exists)
-|   |-- diversity.ts             M4
-|   `-- solveMany.ts             M4
+|   |-- diversity.ts             (exists) M4  diversityPenalty: weight per section repeating an earlier option
+|   |-- diversity.test.ts        (exists)
+|   |-- solveMany.ts             (exists) M4  N distinct options: seeds in order, penalty, 10% rule, 2N solves at most, ranked
+|   `-- solveMany.test.ts        (exists)
 |
 |-- compare/                     M4
-|   `-- diffSchedules.ts
+|   |-- diffSchedules.ts         (exists) differs (slot or instructor, not room), diffSchedules
+|   `-- diffSchedules.test.ts    (exists)
 |
 |-- util/                        Generic, domain-free helpers only
 |   |-- rng.ts                   (exists)

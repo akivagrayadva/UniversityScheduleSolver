@@ -4,6 +4,7 @@ import type { TraceEvent } from "../trace/trace.ts";
 import { mustGet } from "../util/maps.ts";
 import type { Rng } from "../util/rng.ts";
 import { compareCost, isZeroCost, moveDelta, scheduleCost, valueScore, type Cost } from "./cost.ts";
+import { NO_PENALTY, type DiversityPenalty } from "./diversity.ts";
 import type { PruneResult } from "./prune.ts";
 import { SOFT_COST_EPSILON } from "./limits.ts";
 
@@ -16,12 +17,22 @@ export interface RepairOptions {
   stallMovesPerSection: number;
   /** The chance a move picks from every placeable section, not only those in a violation (limits.ts). */
   walkChance: number;
+  /**
+   * An extra soft cost per placed section that the repair also minimizes:
+   * the diversity penalty for options after the first (diversity.ts). Left
+   * out: none, and the repair behaves exactly as without it.
+   */
+  penalty?: DiversityPenalty;
 }
 
 export interface RepairResult {
   /** The best schedule seen (the start, if nothing beat it). */
   schedule: Schedule;
-  /** Its cost, kept up to date move by move (equals scheduleCost; tested). */
+  /**
+   * Its cost, kept up to date move by move: scheduleCost, plus the penalty
+   * of its placed sections in the soft part (tested). So with a penalty
+   * this is what the repair minimized, not the schedule's real cost.
+   */
   cost: Cost;
   /** Tests of one value each: one per section checked for conflicts, one per candidate value. */
   checks: number;
@@ -52,11 +63,18 @@ export interface RepairResult {
  * Stops at zero cost, when the budget runs out, or after
  * stallMovesPerSection x placeable sections moves without a new best.
  * Unplaceable sections stay unscheduled: only pruned values are tried.
+ *
+ * A penalty (options.penalty) joins the soft cost everywhere: a section it
+ * charges counts as soft-conflicted, and a move's change includes the
+ * penalty's change (exact, since it depends only on the section's own
+ * value).
  */
 export function minConflicts(problem: Problem, pruned: PruneResult, start: Schedule, options: RepairOptions): RepairResult {
+  const penalty = options.penalty ?? NO_PENALTY;
   const placeable = problem.input.sections.map((s) => s.id).filter((id) => mustGet(pruned.domains, id).length > 0);
   const current: Schedule = new Map(start);
-  let cost = scheduleCost(current, problem);
+  const real = scheduleCost(current, problem);
+  let cost: Cost = { hard: real.hard, soft: real.soft + penaltyTotal(current, penalty) };
   let best = { schedule: new Map(current), cost };
   const events: TraceEvent[] = [];
   let checks = 0;
@@ -68,11 +86,13 @@ export function minConflicts(problem: Problem, pruned: PruneResult, start: Sched
     sinceBest += 1;
     let candidates = placeable;
     if (options.rng.next() >= options.walkChance) {
-      candidates = conflictedSections(placeable, current, problem);
+      candidates = conflictedSections(placeable, current, problem, penalty);
       checks += placeable.length;
     }
     if (candidates.length === 0) break;
     const section = options.rng.pick(candidates);
+    const was = current.get(section);
+    const wasPenalty = was === undefined ? 0 : penalty(section, was);
 
     // The best value for it, against everything else where it is now.
     let choice: Value | undefined;
@@ -80,12 +100,12 @@ export function minConflicts(problem: Problem, pruned: PruneResult, start: Sched
     for (const value of options.rng.shuffle(mustGet(pruned.domains, section))) {
       checks += 1;
       const delta = moveDelta(section, value, current, problem);
+      delta.soft += penalty(section, value) - wasPenalty;
       if (compareCost(delta, choiceDelta) < 0 || (choice === undefined && compareCost(delta, choiceDelta) === 0)) {
         choice = value;
         choiceDelta = delta;
       }
     }
-    const was = current.get(section);
     if (choice === undefined || (was !== undefined && sameValue(was, choice))) continue;
 
     const before = cost;
@@ -104,15 +124,25 @@ export function minConflicts(problem: Problem, pruned: PruneResult, start: Sched
 /**
  * The sections a move should go to: every placeable section with a hard
  * problem (unscheduled, or some hard rule's localCost above 0); if there
- * are none, every section with weighted soft cost.
+ * are none, every section with weighted soft cost or a penalty.
  */
-function conflictedSections(placeable: SectionId[], schedule: Schedule, problem: Problem): SectionId[] {
+function conflictedSections(placeable: SectionId[], schedule: Schedule, problem: Problem, penalty: DiversityPenalty): SectionId[] {
   const hard = placeable.filter((section) => {
     const value = schedule.get(section);
     return value === undefined || HARD_CONSTRAINTS.some((rule) => rule.localCost(section, value, schedule, problem) > 0);
   });
   if (hard.length > 0) return hard;
-  return placeable.filter((section) => valueScore(section, mustGet(schedule, section), schedule, problem) > SOFT_COST_EPSILON);
+  return placeable.filter((section) => {
+    const value = mustGet(schedule, section);
+    return valueScore(section, value, schedule, problem) + penalty(section, value) > SOFT_COST_EPSILON;
+  });
+}
+
+/** The penalty over a whole schedule: summed over its placed sections. */
+function penaltyTotal(schedule: Schedule, penalty: DiversityPenalty): number {
+  let total = 0;
+  for (const [section, value] of schedule) total += penalty(section, value);
+  return total;
 }
 
 function sameValue(a: Value, b: Value): boolean {

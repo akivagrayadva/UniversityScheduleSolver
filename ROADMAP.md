@@ -3,7 +3,7 @@
 Progress tracker for Course Correction. The design behind each
 item is in [docs/PLAN.md](docs/PLAN.md).
 
-**Status:** Milestones 0-3 done; Milestone 4 (multiple results) next. Target: core done in about a week.
+**Status:** Milestones 0-4 done; Milestone 5 (user interface) next. Target: core done in about a week.
 Day labels are a guide, not a contract. If a day slips, the next stretch
 item is what gets dropped, never a core one.
 
@@ -53,10 +53,10 @@ item is what gets dropped, never a core one.
 
 ## M4: Multiple results *(day 4, afternoon)*
 
-- [ ] `compare/diffSchedules.ts`: sections that differ between two schedules
-- [ ] `solver/diversity.ts`: penalty for repeating earlier options' assignments
-- [ ] `solver/solveMany.ts`: N distinct options (>=10% different), ranked, each checked and traced
-- [ ] Deterministic batch: same input + base seed => same options
+- [x] `compare/diffSchedules.ts`: sections that differ between two schedules (a new slot or instructor; rooms alone don't count)
+- [x] `solver/diversity.ts`: penalty for repeating earlier options' assignments
+- [x] `solver/solveMany.ts`: N distinct options (>=10% different), ranked, each checked and traced
+- [x] Deterministic batch: same input + base seed => same options
 
 ## M5: User interface *(days 5-6)*
 
@@ -87,6 +87,9 @@ item is what gets dropped, never a core one.
 - [ ] Multi-component courses: optional `component` column on Sections, overlap summed per component pair
 - [ ] Experiment: deepest-first ordering vs. plain MRV/degree (search effort and first-solution cost)
 - [ ] Experiment: option diversity and cost vs. number of options requested
+- [ ] Hand-made working/thinking animation shown while the solver runs (beside the M5 progress text and check-in banner, not instead of them; respect the browser's reduce-motion setting)
+- [ ] Visual schedule generator: a script (probably Python, run on the admin's own machine, so the data still never leaves it) that draws presentation-ready timetables for one, some or all of the returned options, for department meetings and slides. Natural input: the exported workbook (M6), one tab per option. Decide the language, output formats (image, PDF, slides) and where the script lives (FILE-ORGANIZATION) when it is built
+- [ ] Keep-improving mode: when the admin chooses "keep improving" at the check-in prompt (M5), extra time buys new search-and-repair runs beyond the check budgets (each run is independent and the best is kept), until stopped; results still posted at run boundaries with the stopping point recorded, so they stay reproducible
 - [ ] Weight take-together pairs by real enrollment data
 - [ ] Coreq proximity soft constraint (labs near their lecture); first check a real catalog, since some coreqs (orchestra rehearsals) are deliberately far from their course
 - [ ] Defaults tab: university-wide assumptions (default slot group, class length, meeting pattern) so routine cells can be left blank; filled-in values shown in Review

@@ -409,8 +409,10 @@ Each step is its own file in `src/solver/`; `solve.ts` only orchestrates.
      about 10 seconds per option at worst, 5 for the search and 5 for the
      repair, each with its own check budget, because a repair check (all
      17 rules asked) costs about 27 times a search check. The numbers live
-     in `solver/limits.ts` with every other tunable solver limit. A
-     wall-clock limit exists only as a safety net in the worker (M5).
+     in `solver/limits.ts` with every other tunable solver limit. Time
+     enters only in the worker (M5), and never as a hard stop: after a
+     threshold the admin is asked whether to keep going or see the
+     results so far ("Multiple results", Stopping early).
    - **Out of budget, or nothing left to try:** return the partial
      schedule with the most sections placed, with a status (`complete`,
      `outOfBudget` or `exhausted`). Backtracking never skips a section, so
@@ -439,7 +441,8 @@ Each step is its own file in `src/solver/`; `solve.ts` only orchestrates.
      that no single move escapes, so search-then-repair runs up to
      `REPAIR_RUNS` times, each from its own seed, keeping the best; it
      stops early at zero cost or when a budget is spent.
-4. **Result** (`solve.ts`): the schedule, its cost, the winning run's
+4. **Result** (`solve.ts`): the schedule, its real cost (as the checker
+   scores it; never the diversity penalty of "Multiple results"), the winning run's
    search status, the checks, steps, attempts and runs used, the
    unplaceable sections, the trace (pruning, then the winning run's search
    and repair), and every remaining violation, each
@@ -465,28 +468,91 @@ Even when many conflict-free schedules exist, a choice between real
 alternatives is more useful than a single take-it-or-leave-it answer. This is
 where extra compute time pays off for the user.
 
+**What counts as different** (`compare/diffSchedules.ts`, `differs`): a
+section whose slot or instructor changed, or that is placed in one option
+and not the other. A room-only change does not count: to a meeting, the
+same course at the same time with the same instructor is the same
+schedule, and rooms of one size are often interchangeable (every EWU room
+has the stand-in capacity 40), so counting rooms would let options "differ"
+by room shuffles alone. Measured on the EWU terms, counting rooms makes
+nearly every section of any two results "differ". This one definition is
+used by the diversity penalty, the 10% rule and "Differs from #1", so they
+always agree. `diffSchedules` still lists room changes, for a compare view.
+
 How (`solver/solveMany.ts`, orchestrating the single-run `solve.ts`):
 
-1. **Option 1** is a normal run with seed `s`.
-2. **Option k** runs with seed `s + k` *plus* a diversity penalty
-   (`solver/diversity.ts`): a small soft cost for every section given the
-   same (slot, room, instructor) it had in an earlier option. That pushes the
-   search toward genuinely different schedules instead of reshuffles.
-   - The diversity penalty is always lower than any Medium/High soft
-     constraint, so it never trades real quality for novelty.
-3. **Dedupe:** `compare/diffSchedules.ts` counts how many sections differ
-   between two schedules. A new result that differs from an earlier option in
-   fewer than 10% of sections is discarded and retried with the next seed
-   (bounded attempts). If the problem has fewer distinct good schedules than
-   requested, it returns fewer options and says so.
-4. **Rank** options by (hard violations, then total soft cost).
-5. **Check each option independently** with the checker, and keep a
-   separate trace for each.
+1. **Solves run one after another, from a running seed counter:** the
+   batch's first solve uses the base seed `s`, the next `s + 1`, and so on,
+   whether a result is kept or discarded. (A kept option cannot be rebuilt
+   alone from its seed: its penalty depends on the options before it. The
+   batch as a whole is reproducible.)
+2. **Every solve after the first carries a diversity penalty**
+   (`solver/diversity.ts`): a soft cost of `DIVERSITY_WEIGHT` (1) for each
+   section placed where some kept option has it (by `differs`), charged
+   once however many options it repeats. It joins the soft cost the
+   search orders values by and the repair minimizes (a section it charges
+   counts as conflicted, so repair moves it even from a schedule with no
+   real cost), and the solve's runs are compared by real cost plus
+   penalty.
+   - **It steers; it is not a rule.** The checker never reports it, and it
+     is never part of an option's reported cost, ranking or Results table.
+   - **Its size:** 1 per section, one Low violation's worth, below one
+     whole Medium (5) or High (20) violation, so it never gives up a whole
+     Medium or High violation for novelty. Soft costs come in fractions
+     (a room fit of 0.2 at Medium is also 1), so it can trade fractions of
+     one; measured, real soft cost moved only within the seed-to-seed
+     noise.
+3. **Too close is discarded:** a result that differs from *any* kept
+   option in fewer than `OPTION_MIN_DIFFERENCE_PERCENT` (10%) of the
+   sections, rounded up and never fewer than 1, is discarded and the next
+   seed tried. Discarded results do not join the penalty. The batch stops
+   with N options or after `OPTION_SOLVES_PER_OPTION` x N solves (2N:
+   about a minute at worst for 3 options); if it has fewer than N, it
+   returns them with a plain-language `shortfall` saying why.
+4. **Rank** options by real cost (hard, then soft, `compareCost`); ties
+   keep the order they were built in. "Differs from #1" is measured
+   against the option ranked first. An option with hard violations is
+   still returned (it may be the best there is).
+5. **Check each option independently** with the checker (each is a full
+   `solve`, with its own violations and trace).
 
 Options run one after another in the Web Worker, with progress shown
-("Building option 2 of 3...") and a check budget per option (the worker's
-time limit is only a safety net). The whole batch is deterministic: same
-input + same base seed => same set of options.
+("Building option 2 of 3...") and each solve with its own search and
+repair budgets. The whole batch is deterministic: same input + same base
+seed => same set of options, in the same order (tested, including a batch
+with discards).
+
+**Stopping early (M5):** there is no hard time limit. After a threshold, a
+check-in banner (not a pop-up, so the progress stays visible) offers to
+show the results so far, keep improving for up to another 60 seconds, or
+keep going until the batch finishes; the solver keeps running while the
+admin decides, and the banner says when it will ask again. A Stop button
+is always visible. The worker posts each finished option and the best so
+far as it goes (it cannot read messages mid-solve, but can send them), so
+stopping keeps the latest posted results and ends the worker at once.
+Results are posted only at run boundaries and the stopping point is
+recorded, so same input, base seed and stopping point => same result.
+*(Stretch: a keep-improving mode in which extra time buys runs beyond the
+check budgets.)*
+
+**Measured** (2026-12-08, on battery; sections different from option 1,
+median over seeds):
+
+| | plain reseed | with the penalty (1) | penalty 5 | most possible |
+|---|---|---|---|---|
+| tiny (5 or 4 slots) | 7-8 of 9 | 9 | 9 | 9 |
+| EWU fall | 24 of 46 | 31 | 32 | 35 |
+| EWU winter | 19 of 44 | 25 | 26 | 33 |
+| EWU spring | 24 of 48 | 35 | 36 | 39 |
+
+Plain reseeds are already far apart on real data (17-67% over 135 pairs of
+seeds, none under 10%), so the 10% rule guards small or tight problems: on
+`impossible.json` (two usable slots) different seeds can give the identical
+schedule, and batches discard and retry. The "most possible" column is the
+sections with more than one possible slot and instructor after pruning;
+the rest can never differ. On tight problems the options' real costs
+spread out (`impossible.json`: soft 90, 120, 140), since the cheapest
+schedules are near-copies of each other.
 
 What the admin sees (Results step):
 
@@ -652,5 +718,7 @@ reasonable time. Whole-university runs are a stretch goal.
 
 - Spreadsheet library for `.xlsx` I/O (SheetJS vs. ExcelJS) -- decide in M6;
   CSV is the fallback.
-- The 10% minimum difference between options is a starting guess; adjust
-  it if the department sample shows options that look too alike.
+- The 10% minimum difference between options: kept at 10% in M4 (on the
+  EWU terms results are 17-67% apart even without the penalty, so it never
+  binds there; see "Multiple results"). Revisit on `samples/department`
+  (M6) if options there look too alike.
