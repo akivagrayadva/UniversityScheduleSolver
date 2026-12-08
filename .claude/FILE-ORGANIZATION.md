@@ -143,7 +143,8 @@ src/
 |   |-- cost.test.ts             (exists)
 |   |-- minConflicts.ts          (exists) M3  repair: conflicted (or, by the walk, any) section, best value by moveDelta
 |   |-- minConflicts.test.ts     (exists)
-|   |-- diversity.ts             M4
+|   |-- diversity.ts             (exists) M4  diversityPenalty: weight per section repeating an earlier option
+|   |-- diversity.test.ts        (exists)
 |   `-- solveMany.ts             M4
 |
 |-- compare/                     M4

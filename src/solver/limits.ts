@@ -10,8 +10,9 @@ import type { Priority } from "../model/types.ts";
  * How long one option may take on the benchmark laptop (Intel i5-1334U, on
  * battery: the slow case), in seconds, split between the search and the
  * repair (decided 2026-12-07). With the default 3 options that is about 30
- * seconds behind a progress bar, at worst; a typical real term takes well
- * under a second. Each phase's check budget below comes from its share.
+ * seconds behind a progress bar, at worst; a real EWU term takes 3-8
+ * seconds (measured 2026-12-08). Each phase's check budget below comes
+ * from its share.
  */
 export const SEARCH_TARGET_SECONDS = 5;
 export const REPAIR_TARGET_SECONDS = 5;
@@ -120,3 +121,17 @@ export const REPAIR_STALL_MOVES_PER_SECTION = 10;
  * Moves still never raise the cost.
  */
 export const REPAIR_WALK_CHANCE = 0.3;
+
+/**
+ * Multiple results (diversity.ts): the soft cost, per section, of placing
+ * a section where an earlier option had it (same slot and instructor).
+ * Equal to one Low violation and below one Medium (5) or High (20)
+ * violation, so the solver never gives up a whole Medium or High violation
+ * for novelty. It can trade fractions of one: a roomFit cost of 0.2 at
+ * Medium is also 1. 0 turns the penalty off.
+ *
+ * A starting value (2026-12-08). Without any penalty, different seeds
+ * already give EWU schedules 17-67% apart (PLAN.md, Open decisions); M4
+ * step 4 measures what the penalty adds, and what it costs in soft cost.
+ */
+export const DIVERSITY_WEIGHT = 1;
