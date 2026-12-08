@@ -147,3 +147,26 @@ export const REPAIR_WALK_CHANCE = 0.3;
  * then the next seed with and without the penalty, and compare.
  */
 export const DIVERSITY_WEIGHT = 1;
+
+/**
+ * Multiple results (solveMany.ts): an option must differ from every other
+ * option in at least this percentage of the sections (rounded up, and
+ * never fewer than 1), by diffSchedules' count: a new slot or instructor.
+ * A result closer than that to one already kept is discarded and the next
+ * seed tried. A whole number of percent, so the arithmetic is exact (in
+ * floating point, 0.1 x 30 rounds up to 4 sections, not 3).
+ *
+ * PLAN's starting guess. Measured 2026-12-08 (PLAN.md, Open decisions):
+ * plain reseeds of the EWU terms are already 17-67% apart, so this never
+ * binds there; it guards small or tight problems.
+ */
+export const OPTION_MIN_DIFFERENCE_PERCENT = 10;
+
+/**
+ * Multiple results: the most solves a batch may make, per option asked
+ * for, kept or discarded (decided 2026-12-08). With 3 options that is 6
+ * solves: about a minute at worst on the benchmark laptop (10 seconds
+ * each), and only when most results are discarded, which on real terms
+ * none were.
+ */
+export const OPTION_SOLVES_PER_OPTION = 2;

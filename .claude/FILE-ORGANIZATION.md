@@ -145,7 +145,8 @@ src/
 |   |-- minConflicts.test.ts     (exists)
 |   |-- diversity.ts             (exists) M4  diversityPenalty: weight per section repeating an earlier option
 |   |-- diversity.test.ts        (exists)
-|   `-- solveMany.ts             M4
+|   |-- solveMany.ts             (exists) M4  N distinct options: seeds in order, penalty, 10% rule, 2N solves at most, ranked
+|   `-- solveMany.test.ts        (exists)
 |
 |-- compare/                     M4
 |   |-- diffSchedules.ts         (exists) differs (slot or instructor, not room), diffSchedules
