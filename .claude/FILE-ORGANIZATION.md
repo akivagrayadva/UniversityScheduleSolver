@@ -117,7 +117,7 @@ src/
 |       |-- blackoutAvoid.ts     (exists)
 |       |-- instructorPreference.ts (exists)
 |       |-- roomFit.ts           (exists)
-|       |-- sectionSpread.ts
+|       |-- sectionSpread.ts     (exists)
 |       `-- takeTogetherOverlap.ts
 |
 |-- checker/                     M1
