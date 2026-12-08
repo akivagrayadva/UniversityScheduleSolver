@@ -42,6 +42,9 @@ export interface Constraint {
   localCost(section: SectionId, value: Value, schedule: Schedule, problem: Problem): number;
 }
 
+/** A soft rule: one the Settings tab can weigh, so its id is a soft id. */
+export type SoftConstraint = Constraint & { id: SoftConstraintId; kind: "soft" };
+
 /**
  * What a rule finds wrong with a placement: a message for the admin (cost
  * 1), or, for a soft rule with a cost of its own (e.g. roomFit's empty-seat
@@ -106,8 +109,8 @@ export function unaryHardConstraint(
 export function unarySoftConstraint(
   id: SoftConstraintId,
   problemWith: (section: Section, value: Value, problem: Problem) => Finding | null,
-): Constraint {
-  return unaryConstraint("soft", id, problemWith);
+): SoftConstraint {
+  return { ...unaryConstraint("soft", id, problemWith), id, kind: "soft" };
 }
 
 /** A section together with where the schedule puts it. */
@@ -189,8 +192,8 @@ export function pairHardConstraint(
 export function pairSoftConstraint(
   id: SoftConstraintId,
   problemWithPair: (a: Placed, b: Placed, problem: Problem) => Finding | null,
-): Constraint {
-  return pairConstraint("soft", id, problemWithPair);
+): SoftConstraint {
+  return { ...pairConstraint("soft", id, problemWithPair), id, kind: "soft" };
 }
 
 /**

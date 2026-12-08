@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { checkSchedule } from "../checker/checkSchedule.ts";
 import type { Problem, Schedule } from "../model/types.ts";
-import { ewuReference, tinyProblem, type EwuTerm } from "../testing/problem.ts";
+import { ewuReference, hardOnly, tinyProblem, type EwuTerm } from "../testing/problem.ts";
 import { createRng } from "../util/rng.ts";
 import { RESTART_FIRST_ATTEMPT_CHECKS, RESTART_GROWTH } from "./limits.ts";
 import { prune } from "./prune.ts";
@@ -44,7 +44,7 @@ describe("searchWithRestarts", () => {
       const results = runs(term);
       for (const result of results) {
         expect(result.status).toBe("complete");
-        expect(checkSchedule(result.schedule, problem)).toEqual([]);
+        expect(hardOnly(checkSchedule(result.schedule, problem))).toEqual([]);
       }
     },
     30_000, // ten real solves: a few seconds normally, longer under coverage measurement
@@ -84,7 +84,7 @@ describe("searchWithRestarts", () => {
     expect(result.status).toBe("outOfBudget");
     expect(result.attempts).toBe(4);
     expect(result.schedule.size).toBeGreaterThan(0);
-    const partialProblems = checkSchedule(result.schedule, problem).filter((v) => v.constraint !== "unscheduled");
+    const partialProblems = hardOnly(checkSchedule(result.schedule, problem)).filter((v) => v.constraint !== "unscheduled");
     expect(partialProblems).toEqual([]);
   });
 

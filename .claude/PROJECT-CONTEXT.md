@@ -195,7 +195,7 @@ end
 
 ### What Works
 
-**Milestones 1 and 2 are complete** (M2 on 2026-12-01). 498 tests in 38 files pass;
+**Milestones 1 and 2 are complete** (M2 on 2026-12-01). 499 tests in 38 files pass;
 coverage 99.9% statements, 100% branches, 99.4% functions, 99.8% lines.
 `npm run test:coverage`, `npm run lint` and `npm run build` pass; all
 tracked files are ASCII-only.
@@ -256,7 +256,9 @@ By folder. The pipeline runs top to bottom: raw input -> `validateInput`
     doc comment), the factories `unaryHardConstraint`,
     `unarySoftConstraint`, `pairHardConstraint` and `pairSoftConstraint`
     (thin wrappers around two private general ones; a soft rule's
-    `Finding` may carry a cost other than 1), and `whenTheyMeet`.
+    `Finding` may carry a cost other than 1), the `SoftConstraint` type
+    (a constraint whose id is a soft id, so Settings can be looked up
+    without a cast), and `whenTheyMeet`.
   - `hard/`: all 11 hard constraints, one file each, each with `check`,
     `localCost` and its own tests (7 unary, 3 binary, and
     `instructorMaxLoad`, the one global rule).
@@ -325,13 +327,14 @@ By folder. The pipeline runs top to bottom: raw input -> `validateInput`
   `RESTART_FIRST_ATTEMPT_CHECKS` (100,000: about twice a clean EWU pass),
   `RESTART_GROWTH` (1.5).
 - **`src/checker/checkSchedule.ts`:** an `"unscheduled"` violation per
-  unplaced section, then every hard constraint's `check()`. Never uses
-  localCost or solver state.
+  unplaced section, then every hard constraint's `check()`, then every soft
+  constraint's `check()` (unweighted; rules set to Off are skipped). Never
+  uses localCost or solver state. No `kind: "hard"` violation = valid.
 - **`src/testing/`** (shared test helpers, excluded from coverage):
   `catalog.ts` (builders, ENG and BCHM fixtures), `validation.ts`
   (`emptyLog`, `run`, `ids`), `problem.ts` (`tinyInput`,
-  `tinyProblem(edit?)`, `tinyReference(name)`, `changed`, and for the
-  real department `ewuInput(term)`, `ewuReference(term)`).
+  `tinyProblem(edit?)`, `tinyReference(name)`, `changed`, `hardOnly`, and
+  for the real department `ewuInput(term)`, `ewuReference(term)`).
 - **Samples and docs:** `samples/tiny.json` (the ENG pathway dataset) and
   `samples/tiny.expected.json` (blocked slots, depths, the tie-break
   course order, all 36 pairs, two reference schedules with time-based slot

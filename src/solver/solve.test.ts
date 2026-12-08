@@ -7,6 +7,7 @@ import tiny from "../../samples/tiny.json";
 import { checkSchedule } from "../checker/checkSchedule.ts";
 import { buildProblem } from "../io/buildProblem.ts";
 import { validateInput } from "../io/validateInput.ts";
+import { hardOnly } from "../testing/problem.ts";
 import { prune } from "./prune.ts";
 import { solve, type SolveOptions } from "./solve.ts";
 
@@ -27,11 +28,11 @@ describe("solve: input -> validateInput -> buildProblem -> solve", () => {
     ["the real ewu-fall-2025 term", { ...ewuCatalog, ...ewuFall2025 }],
     ["the real ewu-winter-2026 term", { ...ewuCatalog, ...ewuWinter2026 }],
     ["the real ewu-spring-2026 term (M2's acceptance case)", { ...ewuCatalog, ...ewuSpring2026 }],
-  ] as const)("schedules every section of %s with zero violations", (_name, raw) => {
+  ] as const)("schedules every section of %s with zero hard violations", (_name, raw) => {
     const { problem, result } = solveRaw(raw);
     expect(result.status).toBe("complete");
     expect(result.schedule.size).toBe(problem.input.sections.length);
-    expect(result.violations).toEqual([]);
+    expect(hardOnly(result.violations)).toEqual([]);
   });
 
   it("reports violations from the independent checker, not the solver's own bookkeeping", () => {
@@ -44,7 +45,7 @@ describe("solve: input -> validateInput -> buildProblem -> solve", () => {
     const { problem, result } = solveRaw(twoSlots);
     expect(result.status).toBe("exhausted");
     expect(result.violations).toEqual(checkSchedule(result.schedule, problem));
-    expect(result.violations.map((v) => v.constraint)).toEqual(["unscheduled", "unscheduled", "unscheduled"]);
+    expect(hardOnly(result.violations).map((v) => v.constraint)).toEqual(["unscheduled", "unscheduled", "unscheduled"]);
   });
 
   it("gives the same result for the same seed", () => {
@@ -65,7 +66,7 @@ describe("solve: input -> validateInput -> buildProblem -> solve", () => {
         reasons: [{ rule: "roomCapacity", count: 108, example: "ENG 101-01 has 100 students, but Hall A seats 80" }],
       },
     ]);
-    expect(result.violations.map((v) => `${v.constraint}: ${v.sections.join(", ")}`)).toEqual(["unscheduled: ENG 101-01"]);
+    expect(hardOnly(result.violations).map((v) => `${v.constraint}: ${v.sections.join(", ")}`)).toEqual(["unscheduled: ENG 101-01"]);
   });
 
   it("traces pruning first, then the search, with steps in order", () => {

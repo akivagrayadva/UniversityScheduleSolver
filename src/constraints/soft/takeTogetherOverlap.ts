@@ -3,7 +3,7 @@ import { weeklyTimesOverlap } from "../../model/slotOverlap.ts";
 import { takeTogetherPairs, type CoursePair } from "../../model/takeTogetherPairs.ts";
 import type { CourseId, Violation } from "../../model/types.ts";
 import { mustGet } from "../../util/maps.ts";
-import { whenTheyMeet, type Constraint, type Placed } from "../constraint.ts";
+import { whenTheyMeet, type Placed, type SoftConstraint } from "../constraint.ts";
 
 /**
  * Keep courses a student could take in the same term apart (PLAN.md,
@@ -20,7 +20,7 @@ import { whenTheyMeet, type Constraint, type Placed } from "../constraint.ts";
  * overlapping tables. The agreement test then compares two independent
  * calculations of the most involved rule.
  */
-export const takeTogetherOverlap: Constraint = {
+export const takeTogetherOverlap: SoftConstraint = {
   id: "takeTogetherOverlap",
   kind: "soft",
   scope: "binary",

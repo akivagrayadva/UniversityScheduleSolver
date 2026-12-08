@@ -1,4 +1,4 @@
-import type { Constraint } from "./constraint.ts";
+import type { SoftConstraint } from "./constraint.ts";
 import { blackoutAvoid } from "./soft/blackoutAvoid.ts";
 import { instructorPreference } from "./soft/instructorPreference.ts";
 import { primeTime } from "./soft/primeTime.ts";
@@ -15,7 +15,7 @@ import { takeTogetherOverlap } from "./soft/takeTogetherOverlap.ts";
  * Kept out of constraint.ts for the same reason as HARD_CONSTRAINTS: the
  * soft/*.ts files import their factory from constraint.ts.
  */
-export const SOFT_CONSTRAINTS: readonly Constraint[] = [
+export const SOFT_CONSTRAINTS: readonly SoftConstraint[] = [
   primeTime,
   blackoutAvoid,
   instructorPreference,

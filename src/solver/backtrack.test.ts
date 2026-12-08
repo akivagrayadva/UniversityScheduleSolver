@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { checkSchedule } from "../checker/checkSchedule.ts";
 import { HARD_CONSTRAINTS } from "../constraints/hardConstraints.ts";
 import type { Problem, Schedule, SectionId, Value } from "../model/types.ts";
-import { ewuReference, tinyProblem, tinyReference } from "../testing/problem.ts";
+import { ewuReference, hardOnly, tinyProblem, tinyReference } from "../testing/problem.ts";
 import { mustGet } from "../util/maps.ts";
 import { createRng } from "../util/rng.ts";
 import { backtrack, forwardCheck, type BacktrackOptions } from "./backtrack.ts";
@@ -41,7 +41,7 @@ describe("backtrack (plain: no forward checking yet)", () => {
     const result = search(problem);
     expect(result.status).toBe("complete");
     expect(result.schedule.size).toBe(9);
-    expect(checkSchedule(result.schedule, problem)).toEqual([]);
+    expect(hardOnly(checkSchedule(result.schedule, problem))).toEqual([]);
   });
 
   // Real terms are tested in restarts.test.ts and solve.test.ts: whether
@@ -77,7 +77,7 @@ describe("backtrack (plain: no forward checking yet)", () => {
     const result = search(twoSlots);
     expect(result.status).toBe("exhausted");
     expect(result.schedule.size).toBe(6);
-    expect(checkSchedule(result.schedule, twoSlots).map((v) => `${v.constraint}: ${v.sections.join(", ")}`)).toEqual([
+    expect(hardOnly(checkSchedule(result.schedule, twoSlots)).map((v) => `${v.constraint}: ${v.sections.join(", ")}`)).toEqual([
       "unscheduled: ENG 202-01",
       "unscheduled: ENG 302-01",
       "unscheduled: ENG 350-01",
@@ -189,7 +189,7 @@ describe("backtrack with forward checking", () => {
   ] as const)("schedules every section of %s, and the checker agrees", (_name, problem) => {
     const result = searchFc(problem);
     expect(result.status).toBe("complete");
-    expect(checkSchedule(result.schedule, problem)).toEqual([]);
+    expect(hardOnly(checkSchedule(result.schedule, problem))).toEqual([]);
   });
 
   it("counts forward checking's re-tests as checks, on top of one per value tried", () => {
@@ -207,7 +207,7 @@ describe("backtrack with forward checking", () => {
     const result = searchFc(twoSlots);
     expect(result.status).toBe("exhausted");
     expect(result.schedule.size).toBe(6);
-    expect(checkSchedule(result.schedule, twoSlots).map((v) => v.constraint)).toEqual(["unscheduled", "unscheduled", "unscheduled"]);
+    expect(hardOnly(checkSchedule(result.schedule, twoSlots)).map((v) => v.constraint)).toEqual(["unscheduled", "unscheduled", "unscheduled"]);
   });
 
   it("records a value forward checking rejects as placed, then given up, naming the section it would empty", () => {

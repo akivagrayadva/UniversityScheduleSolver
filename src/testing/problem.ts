@@ -14,7 +14,7 @@ import tiny from "../../samples/tiny.json";
 import tinyExpected from "../../samples/tiny.expected.json";
 import { buildProblem } from "../io/buildProblem.ts";
 import { validateInput } from "../io/validateInput.ts";
-import type { Problem, Schedule, SectionId, ValidInput, Value } from "../model/types.ts";
+import type { Problem, Schedule, SectionId, ValidInput, Value, Violation } from "../model/types.ts";
 
 /** samples/tiny.json, validated. */
 export function tinyInput(): ValidInput {
@@ -77,6 +77,14 @@ export function ewuInput(term: EwuTerm): ValidInput {
 /** One real term's published timetable, with the Problem it belongs to. */
 export function ewuReference(term: EwuTerm): { problem: Problem; schedule: Schedule } {
   return { problem: buildProblem(ewuInput(term)), schedule: toSchedule(EWU_TERMS[term].expected.assignments) };
+}
+
+/**
+ * Only the hard violations (unscheduled sections included). For tests about
+ * whether a schedule is valid, now that the checker also reports soft costs.
+ */
+export function hardOnly(violations: Violation[]): Violation[] {
+  return violations.filter((violation) => violation.kind === "hard");
 }
 
 /** A copy of `schedule` with one section's slot, room and/or instructor changed. */
