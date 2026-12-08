@@ -1,3 +1,5 @@
+import type { Priority } from "../model/types.ts";
+
 /**
  * Every tunable number the solver uses, in one place (PROJECT-CONTEXT,
  * Decisions). Change them here, never inside solver code; each says what
@@ -50,3 +52,21 @@ export const RESTART_FIRST_ATTEMPT_CHECKS = 100_000;
  * a first cap that is too small for a larger problem corrects itself.
  */
 export const RESTART_GROWTH = 1.5;
+
+/**
+ * Cost (cost.ts): how much one unit of each soft rule's cost counts, by
+ * the priority the Settings tab gives it (PLAN.md, Soft constraints). High
+ * is 4 times Medium and 20 times Low, so a High rule dominates without
+ * making lower ones irrelevant. Off rules are skipped entirely.
+ */
+export const PRIORITY_WEIGHTS: Readonly<Record<Priority, number>> = { Off: 0, Low: 1, Medium: 5, High: 20 };
+
+/**
+ * Cost: soft costs closer than this count as equal when two schedules are
+ * compared. Soft costs are fractions (room fit, take-together), so two
+ * totals that are really equal can differ in the 15th decimal place from
+ * adding in a different order; without this, rounding noise would decide
+ * which counts as better. Far below any real difference (the smallest
+ * nonzero weight is 1).
+ */
+export const SOFT_COST_EPSILON = 1e-9;
