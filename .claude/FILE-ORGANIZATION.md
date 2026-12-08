@@ -171,8 +171,13 @@ src/
 |   |-- solver.worker.ts         (exists) the Web Worker hookup only: message in -> runBatch -> messages out
 |   `-- solver.worker.test.ts    (exists) loads the worker in Node with a stand-in `self`
 |
-`-- ui/                          M5  React components for the wizard
-    `-- App.tsx                  (exists) Placeholder shell
+`-- ui/                          M5  React components for the wizard (logic in plain .ts files, tested in Node)
+    |-- App.tsx                  (exists) the wizard: remembers the step; validates what was loaded
+    |-- App.test.tsx             (exists)
+    |-- LoadStep.tsx             (exists) step 1: bundled sample, JSON upload, template download
+    |-- LoadStep.test.tsx        (exists)
+    |-- inputSources.ts          (exists) BUNDLED_SAMPLES, parseInputFile, templateHref
+    `-- inputSources.test.ts     (exists)
 ```
 
 Test files are shown for `model/` only to illustrate the pattern; every
