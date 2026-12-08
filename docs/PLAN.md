@@ -422,7 +422,10 @@ Each step is its own file in `src/solver/`; `solve.ts` only orchestrates.
      best partial schedule and minimize the cost (hard first, then soft);
      unscheduled sections count as conflicted, so placing them is a move.
    - **A move:** pick a seeded-random section involved in a violation (hard
-     ones first, then soft), try every value in its pruned domain (one
+     ones first, then soft), or, with chance `REPAIR_WALK_CHANCE`, any
+     placeable section: the move that unblocks an improvement can belong to
+     a section with no cost of its own (a free course in a room another
+     section needs). Try every value in its pruned domain (one
      check each, scored with `localCost` through `cost.ts`), and take the
      best, ties broken by the seed; moves that leave the cost unchanged
      are allowed, to cross flat stretches. Unplaceable sections stay

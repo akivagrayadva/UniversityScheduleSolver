@@ -70,3 +70,23 @@ export const PRIORITY_WEIGHTS: Readonly<Record<Priority, number>> = { Off: 0, Lo
  * nonzero weight is 1).
  */
 export const SOFT_COST_EPSILON = 1e-9;
+
+/**
+ * Repair (minConflicts.ts): give up after this many moves per section
+ * without finding a better schedule. Per section rather than a fixed count,
+ * so it scales from tiny (9 sections: 90 moves) to a real term (about 46:
+ * about 460) to a whole department, without retuning. The repair also
+ * stops at zero cost or when the option's check budget runs out.
+ */
+export const REPAIR_STALL_MOVES_PER_SECTION = 10;
+
+/**
+ * Repair: the chance that a move picks from every placeable section, not
+ * only those in a violation. On tiny, repair got stuck when the one move
+ * that would free a room belonged to a section with no cost of its own
+ * (a free-riding intro course), which is never in a violation. Measured
+ * over 50 seeds: without this, 7 (5 slots) and 18 (4 slots) of 50 stopped
+ * short of the optimum; at 0.3, 0 and 5; with REPAIR_RUNS as well, 0 and 0.
+ * Moves still never raise the cost.
+ */
+export const REPAIR_WALK_CHANCE = 0.3;

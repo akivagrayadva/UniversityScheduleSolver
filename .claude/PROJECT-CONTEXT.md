@@ -195,7 +195,7 @@ end
 
 ### What Works
 
-**Milestones 1 and 2 are complete** (M2 on 2026-12-01). 513 tests in 39 files pass;
+**Milestones 1 and 2 are complete** (M2 on 2026-12-01). 522 tests in 40 files pass;
 coverage 99.9% statements, 100% branches, 99.4% functions, 99.8% lines.
 `npm run test:coverage`, `npm run lint` and `npm run build` pass; all
 tracked files are ASCII-only.
@@ -337,6 +337,17 @@ By folder. The pipeline runs top to bottom: raw input -> `validateInput`
   department's own timetables by our cost model (fall 2,114 vs 3,343;
   winter 2,360 vs 2,704; spring 2,934 vs 3,441), which does not see real
   preferences, enrollments or campus travel.
+- **`src/solver/minConflicts.ts`** (M3, in progress): repair from the
+  search's schedule. A move picks a seeded-random section with a hard
+  problem, else soft cost, or (chance `REPAIR_WALK_CHANCE`) any placeable
+  section; tries its pruned values with `moveDelta`; takes the best, with
+  staying put always a candidate, so the cost never rises. Exact running
+  total (equals `scheduleCost`), one `repair` event per move, stops at
+  zero cost, its budget, or `REPAIR_STALL_MOVES_PER_SECTION` x sections
+  without a new best. A single run reaches tiny's 5-slot optimum for every
+  seed; the 4-slot optimum needs `REPAIR_RUNS` (next piece). A repair
+  check costs about 20 times a search check, so repair gets its own
+  budget (next piece).
 - **`src/solver/limits.ts`:** `TARGET_SECONDS_PER_OPTION` (10),
   `DEFAULT_CHECK_BUDGET` (14,000,000: measured on battery 2026-12-01,
   slowest trapped-attempt rate 1.79 million checks/s x 10 s x 0.8; the
