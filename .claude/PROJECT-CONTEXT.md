@@ -195,7 +195,7 @@ end
 
 ### What Works
 
-**Milestones 1 and 2 are complete** (M2 on 2026-12-01). 499 tests in 38 files pass;
+**Milestones 1 and 2 are complete** (M2 on 2026-12-01). 510 tests in 39 files pass;
 coverage 99.9% statements, 100% branches, 99.4% functions, 99.8% lines.
 `npm run test:coverage`, `npm run lint` and `npm run build` pass; all
 tracked files are ASCII-only.
@@ -320,12 +320,21 @@ By folder. The pipeline runs top to bottom: raw input -> `validateInput`
   events) and violations from `checkSchedule`. Only orchestrates: prune ->
   restarts -> checker; score is 0 until M3. Tested end to end from raw
   JSON: tiny (5 and 4 slots) and both EWU terms solve with zero violations.
+- **`src/solver/cost.ts`** (M3): `Cost` = `{ hard, soft }`;
+  `scheduleCost` (from the checker; soft x priority weight),
+  `compareCost` (hard first, soft within `SOFT_COST_EPSILON` ties),
+  `valueScore` (weighted soft localCost, for value ordering) and
+  `moveDelta` (exactly how the total changes when one section moves:
+  localCost differences for unary and pair rules, check() before and after
+  for `instructorMaxLoad`, whose localCost difference is not a true
+  change). Exactness is tested on random and real moves.
 - **`src/solver/limits.ts`:** `TARGET_SECONDS_PER_OPTION` (10),
   `DEFAULT_CHECK_BUDGET` (14,000,000: measured on battery 2026-12-01,
   slowest trapped-attempt rate 1.79 million checks/s x 10 s x 0.8; the
   comment says how to re-measure),
   `RESTART_FIRST_ATTEMPT_CHECKS` (100,000: about twice a clean EWU pass),
-  `RESTART_GROWTH` (1.5).
+  `RESTART_GROWTH` (1.5), `PRIORITY_WEIGHTS` (Off 0, Low 1, Medium 5,
+  High 20), `SOFT_COST_EPSILON` (1e-9).
 - **`src/checker/checkSchedule.ts`:** an `"unscheduled"` violation per
   unplaced section, then every hard constraint's `check()`, then every soft
   constraint's `check()` (unweighted; rules set to Off are skipped). Never
@@ -334,7 +343,8 @@ By folder. The pipeline runs top to bottom: raw input -> `validateInput`
   `catalog.ts` (builders, ENG and BCHM fixtures), `validation.ts`
   (`emptyLog`, `run`, `ids`), `problem.ts` (`tinyInput`,
   `tinyProblem(edit?)`, `tinyReference(name)`, `changed`, `hardOnly`, and
-  for the real department `ewuInput(term)`, `ewuReference(term)`).
+  for the real department `ewuInput(term)`, `ewuReference(term)`; for
+  invariant tests `richTinyProblem()`, `randomSchedule`, `shaken`).
 - **Samples and docs:** `samples/tiny.json` (the ENG pathway dataset) and
   `samples/tiny.expected.json` (blocked slots, depths, the tie-break
   course order, all 36 pairs, two reference schedules with time-based slot

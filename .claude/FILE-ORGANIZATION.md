@@ -139,7 +139,8 @@ src/
 |   |-- restarts.ts              (exists) attempts with growing caps and their own seeds
 |   |-- restarts.test.ts         (exists)
 |   |-- limits.ts                (exists) Every tunable solver number (check budget, ...)
-|   |-- cost.ts                  M3
+|   |-- cost.ts                  (exists) M3  scheduleCost, compareCost, valueScore, moveDelta (exact)
+|   |-- cost.test.ts             (exists)
 |   |-- minConflicts.ts          M3
 |   |-- diversity.ts             M4
 |   `-- solveMany.ts             M4
@@ -156,7 +157,8 @@ src/
 |-- testing/                     Shared test helpers (excluded from coverage)
 |   |-- catalog.ts               (exists) Course/prereq builders, ENG and BCHM fixtures
 |   |-- validation.ts            (exists) emptyLog, run, ids for validation tests
-|   `-- problem.ts               (exists) tinyProblem, tinyReference, changed, hardOnly, ewuInput, ewuReference
+|   `-- problem.ts               (exists) tinyProblem, tinyReference, changed, hardOnly, ewuInput, ewuReference,
+|                                         richTinyProblem, randomSchedule, shaken
 |
 |-- worker/                      M5
 |   `-- solver.worker.ts
