@@ -141,7 +141,7 @@ src/
 |   |-- limits.ts                (exists) Every tunable solver number (check budget, ...)
 |   |-- cost.ts                  (exists) M3  scheduleCost, compareCost, valueScore, moveDelta (exact)
 |   |-- cost.test.ts             (exists)
-|   |-- minConflicts.ts          (exists) M3  repair: conflicted (or, by the walk, any) section, best value by moveDelta
+|   |-- minConflicts.ts          (exists) M3  repair: conflicted (or, by the walk, any) section, best value by moveDelta (+ optional penalty, M4)
 |   |-- minConflicts.test.ts     (exists)
 |   |-- diversity.ts             (exists) M4  diversityPenalty: weight per section repeating an earlier option
 |   |-- diversity.test.ts        (exists)

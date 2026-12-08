@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
+import { diffSchedules } from "../compare/diffSchedules.ts";
 import type { Problem, Schedule } from "../model/types.ts";
 import type { TraceEvent } from "../trace/trace.ts";
 import { ewuReference, tinyProblem, tinyReference } from "../testing/problem.ts";
 import { createRng } from "../util/rng.ts";
 import { backtrack } from "./backtrack.ts";
 import { scheduleCost, type Cost } from "./cost.ts";
+import { diversityPenalty, type DiversityPenalty } from "./diversity.ts";
 import { REPAIR_CHECK_BUDGET, REPAIR_STALL_MOVES_PER_SECTION, REPAIR_WALK_CHANCE, SEARCH_CHECK_BUDGET } from "./limits.ts";
 import { minConflicts, type RepairOptions } from "./minConflicts.ts";
 import { prune } from "./prune.ts";
@@ -125,5 +127,62 @@ describe("minConflicts", () => {
     expect(noBudget.cost).toEqual(startCost);
     const noPatience = repair(problem, start, 1, { stallMovesPerSection: 0 });
     expect(noPatience.moves).toBe(0);
+  });
+});
+
+describe("minConflicts with a diversity penalty", () => {
+  /** The penalty over a whole schedule: summed over its placed sections. */
+  const penaltyTotal = (penalty: DiversityPenalty, schedule: Schedule) =>
+    [...schedule].reduce((sum, [section, value]) => sum + penalty(section, value), 0);
+
+  // The tests below that repair a real term take a few seconds, longer under coverage measurement.
+  const REAL_TERM_TIMEOUT = 30_000;
+
+  it(
+    "changes nothing when the penalty is zero everywhere (option 1)",
+    () => {
+      for (const { problem, start, budget } of [
+        { problem: tinyReference("fourSlots").problem, start: searched(tinyReference("fourSlots").problem, 2), budget: {} },
+        // Equality needs no long repair.
+        { problem: ewuReference("fall-2025").problem, start: searched(ewuReference("fall-2025").problem, 1), budget: { checkBudget: 10_000 } },
+      ]) {
+        const plain = repair(problem, start, 4, budget);
+        const zero = repair(problem, start, 4, { ...budget, penalty: diversityPenalty([], 1) });
+        expect(zero).toEqual(plain);
+      }
+    },
+    REAL_TERM_TIMEOUT,
+  );
+
+  it(
+    "keeps an exact running total: its cost equals scheduleCost plus the penalty of what it returns",
+    () => {
+      for (const { problem, earlier, start } of [
+        { problem: tinyReference("fourSlots").problem, earlier: searched(tinyReference("fourSlots").problem, 1), start: searched(tinyReference("fourSlots").problem, 2) },
+        { problem: ewuReference("fall-2025").problem, earlier: searched(ewuReference("fall-2025").problem, 2), start: searched(ewuReference("fall-2025").problem, 1) },
+      ]) {
+        const penalty = diversityPenalty([earlier], 1);
+        const result = repair(problem, start, 1, { ...QUICK, penalty });
+        const real = scheduleCost(result.schedule, problem);
+        expect(result.cost.hard).toBe(real.hard);
+        expect(result.cost.soft).toBeCloseTo(real.soft + penaltyTotal(penalty, result.schedule), 6);
+      }
+    },
+    REAL_TERM_TIMEOUT,
+  );
+
+  it("moves sections away from an earlier option, even from a schedule with no real cost, without giving up quality (tiny, 5 slots)", () => {
+    // Starting from the earlier option itself (cost 0), nothing is in a real
+    // violation: only the penalty makes sections worth moving (walk off, so
+    // only "conflicted" sections are picked). A takeTogether overlap costs at
+    // least 10 on tiny (weight 0.5 x High 20), so a penalty of 1 never buys one.
+    const { problem, schedule: earlier } = tinyReference("fiveSlots");
+    expect(repair(problem, earlier, 1, { walkChance: 0 }).moves).toBe(0);
+    for (const seed of SEEDS) {
+      const result = repair(problem, earlier, seed, { walkChance: 0, penalty: diversityPenalty([earlier], 1) });
+      expect(scheduleCost(result.schedule, problem), `seed ${seed}`).toEqual({ hard: 0, soft: 0 });
+      expect(diffSchedules(earlier, result.schedule, problem).different, `seed ${seed}`).toBeGreaterThanOrEqual(5);
+      for (const event of result.events) expect(costsOf(event)[1].hard).toBe(0);
+    }
   });
 });
