@@ -653,4 +653,12 @@ reasonable time. Whole-university runs are a stretch goal.
 - Spreadsheet library for `.xlsx` I/O (SheetJS vs. ExcelJS) -- decide in M6;
   CSV is the fallback.
 - The 10% minimum difference between options is a starting guess; adjust
-  it if the department sample shows options that look too alike.
+  it if the department sample shows options that look too alike. First
+  measurement (2026-12-08, M4 step 2, plain `solve` with no diversity
+  penalty, seeds compared in pairs; a section counts as different if its
+  slot or instructor changed): the EWU terms' results are 17-67% apart
+  (median 41-52%) and tiny's 56-100%, so no pair of 135 fell below 10%.
+  Counting room changes too, nearly every section "differs" (EWU's rooms
+  are interchangeable stand-ins). 9-11 sections per EWU term can never
+  differ (one slot and instructor possible), capping a difference at
+  76-81%.

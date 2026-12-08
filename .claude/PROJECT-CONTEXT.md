@@ -327,8 +327,9 @@ By folder. The pipeline runs top to bottom: raw input -> `validateInput`
   violations from `checkSchedule`. Tested end to end from raw JSON: tiny
   reaches eng-pathway's optimum (0 with 5 slots, 20 with 4) for seeds
   1-10; all three EWU terms with zero hard violations; repair lowers EWU's
-  soft cost. A full real-term solve takes about 3 s; tests about real
-  terms use a short repair budget.
+  soft cost. A full real-term solve takes 3-8 s on battery (fall and
+  winter about 3.5 s, spring up to 7.9 s; measured 2026-12-08); tests
+  about real terms use a short repair budget.
 - **`src/solver/cost.ts`** (M3): `Cost` = `{ hard, soft }`;
   `scheduleCost` (from the checker; soft x priority weight),
   `compareCost` (hard first, soft within `SOFT_COST_EPSILON` ties),
@@ -666,7 +667,9 @@ pipeline", "Transparency").
   minConflicts has run on real and impossible data.
 - **Spreadsheet library (M6):** SheetJS vs. ExcelJS; CSV is the fallback.
 - **Option difference threshold (M4):** 10% is a starting guess; tune it on
-  the department sample.
+  the department sample. Measured 2026-12-08 (PLAN.md, Open decisions):
+  plain reseeds are already 17-67% apart on EWU, so 10% never binds there;
+  it guards small or tight problems.
 
 ### Planned Features
 - See [../ROADMAP.md](../ROADMAP.md) for the full milestone breakdown
@@ -714,9 +717,9 @@ Already in place for M4:
   hard first, then soft).
 - The soft-cost hooks a diversity penalty would join: `valueScore`
   (value ordering) and `moveDelta` (repair), both in `cost.ts`.
-- A real-term option takes about 3 s on the benchmark laptop (5 s search
-  + 5 s repair budgets at worst); 3 options are about 10 s typical, 30 s
-  at worst.
+- A real-term option takes 3-8 s on the benchmark laptop on battery (5 s
+  search + 5 s repair budgets at worst); 3 options are about 10-25 s
+  typical, 30 s at worst (60 s if every option needs a retry).
 
 To settle in the M4 planning step:
 - **How the diversity penalty enters the cost:** a soft term in
