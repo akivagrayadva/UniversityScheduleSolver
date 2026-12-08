@@ -147,7 +147,8 @@ src/
 |   `-- solveMany.ts             M4
 |
 |-- compare/                     M4
-|   `-- diffSchedules.ts
+|   |-- diffSchedules.ts         (exists) differs (slot or instructor, not room), diffSchedules
+|   `-- diffSchedules.test.ts    (exists)
 |
 |-- util/                        Generic, domain-free helpers only
 |   |-- rng.ts                   (exists)
