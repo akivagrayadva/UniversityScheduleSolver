@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { tinyReference } from "../testing/problem.ts";
-import { pairSoftConstraint, unarySoftConstraint } from "./constraint.ts";
+import type { Problem, Schedule } from "../model/types.ts";
+import { ewuReference, tinyProblem, tinyReference } from "../testing/problem.ts";
+import { mustGet } from "../util/maps.ts";
+import { createRng } from "../util/rng.ts";
+import { pairSoftConstraint, unarySoftConstraint, type Constraint } from "./constraint.ts";
+import { HARD_CONSTRAINTS } from "./hardConstraints.ts";
+import { SOFT_CONSTRAINTS } from "./softConstraints.ts";
 
 // The hard factories are tested through the 11 hard constraints. These two
 // made-up soft rules test what soft rules add: a kind of "soft" and a cost
@@ -64,4 +69,87 @@ describe("pairSoftConstraint", () => {
   it("is a soft, binary rule", () => {
     expect([anyOverlap.kind, anyOverlap.scope]).toEqual(["soft", "binary"]);
   });
+});
+
+// ---- The agreement rule, for every constraint --------------------------------
+
+const EVERY_RULE: readonly Constraint[] = [...HARD_CONSTRAINTS, ...SOFT_CONSTRAINTS];
+
+/**
+ * Tiny with something for every rule to find: plain tiny has one section per
+ * course (sectionSpread never fires), no Avoid window, no restricted room
+ * and no conflict group.
+ */
+const rich = tinyProblem((input) => {
+  const byId = new Map(input.sections.map((s) => [s.id, s]));
+  const copy = (id: string, newId: string) => ({ ...mustGet(byId, id), id: newId });
+  return {
+    ...input,
+    sections: [...input.sections, copy("ENG 201-01", "ENG 201-02"), copy("ENG 202-01", "ENG 202-02"), copy("ENG 202-01", "ENG 202-03")],
+    // A slot of another group (slotGroup) that partly overlaps MWF 11:00 and 12:00.
+    timeSlots: [...input.timeSlots, { id: "MW 11:30-12:45", group: "MW75", days: ["M", "W"], start: 690, end: 765, primeTime: true }],
+    blackouts: [...input.blackouts, { name: "Lunch", days: ["M", "W", "F"], start: 660, end: 720, rule: "Avoid" }], // blackoutAvoid
+    rooms: input.rooms.map((room) => (room.id === "Lab C" ? { ...room, restrictedTo: ["ENG 110"] } : room)), // roomRestriction
+    conflictGroups: [{ id: "Cohort", sections: ["ENG 202-01", "ENG 202-02", "ENG 350-01"] }], // conflictGroup
+  };
+});
+
+/** Every section, placed at a random (slot, room, instructor) from all of them, or left unplaced about 1 time in 8. */
+function randomSchedule(problem: Problem, seed: number): Schedule {
+  const rng = createRng(seed);
+  const { sections, timeSlots, rooms, instructors } = problem.input;
+  const schedule: Schedule = new Map();
+  for (const section of sections) {
+    if (rng.int(8) === 0) continue;
+    schedule.set(section.id, { slot: rng.pick(timeSlots).id, room: rng.pick(rooms).id, instructor: rng.pick(instructors).id });
+  }
+  return schedule;
+}
+
+/** A copy of a real timetable with `moves` sections sent to random values. */
+function shaken(problem: Problem, schedule: Schedule, seed: number, moves: number): Schedule {
+  const rng = createRng(seed);
+  const copy = new Map(schedule);
+  const { timeSlots, rooms, instructors } = problem.input;
+  for (let i = 0; i < moves; i++) {
+    copy.set(rng.pick([...copy.keys()]), { slot: rng.pick(timeSlots).id, room: rng.pick(rooms).id, instructor: rng.pick(instructors).id });
+  }
+  return copy;
+}
+
+/** The two sides of the agreement rule for one rule and one schedule. */
+function bothSides(rule: Constraint, schedule: Schedule, problem: Problem) {
+  const local = [...schedule].reduce((sum, [section, value]) => sum + rule.localCost(section, value, schedule, problem), 0);
+  const checked = rule.check(schedule, problem).reduce((sum, v) => sum + v.cost * v.sections.length, 0);
+  return { local, checked };
+}
+
+const CASES: { name: string; problem: Problem; schedule: Schedule }[] = [
+  ...Array.from({ length: 40 }, (_, i) => ({ name: `rich tiny, random seed ${i + 1}`, problem: rich, schedule: randomSchedule(rich, i + 1) })),
+  ...(["fall-2025", "winter-2026", "spring-2026"] as const).flatMap((term) => {
+    const { problem, schedule } = ewuReference(term);
+    return [
+      { name: `real ${term}`, problem, schedule },
+      ...[1, 2, 3].map((seed) => ({ name: `real ${term}, shaken ${seed}`, problem, schedule: shaken(problem, schedule, seed, 8) })),
+    ];
+  }),
+];
+
+describe("the agreement rule (PLAN.md), for every constraint", () => {
+  it.each(EVERY_RULE.map((rule) => [rule.id, rule] as const))(
+    "%s: summed localCost equals summed (violation cost x sections named), on every test schedule",
+    (_id, rule) => {
+      for (const { name, problem, schedule } of CASES) {
+        const { local, checked } = bothSides(rule, schedule, problem);
+        expect(local, name).toBeCloseTo(checked, 10);
+      }
+    },
+  );
+
+  it.each(EVERY_RULE.map((rule) => [rule.id, rule] as const))(
+    "%s: reports a violation in at least one test schedule, so its agreement isn't empty",
+    (_id, rule) => {
+      expect(CASES.some(({ problem, schedule }) => rule.check(schedule, problem).length > 0)).toBe(true);
+    },
+  );
 });

@@ -45,7 +45,7 @@ item is what gets dropped, never a core one.
 
 - [x] Soft constraints in `constraints/soft/` (prime time, blackout avoid, instructor preference, room fit, section spread)
 - [x] `constraints/soft/takeTogetherOverlap.ts`: weight x fractional section overlap per take-together pair
-- [ ] Test: the `localCost` terms add up to the same total as `check()` for every constraint
+- [x] Test: the `localCost` terms add up to the same total as `check()` for every constraint
 - [ ] `solver/cost.ts`: weighted cost (Off/Low/Medium/High -> 0/1/5/20)
 - [ ] `solver/minConflicts.ts`: soft-cost improvement and over-constrained fallback, using `localCost`
 - [ ] On `samples/tiny`: cost 0 with 5 slots, cost 1 with 4 slots (matches `eng-pathway.md`)

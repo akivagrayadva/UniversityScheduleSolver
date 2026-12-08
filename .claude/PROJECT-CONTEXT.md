@@ -195,7 +195,7 @@ end
 
 ### What Works
 
-**Milestones 1 and 2 are complete** (M2 on 2026-12-01). 464 tests in 38 files pass;
+**Milestones 1 and 2 are complete** (M2 on 2026-12-01). 498 tests in 38 files pass;
 coverage 99.9% statements, 100% branches, 99.4% functions, 99.8% lines.
 `npm run test:coverage`, `npm run lint` and `npm run build` pass; all
 tracked files are ASCII-only.
@@ -271,6 +271,12 @@ By folder. The pipeline runs top to bottom: raw input -> `validateInput`
     eng-pathway's layouts 0 / 1 / 3.5; the real EWU timetables cost
     164.3 / 132.4 / 169.1), each with `check`, `localCost` and its own tests.
   - `softConstraints.ts`: `SOFT_CONSTRAINTS`, all 6 in PLAN's order.
+  - **The agreement rule holds for all 17 constraints** (`constraint.test.ts`):
+    on 40 seeded random schedules over a richer tiny (extra sections, an
+    Avoid window, a restricted room, a conflict group, a partly overlapping
+    slot of another group) and the three real EWU timetables, plain and
+    shaken. Every rule also reports a violation somewhere, so no agreement
+    is empty; a planted localCost bug fails it on the first schedule.
 - **`src/trace/trace.ts`:** the `TraceEvent` type (PLAN's shape; a trace
   is a plain list). Prune events so far; search events come with
   backtracking.
@@ -363,9 +369,6 @@ By folder. The pipeline runs top to bottom: raw input -> `validateInput`
   checking step costs about a thousand cheap checks, so under the same
   check budget it gets far fewer steps than plain backtracking. M7's
   experiment must compare time as well as checks.
-- **The agreement rule is tested for `roomClash` and `instructorMaxLoad`
-  only** (unary constraints agree by construction). The general test over
-  every constraint is an M3 ROADMAP item.
 
 ### Decisions Made
 
