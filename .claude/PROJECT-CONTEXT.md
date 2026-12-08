@@ -195,7 +195,7 @@ end
 
 ### What Works
 
-**Milestones 1 and 2 are complete** (M2 on 2026-12-01). 427 tests in 31 files pass;
+**Milestones 1 and 2 are complete** (M2 on 2026-12-01). 444 tests in 35 files pass;
 coverage 99.9% statements, 100% branches, 99.4% functions, 99.8% lines.
 `npm run test:coverage`, `npm run lint` and `npm run build` pass; all
 tracked files are ASCII-only.
@@ -261,6 +261,10 @@ By folder. The pipeline runs top to bottom: raw input -> `validateInput`
     `localCost` and its own tests (7 unary, 3 binary, and
     `instructorMaxLoad`, the one global rule).
   - `hardConstraints.ts`: `HARD_CONSTRAINTS`, all 11 in PLAN's order.
+  - `soft/` (M3, in progress): `primeTime`, `blackoutAvoid`,
+    `instructorPreference` (exact slot; never for an instructor with no
+    preferences) and `roomFit` (empty-seat fraction), each with `check`,
+    `localCost` and its own tests.
 - **`src/trace/trace.ts`:** the `TraceEvent` type (PLAN's shape; a trace
   is a plain list). Prune events so far; search events come with
   backtracking.

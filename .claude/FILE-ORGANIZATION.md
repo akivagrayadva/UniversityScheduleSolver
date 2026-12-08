@@ -113,10 +113,10 @@ src/
 |   |   |-- conflictGroup.ts     (exists)
 |   |   `-- instructorMaxLoad.ts (exists)
 |   `-- soft/                    M3  One constraint per file
-|       |-- primeTime.ts
-|       |-- blackoutAvoid.ts
-|       |-- instructorPreference.ts
-|       |-- roomFit.ts
+|       |-- primeTime.ts         (exists)
+|       |-- blackoutAvoid.ts     (exists)
+|       |-- instructorPreference.ts (exists)
+|       |-- roomFit.ts           (exists)
 |       |-- sectionSpread.ts
 |       `-- takeTogetherOverlap.ts
 |
