@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { formatMessage } from "../io/tabs.ts";
 import { validateInput, type ValidationResult } from "../io/validateInput.ts";
+import type { BatchRequest } from "../worker/runBatch.ts";
 import { LoadStep } from "./LoadStep.tsx";
+import { ReviewStep } from "./ReviewStep.tsx";
 
 /** What was loaded, and what validation made of it. */
 interface Loaded {
@@ -17,6 +18,27 @@ interface Loaded {
  */
 export default function App() {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
+  const [request, setRequest] = useState<BatchRequest | null>(null);
+
+  function step() {
+    if (loaded === null) {
+      return <LoadStep onLoad={(name, raw) => setLoaded({ name, validation: validateInput(raw) })} />;
+    }
+    if (request === null) {
+      return (
+        <ReviewStep name={loaded.name} validation={loaded.validation} onSolve={setRequest} onBack={() => setLoaded(null)} />
+      );
+    }
+    // Stand-in until the solver is connected (M5 steps 5 and 6).
+    return (
+      <section>
+        <h2>Step 3: Results</h2>
+        <p>
+          Asked for {request.count} options from seed {request.seed}. The solver is connected in a later step.
+        </p>
+      </section>
+    );
+  }
 
   return (
     <main>
@@ -25,26 +47,7 @@ export default function App() {
         Build a weekly course schedule from a spreadsheet. Your data stays in
         this browser tab -- nothing is uploaded or stored.
       </p>
-      {loaded === null ? (
-        <LoadStep onLoad={(name, raw) => setLoaded({ name, validation: validateInput(raw) })} />
-      ) : (
-        // Step 2 (Review) grows from here (M5 step 4).
-        <section>
-          <h2>Loaded: {loaded.name}</h2>
-          {loaded.validation.errors.length === 0 ? (
-            <p>No problems found.</p>
-          ) : (
-            <ul>
-              {loaded.validation.errors.map((message, i) => (
-                <li key={i}>{formatMessage(message)}</li>
-              ))}
-            </ul>
-          )}
-          <button type="button" onClick={() => setLoaded(null)}>
-            Load a different file
-          </button>
-        </section>
-      )}
+      {step()}
     </main>
   );
 }

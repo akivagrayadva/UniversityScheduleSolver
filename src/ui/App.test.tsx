@@ -20,9 +20,19 @@ describe("App", () => {
     const user = userEvent.setup();
     render(<App />);
     await user.click(screen.getByRole("button", { name: "Load sample" }));
+    expect(screen.getByRole("heading", { name: "Step 2: Review" })).toBeDefined();
     expect(screen.getByText(/No problems found/)).toBeDefined();
     await user.click(screen.getByRole("button", { name: "Load a different file" }));
     expect(screen.getByRole("button", { name: "Load sample" })).toBeDefined();
+  });
+
+  it("goes from Review to Results with what the admin asked for", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(screen.getByRole("button", { name: "Load sample" }));
+    await user.click(screen.getByRole("button", { name: "Solve" }));
+    expect(screen.getByRole("heading", { name: "Step 3: Results" })).toBeDefined();
+    expect(screen.getByText(/Asked for 3 options from seed 1/)).toBeDefined();
   });
 
   it("shows validation's own plain-language message for a file with a mistake", async () => {

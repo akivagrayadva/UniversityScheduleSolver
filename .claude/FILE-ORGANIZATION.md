@@ -177,7 +177,11 @@ src/
     |-- LoadStep.tsx             (exists) step 1: bundled sample, JSON upload, template download
     |-- LoadStep.test.tsx        (exists)
     |-- inputSources.ts          (exists) BUNDLED_SAMPLES, parseInputFile, templateHref
-    `-- inputSources.test.ts     (exists)
+    |-- inputSources.test.ts     (exists)
+    |-- ReviewStep.tsx           (exists) step 2: messages, priority menus, options and seed, Solve, course pairs
+    |-- ReviewStep.test.tsx      (exists)
+    |-- review.ts                (exists) reviewPairs, PRIORITY_ROWS, readWholeNumber, batchRequest
+    `-- review.test.ts           (exists)
 ```
 
 Test files are shown for `model/` only to illustrate the pattern; every

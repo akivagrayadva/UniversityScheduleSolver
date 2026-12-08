@@ -83,7 +83,8 @@ export const DEFAULT_SETTINGS: Settings = {
 /** Every soft constraint id, in DEFAULT_SETTINGS' order (also the order of messages). */
 // Object.keys always says string[]; DEFAULT_SETTINGS has exactly these keys.
 const SOFT_CONSTRAINTS = Object.keys(DEFAULT_SETTINGS) as SoftConstraintId[];
-const PRIORITIES: readonly Priority[] = ["Off", "Low", "Medium", "High"];
+/** Every priority, lowest first (also the Review step's menu order). */
+export const PRIORITIES: readonly Priority[] = ["Off", "Low", "Medium", "High"];
 
 /**
  * Settings: one row per soft constraint, giving its priority. Unknown
