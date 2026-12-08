@@ -100,6 +100,32 @@ describe("solveMany", () => {
     expect([batch.solves, batch.discarded]).toEqual([2, 0]);
   });
 
+  describe("deterministic batch: same input + base seed => same options", () => {
+    const impossibleProblem = () => {
+      const { input } = validateInput(impossible);
+      if (input === null) throw new Error("impossible.json should validate");
+      return buildProblem(input);
+    };
+
+    it.each([
+      ["tiny with 4 slots", () => tinyReference("fourSlots").problem, { seed: 1, count: 3 }, 0],
+      // Base seed 2 discards 2 results along the way, so retries are covered too.
+      ["impossible.json, with discarded results", impossibleProblem, { seed: 2, count: 3 }, 2],
+      ["the real EWU fall term", () => ewuReference("fall-2025").problem, { seed: 1, count: 2, repairCheckBudget: 30_000 }, 0],
+    ] as const)("%s: two runs give identical batches (schedules, costs, order, traces, counts)", (_name, problemOf, options, discarded) => {
+      // Built twice from scratch, so nothing is shared between the runs.
+      const first = solveMany(problemOf(), options);
+      expect(first.discarded).toBe(discarded);
+      expect(solveMany(problemOf(), options)).toEqual(first);
+    });
+
+    it("a different base seed gives a different batch", () => {
+      const { problem } = tinyReference("fourSlots");
+      const schedulesOf = (seed: number) => solveMany(problem, { seed, count: 3 }).options.map((o) => o.schedule);
+      expect(schedulesOf(11)).not.toEqual(schedulesOf(1));
+    });
+  });
+
   it("returns fewer options than asked for, and says why, when there are no more different schedules", () => {
     // One section, one slot, one instructor: schedules can only differ by room, which does not count.
     const problem = lone401(["MWF 09:00-09:50"]);
