@@ -3,7 +3,7 @@
 Progress tracker for Course Correction. The design behind each
 item is in [docs/PLAN.md](docs/PLAN.md).
 
-**Status:** Milestones 0 and 1 done; Milestone 2 (core solver) next. Target: core done in about a week.
+**Status:** Milestones 0, 1 and 2 done; Milestone 3 (soft constraints and repair) next. Target: core done in about a week.
 Day labels are a guide, not a contract. If a day slips, the next stretch
 item is what gets dropped, never a core one.
 
@@ -31,14 +31,15 @@ item is what gets dropped, never a core one.
 
 ## M2: Core solver, hard constraints only *(day 3)*
 
-- [ ] `trace/trace.ts`: structured trace events
-- [ ] `solver/prune.ts`: node consistency, unplaceable-section reporting
-- [ ] `solver/ordering.ts`: sections: MRV, deepest course first, degree, course id; values: lowest soft cost, seeded tie-break
-- [ ] `solver/backtrack.ts`: backtracking + forward checking under a budget
-- [ ] `solver/solve.ts`: single-run orchestrator
-- [ ] Solves `samples/tiny`; checker confirms zero hard violations
-- [x] Real department reference case: `samples/ewu-*` (2025-26 catalogue; the published fall and winter timetables pass the checker), worked in `docs/examples/ewu-2025-26.md`
-- [ ] Solves `samples/ewu-spring-2026` (once its timetable is transcribed); checker confirms zero hard violations
+- [x] `trace/trace.ts`: structured trace events
+- [x] `solver/prune.ts`: node consistency, unplaceable-section reporting
+- [x] `solver/ordering.ts`: sections: MRV, deepest course first, degree, course id; values: lowest soft cost, seeded tie-break
+- [x] `solver/backtrack.ts`: backtracking + forward checking under a budget
+- [x] `solver/restarts.ts`: restarts with growing check caps (on real data many single attempts get trapped)
+- [x] `solver/solve.ts`: single-run orchestrator
+- [x] Solves `samples/tiny`; checker confirms zero hard violations
+- [x] Real department reference case: `samples/ewu-*` (2025-26 catalogue; the published fall, winter and spring timetables pass the checker), worked in `docs/examples/ewu-2025-26.md`
+- [x] Solves `samples/ewu-spring-2026`; checker confirms zero hard violations (seeds 1-10, with restarts)
 
 ## M3: Soft constraints and repair *(day 4, morning)*
 
@@ -82,6 +83,7 @@ item is what gets dropped, never a core one.
 
 - [ ] Compare view: highlight sections that differ between two options
 - [ ] Full LCV value ordering
+- [ ] Explore stronger propagation than forward checking, in the spirit of "naked pairs" from extensions of Norvig's sudoku solver (the programmer recalls roughly 50% faster average solves there; unverified). Here: if k sections can only use the same k room-time places, remove those places from every other section's domain; likewise k sections that only one instructor with k sections left can teach. Measure with the check counts, against forward checking with restarts on the EWU terms. Evidence it would help: on the EWU terms many single attempts are trapped (with forward checking: winter 11 of 20 seeds, spring 14 of 20) because an early choice spends an instructor's last slot that later sections need (e.g. winter: CSCD 210, 211, 240, 330, 330L and CYBR 439crn can only be taught by two instructors with exactly enough slots between them); forward checking only notices once a domain is empty
 - [ ] Multi-component courses: optional `component` column on Sections, overlap summed per component pair
 - [ ] Experiment: deepest-first ordering vs. plain MRV/degree (search effort and first-solution cost)
 - [ ] Experiment: option diversity and cost vs. number of options requested

@@ -11,11 +11,13 @@ code exists. Column meanings are in [docs/PLAN.md](../docs/PLAN.md#input-one-spr
 |---|---|
 | `tiny.json` | The 9-course ENG pathway from [docs/examples/eng-pathway.md](../docs/examples/eng-pathway.md), one section each |
 | `tiny.expected.json` | Its expected results: blocked slots, depths, the course order when MRV and degree tie (deepest first, then id; for `ordering.ts`), all 36 course pairs, and two complete reference schedules (each with zero hard violations) |
-| `ewu-catalog.json` | A real department's catalogue (EWU computer science, 2025-26): 165 courses with prerequisites and lab coreqs, rooms, time slots, instructors (as codes) and qualifications. Catalog tabs only; each `ewu-<term>.json` adds a term. See [docs/examples/ewu-2025-26.md](../docs/examples/ewu-2025-26.md) |
+| `ewu-catalog.json` | A real department's catalogue (EWU computer science, 2025-26): 165 courses with prerequisites and lab coreqs, and the rooms, time slots, instructors (as codes) and qualifications of all three terms. Catalog tabs only; each `ewu-<term>.json` adds a term. See [docs/examples/ewu-2025-26.md](../docs/examples/ewu-2025-26.md) |
 | `ewu-fall-2025.json` | Fall 2025's term tabs: 46 sections, lecture/lab conflict pairs, default Settings |
 | `ewu-fall-2025.expected.json` | The timetable the department published for fall 2025 (zero hard violations) |
 | `ewu-winter-2026.json` | Winter 2026's term tabs: 44 sections, lecture/lab conflict pairs, default Settings |
 | `ewu-winter-2026.expected.json` | The timetable the department published for winter 2026 (zero hard violations) |
+| `ewu-spring-2026.json` | Spring 2026's term tabs: 48 sections, lecture/lab conflict pairs, default Settings. M2's acceptance case |
+| `ewu-spring-2026.expected.json` | The timetable the department published for spring 2026 (zero hard violations) |
 
 The `ewu-*` files come from the department's planning documents, which stay
 off git on the programmer's machine (`samples/real_sample-ewu_spring_2026/`,

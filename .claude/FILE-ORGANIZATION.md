@@ -123,13 +123,20 @@ src/
 |   `-- checkSchedule.ts         (exists) Uses check() only, never solver state
 |
 |-- trace/                       M2
-|   `-- trace.ts
+|   `-- trace.ts                 (exists) TraceEvent (the type only, for now)
 |
 |-- solver/                      M2-M4
-|   |-- prune.ts
-|   |-- ordering.ts
-|   |-- backtrack.ts
-|   |-- solve.ts                 Single-run orchestrator only
+|   |-- prune.ts                 (exists) domains, prune events, unplaceable sections
+|   |-- prune.test.ts            (exists)
+|   |-- ordering.ts              (exists) sectionKeys (depth, degree), nextSection, orderValues
+|   |-- ordering.test.ts         (exists)
+|   |-- backtrack.ts             (exists) backtracking + forward checking (forwardCheck)
+|   |-- backtrack.test.ts        (exists)
+|   |-- solve.ts                 (exists) Single-run orchestrator only: prune -> restarts -> checker
+|   |-- solve.test.ts            (exists) end to end from raw input
+|   |-- restarts.ts              (exists) attempts with growing caps and their own seeds
+|   |-- restarts.test.ts         (exists)
+|   |-- limits.ts                (exists) Every tunable solver number (check budget, ...)
 |   |-- cost.ts                  M3
 |   |-- minConflicts.ts          M3
 |   |-- diversity.ts             M4

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { Blackout, TimeSlot, ValidInput } from "../model/types.ts";
-import { tinyInput } from "../testing/problem.ts";
+import tinyExpected from "../../samples/tiny.expected.json";
+import type { TimeSlot, ValidInput } from "../model/types.ts";
+import { ewuInput, tinyInput } from "../testing/problem.ts";
 import { buildProblem } from "./buildProblem.ts";
 
 describe("buildProblem on samples/tiny.json", () => {
@@ -20,17 +21,6 @@ describe("buildProblem on samples/tiny.json", () => {
     expect(problem.instructorById.get("DIAZ")?.unavailableSlots).toEqual(["MWF 09:00-09:50"]);
   });
 
-  it("lists who can teach each course, with every course present", () => {
-    expect(problem.qualified.size).toBe(9);
-    expect(problem.qualified.get("ENG 101")).toEqual(new Set(["ADAMS", "BAKER"]));
-    expect(problem.qualified.get("ENG 401")).toEqual(new Set(["EVANS", "FOX"]));
-  });
-
-  it("blocks only MWF 12:00, naming Common Hour (tiny.expected.json)", () => {
-    expect([...problem.blockedBy.keys()]).toEqual(["MWF 12:00-12:50"]);
-    expect(problem.blockedBy.get("MWF 12:00-12:50")?.name).toBe("Common Hour");
-  });
-
   it("finds that tiny's slots overlap only themselves", () => {
     expect(problem.overlapping.size).toBe(6);
     for (const [id, overlaps] of problem.overlapping) expect(overlaps).toEqual(new Set([id]));
@@ -40,13 +30,26 @@ describe("buildProblem on samples/tiny.json", () => {
     expect(problem.conflictGroupsOf.size).toBe(9);
     for (const groups of problem.conflictGroupsOf.values()) expect(groups).toEqual([]);
   });
+
+  it("gives every course its depth (tiny.expected.json)", () => {
+    expect(Object.fromEntries(problem.depthOf)).toEqual(tinyExpected.depth);
+  });
+});
+
+describe("buildProblem on a real department (samples/ewu-*)", () => {
+  const problem = buildProblem(ewuInput("fall-2025"));
+
+  it("gives every catalogue course a depth, offered this term or not", () => {
+    expect(problem.depthOf.size).toBe(165);
+    expect(problem.depthOf.get("MATH 114")).toBe(0); // never offered; still in the graph
+    expect(problem.depthOf.get("CSCD 490")).toBe(6); // hand-worked in ewu-2025-26.md
+  });
 });
 
 describe("buildProblem on cases tiny.json doesn't have", () => {
   const slot = (id: string, days: TimeSlot["days"], start: number, end: number): TimeSlot => ({
     id, group: "G", days, start, end, primeTime: true,
   });
-  const blackout = (name: string, rule: Blackout["rule"]): Blackout => ({ name, days: ["M"], start: 540, end: 600, rule });
 
   const nine = slot("MWF 09:00-09:50", ["M", "W", "F"], 540, 590);
   const nineThirty = slot("MW 09:30-10:45", ["M", "W"], 570, 645); // overlaps nine on M and W
@@ -54,7 +57,6 @@ describe("buildProblem on cases tiny.json doesn't have", () => {
   const input: ValidInput = {
     ...tinyInput(),
     timeSlots: [nine, nineThirty, tuesday],
-    blackouts: [blackout("Avoid me", "Avoid"), blackout("First", "Never"), blackout("Second", "Never")],
     conflictGroups: [
       { id: "Lecture+lab", sections: ["ENG 101-01", "ENG 110-01"] },
       { id: "Cohort", sections: ["ENG 101-01", "ENG 150-01"] },
@@ -66,12 +68,6 @@ describe("buildProblem on cases tiny.json doesn't have", () => {
     expect(problem.overlapping.get(nine.id)).toEqual(new Set([nine.id, nineThirty.id]));
     expect(problem.overlapping.get(nineThirty.id)).toEqual(new Set([nine.id, nineThirty.id]));
     expect(problem.overlapping.get(tuesday.id)).toEqual(new Set([tuesday.id]));
-  });
-
-  it("blocks only for Never blackouts, naming the first one a slot touches", () => {
-    expect(problem.blockedBy.get(nine.id)?.name).toBe("First");
-    expect(problem.blockedBy.get(nineThirty.id)?.name).toBe("First");
-    expect(problem.blockedBy.has(tuesday.id)).toBe(false);
   });
 
   it("lists every conflict group a section is in", () => {

@@ -6,6 +6,8 @@
 import ewuCatalog from "../../samples/ewu-catalog.json";
 import ewuFall2025Expected from "../../samples/ewu-fall-2025.expected.json";
 import ewuFall2025 from "../../samples/ewu-fall-2025.json";
+import ewuSpring2026Expected from "../../samples/ewu-spring-2026.expected.json";
+import ewuSpring2026 from "../../samples/ewu-spring-2026.json";
 import ewuWinter2026Expected from "../../samples/ewu-winter-2026.expected.json";
 import ewuWinter2026 from "../../samples/ewu-winter-2026.json";
 import tiny from "../../samples/tiny.json";
@@ -60,6 +62,7 @@ function toSchedule(assignments: { section: SectionId; slot: string; room: strin
 const EWU_TERMS = {
   "fall-2025": { tabs: ewuFall2025, expected: ewuFall2025Expected },
   "winter-2026": { tabs: ewuWinter2026, expected: ewuWinter2026Expected },
+  "spring-2026": { tabs: ewuSpring2026, expected: ewuSpring2026Expected },
 };
 
 export type EwuTerm = keyof typeof EWU_TERMS;

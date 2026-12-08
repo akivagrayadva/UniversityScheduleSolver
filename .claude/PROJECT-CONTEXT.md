@@ -12,10 +12,10 @@ report explaining every decision. No machine learning, no server, no stored
 data.
 **Language:** TypeScript. React + Vite for the UI; the solver core is plain
 TypeScript.
-**Current Phase:** Milestone 1 (data model and checker) is complete
-(2026-11-30): every M1 box is ticked, the pathway tests match the oracle,
-and the checker finds zero violations in both reference schedules.
-Milestone 2 (core solver, hard constraints only) is next; plan it first.
+**Current Phase:** Milestones 1 (data model and checker) and 2 (core
+solver, hard constraints only) are complete (2026-12-01): the solver
+schedules tiny and all three real EWU terms with zero hard violations.
+Milestone 3 (soft constraints and repair) is next; plan it first.
 
 **Where the truth lives:**
 - [../docs/PLAN.md](../docs/PLAN.md) - **How it works** (design, constraints, algorithms, layout)
@@ -195,7 +195,7 @@ end
 
 ### What Works
 
-**Milestone 1 is complete** (2026-11-30). 345 tests in 25 files pass;
+**Milestones 1 and 2 are complete** (M2 on 2026-12-01). 416 tests in 30 files pass;
 coverage 99.9% statements, 100% branches, 99.4% functions, 99.8% lines.
 `npm run test:coverage`, `npm run lint` and `npm run build` pass; all
 tracked files are ASCII-only.
@@ -208,7 +208,7 @@ By folder. The pipeline runs top to bottom: raw input -> `validateInput`
   `tsconfig.app.json` has `strict` (null checks enforced) and
   `resolveJsonModule` (tests import `samples/*.json` directly).
   `src/ui/App.tsx` is a placeholder page.
-- **`src/util/`:** `rng.ts` (seeded mulberry32) and `maps.ts` (`mustGet`,
+- **`src/util/`:** `rng.ts` (seeded mulberry32: `next`, `int`, `pick`, `shuffle`) and `maps.ts` (`mustGet`,
   `addTo`).
 - **`src/model/`:**
   - `types.ts`: every shared type: the validated input shapes,
@@ -244,8 +244,10 @@ By folder. The pipeline runs top to bottom: raw input -> `validateInput`
   - `validateInput.ts`: `validateInput(raw)` -> `{ errors, notes, input }`,
     with `input` null on any error. One typo gives one message, across tabs.
   - `buildProblem.ts`: `buildProblem(input)` -> `Problem`: the input, id
-    lookups, and the tables `qualified`, `blockedBy`, `overlapping`,
-    `conflictGroupsOf`. Can't fail.
+    lookups, and the tables `overlapping`, `conflictGroupsOf`, `depthOf`
+    (course depth, for M2's ordering). `qualified` and `blockedBy` were
+    removed at the start of M3 (never used).
+    Can't fail.
 - **`src/constraints/`:**
   - `constraint.ts`: the `Constraint` interface (localCost contract in its
     doc comment), the `unaryHardConstraint` and `pairHardConstraint`
@@ -254,6 +256,53 @@ By folder. The pipeline runs top to bottom: raw input -> `validateInput`
     `localCost` and its own tests (7 unary, 3 binary, and
     `instructorMaxLoad`, the one global rule).
   - `hardConstraints.ts`: `HARD_CONSTRAINTS`, all 11 in PLAN's order.
+- **`src/trace/trace.ts`:** the `TraceEvent` type (PLAN's shape; a trace
+  is a plain list). Prune events so far; search events come with
+  backtracking.
+- **`src/solver/prune.ts`** (M2): `prune(problem)` -> `domains` (every
+  combination that breaks no unary rule, by slot, room, instructor in tab
+  order), `events` (one per section and rule, counting each removed value
+  under the first rule it breaks; kept + counted = all), and
+  `unplaceable` (sections with no value, one reason per rule with the
+  rule's own check() message as an example). An EWU term prunes in under
+  90 ms on the benchmark laptop.
+- **`src/solver/ordering.ts`** (M2): `sectionKeys` (depth, and degree:
+  other sections it could clash with, judged per dimension with a time
+  overlap required), `nextSection` (MRV switchable, then deepest, degree,
+  course id, section id; plain character order, never locale order) and
+  `orderValues` (seeded shuffle, then a stable sort by score; M2's score
+  is always 0). Reproduces `courseOrderWhenTied`.
+- **`src/solver/backtrack.ts`** (M2): backtracking over prune's domains
+  (live domains as position lists), one check and one step per value
+  tried, a check budget (may run over by one forward-checking pass), the
+  best partial schedule (most placed) when it stops, status `complete` /
+  `outOfBudget` / `exhausted`, assign and backtrack trace events.
+  `forwardCheck` (switchable, as is MRV): after each placement, re-tests
+  every live value elsewhere (one check each) against the new section
+  alone for pair rules, and against the full schedule for
+  `instructorMaxLoad` only when the instructor matches; reports the first
+  section emptied. Invariant tested by replaying the real winter
+  timetable. Single attempts get trapped on real data (with forward
+  checking: winter 11 of 20 seeds, spring 14 of 20), hence restarts.
+- **`src/solver/restarts.ts`** (M2): `searchWithRestarts`: attempts with
+  their own seeds (from the option's RNG) and caps that grow by half,
+  within the total budget; stops at the first complete or exhausted
+  attempt; returns the complete schedule or the best partial; the trace
+  keeps the returned attempt's events plus one `restart` event per other
+  attempt. Every one of seeds 1-10 completes all three EWU terms, within
+  4 attempts (median 0.055 s over fall and winter, on battery).
+- **`src/solver/solve.ts`** (M2): `solve(problem, { seed, checkBudget?,
+  mrv?, forwardChecking? })` -> schedule, status, checks, steps,
+  attempts, unplaceable sections, one trace (prune events, then search
+  events) and violations from `checkSchedule`. Only orchestrates: prune ->
+  restarts -> checker; score is 0 until M3. Tested end to end from raw
+  JSON: tiny (5 and 4 slots) and both EWU terms solve with zero violations.
+- **`src/solver/limits.ts`:** `TARGET_SECONDS_PER_OPTION` (10),
+  `DEFAULT_CHECK_BUDGET` (14,000,000: measured on battery 2026-12-01,
+  slowest trapped-attempt rate 1.79 million checks/s x 10 s x 0.8; the
+  comment says how to re-measure),
+  `RESTART_FIRST_ATTEMPT_CHECKS` (100,000: about twice a clean EWU pass),
+  `RESTART_GROWTH` (1.5).
 - **`src/checker/checkSchedule.ts`:** an `"unscheduled"` violation per
   unplaced section, then every hard constraint's `check()`. Never uses
   localCost or solver state.
@@ -266,7 +315,7 @@ By folder. The pipeline runs top to bottom: raw input -> `validateInput`
   `samples/tiny.expected.json` (blocked slots, depths, the tie-break
   course order, all 36 pairs, two reference schedules with time-based slot
   ids); `samples/ewu-catalog.json` plus `ewu-fall-2025` and
-  `ewu-winter-2026` (a real department: shared catalogue, each term's tabs,
+  `ewu-winter-2026` and `ewu-spring-2026` (a real department: shared catalogue, each term's tabs,
   and the timetable it published); `docs/PLAN.md`;
   `docs/examples/eng-pathway.md`; `docs/examples/ewu-2025-26.md`.
 - **End-to-end checks:** validateInput -> buildPrereqGraph ->
@@ -275,7 +324,7 @@ By folder. The pipeline runs top to bottom: raw input -> `validateInput`
   zero violations in both reference schedules. Real data: the EWU
   catalogue validates and gives hand-worked depths; its own source
   mistakes, put back, give one message each; the checker finds zero
-  violations in the department's published fall and winter timetables, and
+  violations in the department's published fall, winter and spring timetables, and
   catches a deliberately broken copy.
 
 ### Known Issues
@@ -291,11 +340,14 @@ By folder. The pipeline runs top to bottom: raw input -> `validateInput`
   `buildPrereqGraph` throws on a loop. Both are alarms for bugs, not user
   errors: validation catches unknown ids and loops first, and schedules
   are trusted to use known ids.
-- **`problem.qualified` and `problem.blockedBy` have no users yet.** Under
-  the check() data rule the unary constraints read the Qualifications and
-  Blackouts tabs directly, and the unary factory has localCost ask the
-  same question. `prune.ts` (M2) is the expected first user; if nothing
-  uses them by M3, remove them.
+- **Whether one solver attempt finishes depends on the seed and the data.**
+  Adding spring to the shared catalogue changed which fall and winter seeds
+  get trapped. Tests therefore promise completion on real data only with
+  restarts, over many seeds; single-seed EWU outcomes are never asserted.
+- **Comparing search methods by checks alone is unfair** (M7): a forward-
+  checking step costs about a thousand cheap checks, so under the same
+  check budget it gets far fewer steps than plain backtracking. M7's
+  experiment must compare time as well as checks.
 - **The agreement rule is tested for `roomClash` and `instructorMaxLoad`
   only** (unary constraints agree by construction). The general test over
   every constraint is an M3 ROADMAP item.
@@ -364,18 +416,17 @@ By folder. The pipeline runs top to bottom: raw input -> `validateInput`
   `tsconfig.app.json`) rather than reading files with `node:fs`.
 - **`Problem` lives in `model/types.ts`**, not `io/`, so the solver core
   (`constraints/`, `solver/`, `checker/`) never imports from the input
-  layer. It holds only what the current milestone uses; the prerequisite
-  graph and course pairs join in M2/M3 (a type-only import from
-  `prereqGraph.ts`, harmless at runtime).
+  layer. It holds only what the current milestone uses: M2 added only
+  `depthOf` (not the whole prerequisite graph); course pairs join in M3.
 - **`check()` vs `localCost()` data rule:** `check()` uses only
   `problem.input` and the id lookups, computing anything else the obvious
   way (e.g. `weeklyTimesOverlap` on the two slots); `localCost()` may use
-  the precomputed tables (`overlapping`, `blockedBy`, ...). A table built
+  the precomputed tables (`overlapping`, `conflictGroupsOf`, ...). A table built
   wrong then makes the two disagree, which the M3 agreement test catches,
   instead of hiding in both.
-- **Problem tables have every id as a key** (`qualified`, `overlapping`,
-  `conflictGroupsOf`), possibly with an empty value, so lookups need no
-  "missing" check. Exception: `blockedBy`, where absent means not blocked.
+- **Problem tables have every id as a key** (`overlapping`,
+  `conflictGroupsOf`, `depthOf`), possibly with an empty value, so lookups
+  need no "missing" check.
 - **Generic Map helpers live in `src/util/maps.ts`** (`mustGet`, `addTo`),
   not in any domain file, since model, io and constraint code all use them.
 - **Constraints:**
@@ -447,8 +498,94 @@ By folder. The pipeline runs top to bottom: raw input -> `validateInput`
     `findCycle` throws on ids it does not know. Rejected: skipping all
     reference checks against a tab with errors (hides real typos).
 
+#### Solver decisions (M2)
+
+**M2 decisions** (the programmer's, 2026-12-01, all as the agent
+recommended; the design is written into PLAN.md, "Solver pipeline" and
+"Transparency"):
+- **Budget in checks**, never time, for determinism (amended from "steps"
+  the same day). A check is one test of one value: trying it, or forward
+  checking re-testing it. Unlike steps, checks track running time at any
+  problem size. Steps stay the trace's unit. A wall-clock limit is only a
+  safety net in the worker (M5).
+- **Target: about 10 seconds per option** on the benchmark machine (on
+  battery, worst case). The default check budget = target x measured
+  checks per second x a 0.8 safety margin = 14,000,000 (measured
+  2026-12-01; see `limits.ts`).
+- **Tunable numbers live in `src/solver/limits.ts`** (created at build
+  step 5): the check budget, the target time it comes from, and later the
+  worker's safety-net time and M4's option-difference threshold. Each
+  with a comment on what it controls and how it was chosen. No magic
+  numbers inside solver code.
+- **Value order:** PLAN's rule with a scoring function as a parameter;
+  in M2 every score is 0, so the order is a seeded shuffle.
+- **Degree:** the number of other sections a section could clash with
+  (shared conflict group, possible room or possible instructor, with some
+  possible slots overlapping), computed once after pruning.
+- **Domains:** a fixed list of pruned values per section; live domains
+  are lists of positions in it, copied on each assignment (no undo log).
+- **Forward checking:** binary constraints plus `instructorMaxLoad`,
+  through the constraints' own `localCost`.
+- **Pruning the plain way:** every combination against every unary
+  constraint; a removed value counts under the first constraint it breaks.
+- **Trace:** one `prune` event per section and constraint with a `count`;
+  one event per assignment and backtrack; FC removals not logged singly.
+- **M7 switches now:** forward checking and MRV can each be turned off.
+- **Out of budget / exhausted:** the partial schedule with the most
+  sections placed, with a status (`complete`, `outOfBudget`, `exhausted`).
+- **Restarts (decided 2026-12-01, after real data):** forward checking
+  alone gets trapped on many EWU attempts, so the search runs in
+  restarts (`solver/restarts.ts`, caps growing by half, seeds from the
+  option's RNG). Stronger propagation (instructor capacity, the "naked
+  pairs" idea) is a stretch item, to be measured against restarts in M7.
+- **Depth:** a `depthOf` map in `Problem`, nothing more.
+- **`solve.ts` result:** schedule, status, checks and steps used, unplaceable sections,
+  trace, and violations from `checkSchedule`.
+
+**Benchmark machine:** the programmer's laptop, which is also the
+development machine: Intel i5-1334U (2 performance + 8 efficiency cores,
+12 threads, 1.3 GHz base), 16 GB RAM, no GPU. Deliberately budget-class.
+The solver is single-threaded JavaScript, so one core's speed is what
+matters. The default check budget must leave a comfortable run time on this
+laptop; measured, not guessed (14,000,000 checks, 2026-12-01).
+
+#### Solver decisions (M3)
+
+The programmer's, 2026-12-07, all as the agent recommended; the design is
+written into PLAN.md ("Soft constraints", the interface notes, "Solver
+pipeline", "Transparency").
+- **Remove `problem.qualified` and `problem.blockedBy`** (unused; soft
+  unary rules go through the factory too).
+- **Schedules compare in order:** total hard cost first, weighted soft
+  cost only on a tie. No big multiplier; M4 ranks options the same way.
+- **What each soft rule counts:** PLAN's table (primeTime, blackoutAvoid
+  and sectionSpread cost 1; instructorPreference by exact slot, never for
+  an instructor with no preferences; roomFit the empty-seat fraction;
+  takeTogetherOverlap one violation per overlapping section pair, cost
+  weight / (|A| x |B|)).
+- **The checker reports soft violations,** unweighted, skipping `Off`
+  rules. Tests that said "zero violations" on schedules with soft costs
+  become "zero hard violations".
+- **Factories generalized** (kind, and a cost other than 1 for soft
+  rules); the hard factories become one-line wrappers.
+- **Value order:** only a restart run's first attempt orders by soft cost;
+  later attempts shuffle, so restarts still escape traps. Confirm by
+  measuring trap rates on the EWU terms. Scoring a value counts as a check.
+- **minConflicts:** seeded-random conflicted section (hard first), best
+  value in its pruned domain by (hard, soft), sideways moves allowed; the
+  improvement phase never adds hard cost; stops at zero cost, the shared
+  budget, or `REPAIR_STALL_MOVES` without a new best; one `repair` event
+  per move; unplaceable sections stay unscheduled.
+- **One budget per option,** shared by search and repair.
+- **`samples/impossible.json`:** tiny with 2 usable slots and ENG 101 at
+  100 students; hand-worked minimum hard cost 3.
+
 ### Open Decisions
 
+- **Unscheduled vs. a hard clash (M3, decision 3; revisit):** both cost 1
+  for now, so repair may trade one for the other. Making an unscheduled
+  section cost more may give better best-effort schedules; decide once
+  minConflicts has run on real and impossible data.
 - **Spreadsheet library (M6):** SheetJS vs. ExcelJS; CSV is the fallback.
 - **Option difference threshold (M4):** 10% is a starting guess; tune it on
   the department sample.
@@ -481,67 +618,49 @@ through tests until the UI exists (M5).
 
 ## Current Phase Goals
 
-**Milestone 1 (data model and checker) is complete.** Every M1 box in
-ROADMAP.md is checked, the pathway tests match the oracle, and the checker
-finds zero violations in both reference schedules.
+**Milestone 2 (core solver, hard constraints only) is complete**
+(2026-12-01). Every M2 box in ROADMAP.md is checked: tiny (5 and 4 slots)
+and all three real EWU terms solve with zero hard violations, the section
+order matches `courseOrderWhenTied`, and the same seed gives the same
+result. The M2 decisions are under Decisions Made, "Solver decisions (M2)".
 
-**Milestone 2 - Core solver, hard constraints only.** Full checklist in
-[../ROADMAP.md](../ROADMAP.md#m2-core-solver-hard-constraints-only-day-3);
-design in PLAN.md, "Solver pipeline". **Start M2 with a planning step**
-(PROMPT-QUICK-REF, "Milestone Start"): settle the open questions below
-before any code.
+**Milestone 3 - Soft constraints and repair.** Full checklist in
+[../ROADMAP.md](../ROADMAP.md#m3-soft-constraints-and-repair-day-4-morning);
+design in PLAN.md. Planned 2026-12-07; decisions under Decisions Made,
+"Solver decisions (M3)".
 
-Draft order (each step leans on the one before it; confirm when planning):
-1. `Problem` gains what ordering needs: course depth (from the prerequisite
-   graph, which validation already proved builds)
-2. `src/trace/trace.ts` - structured trace events (PLAN, Transparency)
-3. `src/solver/prune.ts` - node consistency: each section's possible
-   (slot, room, instructor) values after every unary constraint;
-   unplaceable sections reported with reason counts. First user of the
-   `qualified` and `blockedBy` tables
-4. `src/solver/ordering.ts` - section order (MRV, deepest course first,
-   degree, course id, section id) and value order
-5. `src/solver/backtrack.ts` - backtracking + forward checking under a budget
-6. `src/solver/solve.ts` - single-run orchestrator: prune -> backtrack ->
-   result (schedule, checker violations, trace)
+Build order (each step leans on the one before it):
+0. Cleanup: remove `qualified` and `blockedBy`; fix the stale "about half"
+   in ROADMAP's naked-pairs note
+1. `Problem` gains take-together pair weights and section counts per
+   course (prerequisite graph built once, for depths and pairs)
+2. Factories generalized for soft rules (hard wrappers unchanged)
+3. The six soft constraints, one file each, and `softConstraints.ts`:
+   primeTime, blackoutAvoid, instructorPreference, roomFit, sectionSpread,
+   takeTogetherOverlap
+4. The agreement test over all 17 constraints (seeded random schedules
+   and the three real EWU timetables)
+5. The checker reports soft violations (skipping `Off`)
+6. `solver/cost.ts`: weights, schedule cost, move cost
+7. Value ordering by soft cost (first attempt only), then measure trap
+   rates on the EWU terms
+8. `solver/minConflicts.ts`
+9. `solve.ts`: prune -> restarts -> minConflicts -> checker
+10. `samples/impossible.json` and its expected file
+11. Docs and ROADMAP
 
-Oracles already in place: `tiny.expected.json`'s `courseOrderWhenTied`
-(ordering), both reference schedules (what a valid answer looks like), and
-the checker (every solver result is confirmed with it). eng-pathway.md
-"Test expectations" 4-5 are the M2/M3 targets. The EWU fall and winter
-terms (about 45 sections each, real meeting patterns) are a realistic
-size check for the solver; spring 2026 becomes the M2 acceptance case
-once the programmer transcribes its timetable from the student portal.
+Oracles: eng-pathway.md expectation 3 (the 5-, 4- and 3-slot layouts
+score 0, 1 and 3.5 pathway cost) and 4 (tiny solves to weighted cost 0
+with 5 slots, 20 with 4); `tiny.expected.json`'s pairs (total weight
+29.5) and reference schedules; the agreement invariant; the
+impossible sample's hand-worked minimum; the EWU terms for scale.
+Worth recording, not asserting: the solver's take-together cost against
+the department's own published timetables (an M7 number).
 
-**Open questions for the M2 planning step** (the agent's recommendation,
-where it has one, in brackets; nothing here is decided):
-- **Budget: steps or time?** PLAN says "step/time budget", but also "same
-  input + same seed => same output". A wall-clock limit breaks that: a
-  slower machine stops earlier. [A step budget in the solver for
-  determinism; a time limit only as a safety net in the worker (M5).]
-- **Value order before soft constraints exist.** PLAN orders values by
-  lowest soft cost (via localCost), but soft constraints arrive in M3.
-  [In M2: a seeded shuffle, with an ordering hook M3 fills in.]
-- **What "degree" means** for the MRV tie-break: how many other sections a
-  section can clash with (shared possible rooms, instructors or conflict
-  groups)? Needs a precise definition and a test.
-- **Domain representation.** PLAN's scope table suggests index arrays;
-  domains are slots x rooms x instructors, trimmed by pruning.
-- **Forward checking scope:** which constraints prune neighbours' domains
-  after an assignment (the binary ones; and instructorMaxLoad?).
-- **Out of budget in M2** (min-conflicts repair is M3): return the best
-  partial schedule; the checker then lists the unscheduled sections.
-- **Trace volume:** one event per removed value, or counts per section and
-  constraint (the "why here?" text needs counts).
-- **How depth reaches `Problem`:** the whole `PrereqGraph`, or only a
-  `depthOf` map (KISS: only what M2 uses).
-
-**M2 done when:** `samples/tiny` solves (five-slot and four-slot
-variants) and the checker confirms zero hard violations (the cost 0 / cost
-1 targets are soft cost, so M3), section order matches
-`courseOrderWhenTied` when MRV and degree tie, the same seed gives the
-same schedule (determinism test), and the EWU spring 2026 term solves
-with zero hard violations once it is transcribed.
+**M3 done when:** every ROADMAP M3 box is checked: the six soft rules,
+the agreement test over every constraint, `cost.ts`, `minConflicts.ts`,
+tiny at cost 0 / 1 (weighted 0 / 20), and the impossible sample returning
+a best-effort schedule with every violation listed and no crash.
 
 ## Common Pitfalls to Avoid
 

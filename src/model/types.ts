@@ -189,8 +189,8 @@ export interface ValidInput {
  * localCost() may also use the tables, for speed. So a table built wrong
  * makes the two disagree instead of hiding in both.
  *
- * More fields arrive with the milestones that use them (the prerequisite
- * graph and course pairs in M2/M3, Avoid blackouts in M3).
+ * More fields arrive with the milestones that use them (course pairs and
+ * Avoid blackouts in M3).
  */
 export interface Problem {
   input: ValidInput;
@@ -198,18 +198,16 @@ export interface Problem {
   slotById: Map<TimeSlotId, TimeSlot>;
   roomById: Map<RoomId, Room>;
   instructorById: Map<InstructorId, Instructor>;
-  /**
-   * Every course -> the instructors the Qualifications tab lists for it
-   * (possibly none). Pinned instructors are not added: instructorQualified
-   * accepts the pin itself.
-   */
-  qualified: Map<CourseId, Set<InstructorId>>;
-  /** Slot -> the first Never blackout it touches. A slot that touches none is absent. */
-  blockedBy: Map<TimeSlotId, Blackout>;
   /** Every slot -> every slot that overlaps it, itself included. */
   overlapping: Map<TimeSlotId, Set<TimeSlotId>>;
   /** Every section -> the conflict groups that list it (possibly none). */
   conflictGroupsOf: Map<SectionId, ConflictGroup[]>;
+  /**
+   * Every catalogue course -> its depth in the prerequisite graph (longest
+   * chain, with the level floor). For the solver's deepest-first ordering;
+   * no constraint reads it.
+   */
+  depthOf: Map<CourseId, number>;
 }
 
 // ---- Results ---------------------------------------------------------------

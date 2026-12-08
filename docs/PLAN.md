@@ -157,10 +157,24 @@ Consequences:
 | `sectionSpread.ts`        | Multiple sections of one course at the same time         |
 | `takeTogetherOverlap.ts`  | Overlap between courses a student could take in the same term (see "Student pathways") |
 
+What each soft rule counts (unweighted `Violation.cost`):
+
+| Rule | Scope | One violation per... | Cost |
+|---|---|---|---|
+| `primeTime` | unary | section in a slot not marked prime time | 1 |
+| `blackoutAvoid` | unary | section touching any `Avoid` window (the message names the first) | 1 |
+| `instructorPreference` | unary | section whose slot is not one of its instructor's preferred slots (exact slot, unlike unavailability's time overlap; an instructor with no preferences is never penalized) | 1 |
+| `roomFit` | unary | section in a room with empty seats | the empty fraction, (capacity - enrollment) / capacity, 0-1 |
+| `sectionSpread` | binary | pair of sections of one course whose slots overlap | 1 |
+| `takeTogetherOverlap` | binary | overlapping pair of sections of a take-together course pair A, B | weight(A, B) / (\|A\| x \|B\|), with \|A\| = A's sections this term; summed over a course pair, the formula in "Student pathways" |
+
 Priority -> weight: `Off = 0`, `Low = 1`, `Medium = 5`, `High = 20`.
 Take-together overlap and blackout-avoid default to `High`; the others
-default to `Medium`. Hard-constraint violations are weighted far above any
-possible soft total, so one weighted cost function ranks every schedule.
+default to `Medium`. An `Off` rule is skipped entirely (the checker does
+not report it). **Schedules are compared in order, not with a big
+multiplier:** total hard cost first, and weighted soft cost only to break a
+tie. So no soft total, however large, outweighs one hard violation, without
+needing an upper bound on soft cost; M4 ranks options the same way.
 
 All constraints share one interface (roughly):
 
@@ -190,13 +204,20 @@ whole schedule for each one is O(n^2) per move, which is far too slow.
   fast path can never silently disagree with the straightforward one.
 - **`Problem`** (built once by `io/buildProblem.ts` from the validated
   input) holds the input, lookups by id, and a few precomputed tables
-  (which slots overlap, which slots a Never blackout blocks, ...).
+  (which slots overlap, each section's conflict groups, course depths, the
+  take-together pair weights and each course's section count).
   `check()` uses only the input and the id lookups, working anything else
   out the obvious way; `localCost()` may use the tables for speed. A table
   built wrong then makes the two disagree instead of hiding in both.
 - **Cost units:** each hard violation costs 1, except `instructorMaxLoad`,
-  which costs the number of sections over the limit. Hard costs are
-  weighted far above soft ones (above).
+  which costs the number of sections over the limit; an unscheduled
+  section (reported by the checker) also costs 1, so repair may trade one
+  for a clash. *(Revisit after M3 runs on real data: making unscheduled
+  cost more may give better best-effort schedules.)* Soft costs are in the
+  table above, weighted by Settings, and compared only after hard costs.
+- **Factories:** a unary and a pair factory build every rule from one
+  question (`problemWith`), hard or soft; a soft rule's answer may carry a
+  cost other than 1. The hard factories are thin wrappers.
 
 ## Student pathways: take-together spread
 
@@ -317,12 +338,38 @@ under the courses that need them without any extra rule.
 
 Each step is its own file in `src/solver/`; `solve.ts` only orchestrates.
 
-1. **`prune.ts`: node consistency.** Remove every domain value that breaks a
-   unary constraint, logging the reason counts per section. A section left
-   with an empty domain is reported immediately as **unplaceable** with the
+1. **`prune.ts`: node consistency.** Try every (slot, room, instructor)
+   combination for each section against every unary constraint's
+   `localCost`, and keep the ones that break none. The plain way on purpose:
+   obviously correct, and the counts fall straight out. A removed value is
+   counted once, under the **first** constraint it breaks in
+   `HARD_CONSTRAINTS` order, so the counts add up (*"360 options -> 24
+   (300 room too small, 36 instructor unavailable)"*). A section left with
+   an empty domain is reported immediately as **unplaceable** with the
    reason (e.g. *"CS-101-01: no room seats 250"*) and is left unscheduled.
 2. **`backtrack.ts`: backtracking + forward checking**, with ordering
    from `ordering.ts`:
+   - **Domains:** each section's pruned values sit in a fixed list; its
+     live domain is a list of positions in it. Each assignment makes new,
+     filtered lists, and backtracking simply returns to the old ones (no
+     undo log). Replace with an undo log only if a real sample is slow.
+   - **Forward checking:** after placing a section, remove from every
+     unplaced section the values that would now break a binary constraint
+     with it, and, once an instructor reaches `maxSections`, every value
+     using that instructor. It asks the constraints' own `localCost`, so no
+     rule is written twice. Invariant (tested): every value left in an
+     unplaced domain has zero hard `localCost` against the partial
+     schedule.
+   - Forward checking and MRV can each be switched off, for M7's
+     comparison of plain backtracking vs. +FC vs. +MRV.
+   - **Restarts (`restarts.ts`):** on real data an attempt either finishes
+     in one clean pass or is trapped by an early choice it never revisits
+     (an instructor's last slot given to a section someone else could
+     teach). So the search runs in attempts, each with its own seed (drawn
+     from the option's RNG, so still repeatable) and a cap on checks that
+     grows by half each time, all within the option's budget. It stops at
+     the first complete attempt, or when an attempt is exhausted (it tried
+     everything; a restart cannot do better).
    - **MRV:** pick the section with the fewest remaining values.
    - **Deepest course first:** break ties by course depth, highest first.
      Deep courses have the fewest sequential partners (fewest free
@@ -330,23 +377,66 @@ Each step is its own file in `src/solver/`; `solve.ts` only orchestrates.
      constrained and get first pick of slots. Shallow courses like 101 can
      overlap almost anything for free, so they go last and fill the gaps,
      which is how prerequisites end up "buried."
-   - **Degree:** then by how many other sections it constrains.
+   - **Degree:** then by how many other sections it could clash with:
+     sharing a conflict group, a possible room or a possible instructor,
+     with some possible slots overlapping. Worked out once after pruning;
+     it does not change during the search.
    - **Final tie-break:** course id, then section id. No random ordering of
      sections.
    - **Value order: lowest soft cost first** (via `localCost`), with seeded
      random tie-breaks so different options explore different schedules.
-     Good schedules appear early. (Full LCV, "the value that removes the
-     fewest neighbour options", is a stretch goal: with thousands of
-     values per section it is expensive.)
-   - Runs under a step/time budget.
+     Good schedules appear early. `ordering.ts` takes the scoring function
+     as a parameter: in M2 (no soft constraints yet) every score is 0, so
+     the order is a seeded shuffle; M3 passes `cost.ts`. Only a restart
+     run's **first** attempt orders by soft cost: distinct scores would
+     otherwise give every attempt the same order and the same trap, so
+     later attempts use the plain seeded shuffle and leave soft quality to
+     `minConflicts.ts` (to be confirmed by measuring trap rates on the EWU
+     terms). Scoring a value counts as a check. (Full LCV, "the value that
+     removes the fewest neighbour options", is a stretch goal: with
+     thousands of values per section it is expensive.)
+   - **Budget:** counted in **checks**, never in time, so the same input
+     and seed always stop at the same point. A check is one test of one
+     value: trying it for a section, or forward checking re-testing it in
+     an unplaced section's domain. Checks track running time at any
+     problem size, where a step's cost grows with the number and size of
+     the domains. (Steps, one per value tried, remain the trace's unit.)
+     The default comes from a target time measured on a budget laptop
+     (about 10 seconds per option); both numbers live in
+     `solver/limits.ts` with every other tunable solver limit. A
+     wall-clock limit exists only as a safety net in the worker (M5).
+   - **Out of budget, or nothing left to try:** return the partial
+     schedule with the most sections placed, with a status (`complete`,
+     `outOfBudget` or `exhausted`). Backtracking never skips a section, so
+     the ones left out are the last in the ordering (the shallow courses);
+     `minConflicts.ts` (M3) repairs that.
 3. **`minConflicts.ts`: local search.**
    - If backtracking found a full schedule: improve the soft cost while
-     keeping all hard constraints satisfied.
-   - If backtracking ran out of budget: start from its best partial
-     schedule and minimize the total weighted cost (hard + soft).
-4. **Result:** best schedule found + all remaining violations, each marked
-   *needs admin review*. Zero violations is the happy path, not the only
-   acceptable one.
+     keeping all hard constraints satisfied (never accept a move that adds
+     hard cost).
+   - If backtracking ran out of budget or was exhausted: start from its
+     best partial schedule and minimize the cost (hard first, then soft);
+     unscheduled sections count as conflicted, so placing them is a move.
+   - **A move:** pick a seeded-random section involved in a violation (hard
+     ones first, then soft), try every value in its pruned domain (one
+     check each, scored with `localCost` through `cost.ts`), and take the
+     best, ties broken by the seed; moves that leave the cost unchanged
+     are allowed, to cross flat stretches. Unplaceable sections stay
+     unscheduled (only pruned domains are used).
+   - **Stops** at zero cost, when the option's budget is spent (search and
+     repair share one budget), or after `REPAIR_STALL_MOVES` moves
+     (`limits.ts`) without a new best. Returns the best schedule seen, and
+     one `repair` trace event per move.
+4. **Result** (`solve.ts`): the schedule, its status, the checks and steps used, the
+   unplaceable sections, the trace, and every remaining violation, each
+   marked *needs admin review*. The violations come from
+   `checkSchedule`, never from the solver's own bookkeeping, so what the
+   admin sees is always the independent check. Zero violations is the
+   happy path, not the only acceptable one.
+
+Course depth (for deepest-first ordering) reaches the solver as a
+`depthOf` map in `Problem`, built by `buildProblem` from the prerequisite
+graph.
 
 **Determinism:** all randomness goes through a seeded RNG (`util/rng.ts`).
 Same input + same seed => same output, so any run can be reproduced and
@@ -380,8 +470,9 @@ How (`solver/solveMany.ts`, orchestrating the single-run `solve.ts`):
    separate trace for each.
 
 Options run one after another in the Web Worker, with progress shown
-("Building option 2 of 3...") and a time budget per option. The whole batch is
-deterministic: same input + same base seed => same set of options.
+("Building option 2 of 3...") and a check budget per option (the worker's
+time limit is only a safety net). The whole batch is deterministic: same
+input + same base seed => same set of options.
 
 What the admin sees (Results step):
 
@@ -399,8 +490,12 @@ two options.)*
 ## Transparency
 
 - **Trace (`trace/trace.ts`).** Structured events:
-  `{ step, phase, event: "prune" | "assign" | "backtrack" | "repair", section, value, reason }`.
-  The UI shows a summary; the full trace downloads as CSV.
+  `{ step, phase, event: "prune" | "assign" | "backtrack" | "repair", section, value, reason, count }`.
+  Pruning is summarized: one `prune` event per section and constraint,
+  with `count` values removed. The search records one event per
+  assignment and per backtrack, so the budget also bounds the trace;
+  values removed by forward checking are not logged one by one. The UI
+  shows a summary; the full trace downloads as CSV.
 - **"Why here?" per section.** E.g. *"360 options -> 24 after pruning
   (300 room too small, 36 instructor unavailable). Chosen: TR 10:30, Room
   B12, Dr. Lee. Soft cost 0."*
@@ -409,8 +504,9 @@ two options.)*
   constraint's plain `check()`, never the solver's fast `localCost` path or
   any solver state. It also reports every section left without a value as
   *unscheduled* (the constraints only judge placed sections), so a partial
-  schedule never looks clean. It is both the user-facing proof and the main
-  testing tool. **Built before the solver.**
+  schedule never looks clean. Soft violations are reported too, unweighted,
+  except for rules set to `Off`. It is both the user-facing proof and the
+  main testing tool. **Built before the solver.**
 
 ## User interface (3-step wizard)
 
@@ -436,8 +532,8 @@ src/
                 instructorClash.ts, conflictGroup.ts, instructorMaxLoad.ts
     soft/       primeTime.ts, blackoutAvoid.ts, instructorPreference.ts, roomFit.ts,
                 sectionSpread.ts, takeTogetherOverlap.ts
-  solver/       prune.ts, ordering.ts, backtrack.ts, minConflicts.ts, cost.ts, solve.ts,
-                diversity.ts, solveMany.ts
+  solver/       prune.ts, ordering.ts, backtrack.ts, restarts.ts, minConflicts.ts, cost.ts, solve.ts,
+                diversity.ts, solveMany.ts, limits.ts (every tunable solver number)
   compare/      diffSchedules.ts
   checker/      checkSchedule.ts
   trace/        trace.ts
@@ -523,8 +619,8 @@ reasonable time. Whole-university runs are a stretch goal.
   days, back-to-back on shared days), but not always: an orchestra
   rehearsal coded as a lab of a theory course is often held late at night.
   A `coreqProximity` soft constraint is a stretch item. First real data
-  ([ewu-2025-26.md](examples/ewu-2025-26.md)): in one department's two
-  published terms, 17 of 33 labs meet at the same hour as their lecture on
+  ([ewu-2025-26.md](examples/ewu-2025-26.md)): in one department's three
+  published terms, 29 of 51 labs meet at the same hour as their lecture on
   the other days, and the rest are one long block on a single day.
 - **Names match exactly** (after trimming; feature names also ignore case).
   `Rm 123` and `Room 123` are different rooms. Fuzzy matching with "did you

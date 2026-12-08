@@ -9,7 +9,7 @@
  * got past validation), and it fails loudly instead of carrying on with a
  * guess. Checks for undefined, so stored values like 0 or "" are fine.
  */
-export function mustGet<K, V>(map: Map<K, V>, key: K): V {
+export function mustGet<K, V>(map: ReadonlyMap<K, V>, key: K): V {
   const value = map.get(key);
   if (value === undefined) throw new Error(`unknown id "${String(key)}" (validation should have caught this)`);
   return value;

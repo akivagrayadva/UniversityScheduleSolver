@@ -7,7 +7,7 @@ import { unaryHardConstraint } from "../constraint.ts";
  * No section in a slot that meets during a Never blackout window, e.g.
  * Common Hour (PLAN.md, Input notes). Avoid windows are the soft
  * blackoutAvoid constraint's job. Works from the Blackouts tab directly,
- * not problem.blockedBy, per the check() data rule.
+ * per the check() data rule.
  */
 export const blackoutNever = unaryHardConstraint("blackoutNever", (section, value, problem) => {
   const slot = mustGet(problem.slotById, value.slot);
