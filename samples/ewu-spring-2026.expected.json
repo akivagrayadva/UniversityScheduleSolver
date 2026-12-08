@@ -1,0 +1,294 @@
+{
+  "about": "The department's published spring timetable (instructors as codes), from the source schedule dated 2025-02-24. Stacked 4xx/5xx pairs are one section under the 4xx course. See docs/examples/ewu-2025-26.md.",
+  "hardViolations": 0,
+  "assignments": [
+    {
+      "section": "CSCD 110-01",
+      "slot": "MTWRF 13:00-13:50",
+      "room": "CEB TBD2",
+      "instructor": "I01"
+    },
+    {
+      "section": "CSCD 202-01",
+      "slot": "MTWR 10:00-10:50",
+      "room": "CAT 303",
+      "instructor": "I01"
+    },
+    {
+      "section": "CSCD 211-01",
+      "slot": "MTWRF 09:00-09:50",
+      "room": "CEB TBD2",
+      "instructor": "I02"
+    },
+    {
+      "section": "CSCD 211-02",
+      "slot": "MTWRF 11:00-11:50",
+      "room": "CEB TBD2",
+      "instructor": "I02"
+    },
+    {
+      "section": "CSCD 240-01",
+      "slot": "MTWRF 13:00-13:50",
+      "room": "CEB TBD1",
+      "instructor": "I02"
+    },
+    {
+      "section": "CSCD 260-01",
+      "slot": "WR 11:00-12:15",
+      "room": "CAT 203",
+      "instructor": "I03"
+    },
+    {
+      "section": "CSCD 260L-01",
+      "slot": "W 13:00-14:40",
+      "room": "CAT 006",
+      "instructor": "I03"
+    },
+    {
+      "section": "CSCD 260L-02",
+      "slot": "R 13:00-14:40",
+      "room": "CAT 006",
+      "instructor": "I03"
+    },
+    {
+      "section": "CSCD 300-01",
+      "slot": "MTWRF 09:00-09:50",
+      "room": "CEB TBD1",
+      "instructor": "I04"
+    },
+    {
+      "section": "CSCD 320-01",
+      "slot": "MTWRF 09:00-09:50",
+      "room": "CAT 302",
+      "instructor": "I05"
+    },
+    {
+      "section": "CSCD 330-01",
+      "slot": "MTW 10:00-10:50",
+      "room": "CAT 302",
+      "instructor": "I07"
+    },
+    {
+      "section": "CSCD 330L-01",
+      "slot": "T 13:00-15:20",
+      "room": "CAT 216",
+      "instructor": "I07"
+    },
+    {
+      "section": "CSCD 340-01",
+      "slot": "MR 17:00-19:20",
+      "room": "CAT 303",
+      "instructor": "I08"
+    },
+    {
+      "section": "CSCD 350-01",
+      "slot": "MWF 10:00-10:50",
+      "room": "CAT 301",
+      "instructor": "I13"
+    },
+    {
+      "section": "CSCD 350L-01",
+      "slot": "TR 10:00-10:50",
+      "room": "CAT 219",
+      "instructor": "I13"
+    },
+    {
+      "section": "CSCD 396-01",
+      "slot": "T 14:00-16:20",
+      "room": "CAT 219",
+      "instructor": "I10"
+    },
+    {
+      "section": "CSCD 396L-01",
+      "slot": "R 14:00-16:20",
+      "room": "CAT 219",
+      "instructor": "I10"
+    },
+    {
+      "section": "CSCD 420-01",
+      "slot": "MWF 11:00-11:50",
+      "room": "CAT 301",
+      "instructor": "I09"
+    },
+    {
+      "section": "CSCD 420L-01",
+      "slot": "TR 11:00-11:50",
+      "room": "CAT 301",
+      "instructor": "I09"
+    },
+    {
+      "section": "CSCD 471-01",
+      "slot": "MWF 10:00-10:50",
+      "room": "CAT 216",
+      "instructor": "I11"
+    },
+    {
+      "section": "CSCD 471L-01",
+      "slot": "TR 10:00-10:50",
+      "room": "CAT 216",
+      "instructor": "I11"
+    },
+    {
+      "section": "CSCD 475-01",
+      "slot": "M 13:00-15:20",
+      "room": "CAT 219",
+      "instructor": "I09"
+    },
+    {
+      "section": "CSCD 475L-01",
+      "slot": "W 13:00-15:20",
+      "room": "CAT 219",
+      "instructor": "I09"
+    },
+    {
+      "section": "CSCD 477-01",
+      "slot": "M 14:00-16:20",
+      "room": "CAT 216",
+      "instructor": "I11"
+    },
+    {
+      "section": "CSCD 477L-01",
+      "slot": "W 14:00-16:20",
+      "room": "CAT 216",
+      "instructor": "I11"
+    },
+    {
+      "section": "CSCD 480-01",
+      "slot": "MWF 12:00-12:50",
+      "room": "CAT 303",
+      "instructor": "I12"
+    },
+    {
+      "section": "CSCD 480L-01",
+      "slot": "TR 12:00-12:50",
+      "room": "CAT 219",
+      "instructor": "I12"
+    },
+    {
+      "section": "CSCD 485-01",
+      "slot": "MWF 11:00-11:50",
+      "room": "CAT 302",
+      "instructor": "I05"
+    },
+    {
+      "section": "CSCD 485L-01",
+      "slot": "TR 11:00-11:50",
+      "room": "CAT 219",
+      "instructor": "I05"
+    },
+    {
+      "section": "CSCD 490-01",
+      "slot": "TR 13:00-15:20",
+      "room": "CAT 304",
+      "instructor": "I12"
+    },
+    {
+      "section": "CYBR 101-01",
+      "slot": "MTWRF 08:00-08:50",
+      "room": "CEB TBD2",
+      "instructor": "I14"
+    },
+    {
+      "section": "CYBR 303-01",
+      "slot": "MTW 09:00-09:50",
+      "room": "CAT 303",
+      "instructor": "I15"
+    },
+    {
+      "section": "CYBR 303L-01",
+      "slot": "R 13:00-14:40",
+      "room": "CAT 193",
+      "instructor": "I15"
+    },
+    {
+      "section": "CYBR 403-01",
+      "slot": "MTWR 08:00-08:50",
+      "room": "CAT 303",
+      "instructor": "I01"
+    },
+    {
+      "section": "CYBR 410-01",
+      "slot": "MTWR 09:00-09:50",
+      "room": "CAT 193",
+      "instructor": "I16"
+    },
+    {
+      "section": "CYBR 410L-01",
+      "slot": "F 09:00-09:50",
+      "room": "CAT 193",
+      "instructor": "I16"
+    },
+    {
+      "section": "CYBR 412-01",
+      "slot": "MTWR 10:00-10:50",
+      "room": "CAT 193",
+      "instructor": "I22"
+    },
+    {
+      "section": "CYBR 412L-01",
+      "slot": "F 10:00-10:50",
+      "room": "CAT 193",
+      "instructor": "I22"
+    },
+    {
+      "section": "CYBR 439crs-01",
+      "slot": "MW 13:00-15:20",
+      "room": "CAT 302",
+      "instructor": "I07"
+    },
+    {
+      "section": "CYBR 439iot-01",
+      "slot": "MWF 12:00-12:50",
+      "room": "CAT 193",
+      "instructor": "I06"
+    },
+    {
+      "section": "CYBR 439iotL-01",
+      "slot": "T 13:00-14:40",
+      "room": "CAT 193",
+      "instructor": "I06"
+    },
+    {
+      "section": "CYBR 446-01",
+      "slot": "MTW 11:00-11:50",
+      "room": "CAT 303",
+      "instructor": "I15"
+    },
+    {
+      "section": "CYBR 446L-01",
+      "slot": "F 13:00-14:40",
+      "room": "CAT 193",
+      "instructor": "I15"
+    },
+    {
+      "section": "CYBR 470-01",
+      "slot": "MTWR 12:00-12:50",
+      "room": "CAT 194",
+      "instructor": "I16"
+    },
+    {
+      "section": "CYBR 470L-01",
+      "slot": "F 12:00-12:50",
+      "room": "CAT 194",
+      "instructor": "I16"
+    },
+    {
+      "section": "CYBR 490-01",
+      "slot": "MW 13:00-15:20",
+      "room": "CAT 194",
+      "instructor": "I17"
+    },
+    {
+      "section": "CYBR 525-01",
+      "slot": "M 13:00-15:20",
+      "room": "CAT 303",
+      "instructor": "I13"
+    },
+    {
+      "section": "CYBR 525L-01",
+      "slot": "W 13:00-15:20",
+      "room": "CAT 193",
+      "instructor": "I13"
+    }
+  ]
+}

@@ -1,0 +1,84 @@
+{
+  "Courses": [
+    { "id": "ENG 101", "title": "Composition I", "level": "" },
+    { "id": "ENG 110", "title": "Public Speaking", "level": "" },
+    { "id": "ENG 150", "title": "Intro to Creative Writing", "level": "" },
+    { "id": "ENG 201", "title": "Composition II", "level": "" },
+    { "id": "ENG 202", "title": "Technical Writing", "level": "" },
+    { "id": "ENG 301", "title": "Literary Theory", "level": "" },
+    { "id": "ENG 302", "title": "Critical Methods", "level": "" },
+    { "id": "ENG 350", "title": "American Literature", "level": "" },
+    { "id": "ENG 401", "title": "Senior Seminar", "level": "" }
+  ],
+  "Prerequisites": [
+    { "course": "ENG 150", "requires": "ENG 101", "type": "prereq" },
+    { "course": "ENG 201", "requires": "ENG 101", "type": "prereq" },
+    { "course": "ENG 202", "requires": "ENG 201", "type": "prereq" },
+    { "course": "ENG 301", "requires": "ENG 201", "type": "prereq" },
+    { "course": "ENG 350", "requires": "ENG 201", "type": "prereq" },
+    { "course": "ENG 302", "requires": "ENG 301", "type": "prereq" },
+    { "course": "ENG 401", "requires": "ENG 301", "type": "prereq" }
+  ],
+  "TakeTogether": [],
+  "Qualifications": [
+    { "instructor": "ADAMS", "course": "ENG 101" },
+    { "instructor": "ADAMS", "course": "ENG 110" },
+    { "instructor": "BAKER", "course": "ENG 101" },
+    { "instructor": "BAKER", "course": "ENG 150" },
+    { "instructor": "BAKER", "course": "ENG 201" },
+    { "instructor": "CHEN", "course": "ENG 201" },
+    { "instructor": "CHEN", "course": "ENG 202" },
+    { "instructor": "DIAZ", "course": "ENG 301" },
+    { "instructor": "DIAZ", "course": "ENG 302" },
+    { "instructor": "DIAZ", "course": "ENG 350" },
+    { "instructor": "EVANS", "course": "ENG 350" },
+    { "instructor": "EVANS", "course": "ENG 401" },
+    { "instructor": "FOX", "course": "ENG 202" },
+    { "instructor": "FOX", "course": "ENG 302" },
+    { "instructor": "FOX", "course": "ENG 401" }
+  ],
+  "Instructors": [
+    { "id": "ADAMS", "name": "Dr. Adams", "maxSections": 2, "unavailableSlots": "", "preferredSlots": "" },
+    { "id": "BAKER", "name": "Dr. Baker", "maxSections": 2, "unavailableSlots": "", "preferredSlots": "" },
+    { "id": "CHEN", "name": "Dr. Chen", "maxSections": 2, "unavailableSlots": "", "preferredSlots": "" },
+    { "id": "DIAZ", "name": "Dr. Diaz", "maxSections": 2, "unavailableSlots": "MWF 09:00", "preferredSlots": "" },
+    { "id": "EVANS", "name": "Dr. Evans", "maxSections": 2, "unavailableSlots": "", "preferredSlots": "" },
+    { "id": "FOX", "name": "Dr. Fox", "maxSections": 2, "unavailableSlots": "", "preferredSlots": "MWF 10:00, MWF 11:00" }
+  ],
+  "Rooms": [
+    { "id": "Hall A", "capacity": 80, "features": "projector", "restrictedTo": "" },
+    { "id": "Hall B", "capacity": 40, "features": "projector", "restrictedTo": "" },
+    { "id": "Lab C", "capacity": 30, "features": "computers, projector", "restrictedTo": "" }
+  ],
+  "TimeSlots": [
+    { "group": "MWF50", "days": "MWF", "start": "09:00", "end": "09:50", "primeTime": "Y" },
+    { "group": "MWF50", "days": "MWF", "start": "10:00", "end": "10:50", "primeTime": "Y" },
+    { "group": "MWF50", "days": "MWF", "start": "11:00", "end": "11:50", "primeTime": "Y" },
+    { "group": "MWF50", "days": "MWF", "start": "12:00", "end": "12:50", "primeTime": "Y" },
+    { "group": "MWF50", "days": "MWF", "start": "14:00", "end": "14:50", "primeTime": "Y" },
+    { "group": "MWF50", "days": "MWF", "start": "15:00", "end": "15:50", "primeTime": "N" }
+  ],
+  "Blackouts": [
+    { "name": "Common Hour", "days": "W", "start": "12:00", "end": "13:30", "rule": "Never" }
+  ],
+  "Sections": [
+    { "id": "ENG 101-01", "course": "ENG 101", "enrollment": 60, "slotGroup": "MWF50", "requiredFeatures": "", "instructor": "" },
+    { "id": "ENG 110-01", "course": "ENG 110", "enrollment": 25, "slotGroup": "MWF50", "requiredFeatures": "computers", "instructor": "" },
+    { "id": "ENG 150-01", "course": "ENG 150", "enrollment": 30, "slotGroup": "MWF50", "requiredFeatures": "", "instructor": "" },
+    { "id": "ENG 201-01", "course": "ENG 201", "enrollment": 35, "slotGroup": "MWF50", "requiredFeatures": "", "instructor": "" },
+    { "id": "ENG 202-01", "course": "ENG 202", "enrollment": 25, "slotGroup": "MWF50", "requiredFeatures": "", "instructor": "" },
+    { "id": "ENG 301-01", "course": "ENG 301", "enrollment": 25, "slotGroup": "MWF50", "requiredFeatures": "", "instructor": "" },
+    { "id": "ENG 302-01", "course": "ENG 302", "enrollment": 18, "slotGroup": "MWF50", "requiredFeatures": "", "instructor": "" },
+    { "id": "ENG 350-01", "course": "ENG 350", "enrollment": 20, "slotGroup": "MWF50", "requiredFeatures": "", "instructor": "" },
+    { "id": "ENG 401-01", "course": "ENG 401", "enrollment": 15, "slotGroup": "MWF50", "requiredFeatures": "", "instructor": "EVANS" }
+  ],
+  "ConflictGroups": [],
+  "Settings": [
+    { "constraint": "takeTogetherOverlap", "priority": "High" },
+    { "constraint": "primeTime", "priority": "Off" },
+    { "constraint": "blackoutAvoid", "priority": "Off" },
+    { "constraint": "instructorPreference", "priority": "Off" },
+    { "constraint": "roomFit", "priority": "Off" },
+    { "constraint": "sectionSpread", "priority": "Off" }
+  ]
+}

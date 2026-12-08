@@ -1,0 +1,34 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+dist
+dist-ssr
+*.local
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Agent reference material (not part of this project; delete after development)
+.claude/Sample TS Project/
+
+# Test coverage reports (npm run test:coverage)
+coverage
+
+# Real department source documents (kept on the programmer's machine only;
+# the samples/ewu-*.json files derived from them use instructor codes)
+samples/real_sample-ewu_spring_2026/

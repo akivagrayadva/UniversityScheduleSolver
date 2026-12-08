@@ -1,0 +1,2728 @@
+{
+  "Courses": [
+    {
+      "id": "BADM 568",
+      "title": "Information Systems Project Management",
+      "level": "Graduate"
+    },
+    {
+      "id": "CSCD 110",
+      "title": "Introduction to Programming",
+      "level": "Freshman"
+    },
+    {
+      "id": "CSCD 202",
+      "title": "Computing Ethics",
+      "level": "Sophomore"
+    },
+    {
+      "id": "CSCD 210",
+      "title": "Programming Principles I",
+      "level": "Sophomore"
+    },
+    {
+      "id": "CSCD 211",
+      "title": "Programming Principles II",
+      "level": "Sophomore"
+    },
+    {
+      "id": "CSCD 240",
+      "title": "C and Unix Programming",
+      "level": "Sophomore"
+    },
+    {
+      "id": "CSCD 260",
+      "title": "Architecture and Organization",
+      "level": "Sophomore"
+    },
+    {
+      "id": "CSCD 260L",
+      "title": "Architecture and Organization Lab",
+      "level": "Sophomore"
+    },
+    {
+      "id": "CSCD 300",
+      "title": "Data Structures",
+      "level": "Junior"
+    },
+    {
+      "id": "CSCD 305",
+      "title": "C++ Programming",
+      "level": "Junior"
+    },
+    {
+      "id": "CSCD 305L",
+      "title": "C++ Programming Lab",
+      "level": "Junior"
+    },
+    {
+      "id": "CSCD 320",
+      "title": "Algorithms",
+      "level": "Junior"
+    },
+    {
+      "id": "CSCD 327",
+      "title": "Relational Database Systems",
+      "level": "Junior"
+    },
+    {
+      "id": "CSCD 327L",
+      "title": "Relational Database Systems Lab",
+      "level": "Junior"
+    },
+    {
+      "id": "CSCD 330",
+      "title": "Computer Networks",
+      "level": "Junior"
+    },
+    {
+      "id": "CSCD 330L",
+      "title": "Computer Networks Lab",
+      "level": "Junior"
+    },
+    {
+      "id": "CSCD 340",
+      "title": "Operating Systems",
+      "level": "Junior"
+    },
+    {
+      "id": "CSCD 350",
+      "title": "Software Development Principles",
+      "level": "Junior"
+    },
+    {
+      "id": "CSCD 350L",
+      "title": "Software Development Principles Lab",
+      "level": "Junior"
+    },
+    {
+      "id": "CSCD 371",
+      "title": ".NET Programming",
+      "level": "Junior"
+    },
+    {
+      "id": "CSCD 371L",
+      "title": ".NET Programming Lab",
+      "level": "Junior"
+    },
+    {
+      "id": "CSCD 377",
+      "title": "Introductory Computer Graphics",
+      "level": "Junior"
+    },
+    {
+      "id": "CSCD 377L",
+      "title": "Introductory Computer Graphics Lab",
+      "level": "Junior"
+    },
+    {
+      "id": "CSCD 379",
+      "title": ".NET Web Application Development",
+      "level": "Junior"
+    },
+    {
+      "id": "CSCD 379L",
+      "title": ".NET Web Application Development Lab",
+      "level": "Junior"
+    },
+    {
+      "id": "CSCD 396",
+      "title": "Special Topic: Dev Ops",
+      "level": "Junior"
+    },
+    {
+      "id": "CSCD 396L",
+      "title": "Special Topic: Dev Ops Lab",
+      "level": "Junior"
+    },
+    {
+      "id": "CSCD 420",
+      "title": "Compilers",
+      "level": "Senior"
+    },
+    {
+      "id": "CSCD 420L",
+      "title": "Compilers Lab",
+      "level": "Senior"
+    },
+    {
+      "id": "CSCD 427",
+      "title": "Advanced Database Management Systems",
+      "level": "Senior"
+    },
+    {
+      "id": "CSCD 427L",
+      "title": "Advanced Database Management Systems Lab",
+      "level": "Senior"
+    },
+    {
+      "id": "CSCD 429",
+      "title": "Data Mining",
+      "level": "Senior"
+    },
+    {
+      "id": "CSCD 429L",
+      "title": "Data Mining Lab",
+      "level": "Senior"
+    },
+    {
+      "id": "CSCD 430",
+      "title": "Big Data Analytics",
+      "level": "Senior"
+    },
+    {
+      "id": "CSCD 430L",
+      "title": "Big Data Analytics Lab",
+      "level": "Senior"
+    },
+    {
+      "id": "CSCD 433",
+      "title": "Advanced Networking Concepts",
+      "level": "Senior"
+    },
+    {
+      "id": "CSCD 433L",
+      "title": "Advanced Networking Concepts Lab",
+      "level": "Senior"
+    },
+    {
+      "id": "CSCD 445",
+      "title": "GPU Computing",
+      "level": "Senior"
+    },
+    {
+      "id": "CSCD 445L",
+      "title": "GPU Computing Lab",
+      "level": "Senior"
+    },
+    {
+      "id": "CSCD 467",
+      "title": "Parallel and Cloud Computing",
+      "level": "Senior"
+    },
+    {
+      "id": "CSCD 467L",
+      "title": "Parallel and Cloud Computing Lab",
+      "level": "Senior"
+    },
+    {
+      "id": "CSCD 470",
+      "title": "3D Computer Graphics Principles",
+      "level": "Senior"
+    },
+    {
+      "id": "CSCD 470L",
+      "title": "3D Computer Graphics Principles Lab",
+      "level": "Senior"
+    },
+    {
+      "id": "CSCD 471",
+      "title": "Advanced 3D Computer Graphics",
+      "level": "Senior"
+    },
+    {
+      "id": "CSCD 471L",
+      "title": "Advanced 3D Computer Graphics Lab",
+      "level": "Senior"
+    },
+    {
+      "id": "CSCD 473",
+      "title": "Data Visualization",
+      "level": "Senior"
+    },
+    {
+      "id": "CSCD 473L",
+      "title": "Data Visualization Lab",
+      "level": "Senior"
+    },
+    {
+      "id": "CSCD 474",
+      "title": "Game Design and Development 1",
+      "level": "Senior"
+    },
+    {
+      "id": "CSCD 474L",
+      "title": "Game Design and Development 1 Lab",
+      "level": "Senior"
+    },
+    {
+      "id": "CSCD 475",
+      "title": "Game Design and Development 2",
+      "level": "Senior"
+    },
+    {
+      "id": "CSCD 475L",
+      "title": "Game Design and Development 2 Lab",
+      "level": "Senior"
+    },
+    {
+      "id": "CSCD 477",
+      "title": "Virtual Reality with Computer Graphics and Game Engines",
+      "level": "Senior"
+    },
+    {
+      "id": "CSCD 477L",
+      "title": "Virtual Reality with Computer Graphics and Game Engines Lab",
+      "level": "Senior"
+    },
+    {
+      "id": "CSCD 480",
+      "title": "Intelligent Systems",
+      "level": "Senior"
+    },
+    {
+      "id": "CSCD 480L",
+      "title": "Intelligent Systems Lab",
+      "level": "Senior"
+    },
+    {
+      "id": "CSCD 483",
+      "title": "Modeling and Simulation",
+      "level": "Senior"
+    },
+    {
+      "id": "CSCD 483L",
+      "title": "Modeling and Simulation Lab",
+      "level": "Senior"
+    },
+    {
+      "id": "CSCD 484",
+      "title": "Machine Learning",
+      "level": "Senior"
+    },
+    {
+      "id": "CSCD 484L",
+      "title": "Machine Learning Lab",
+      "level": "Senior"
+    },
+    {
+      "id": "CSCD 485",
+      "title": "Deep Learning",
+      "level": "Senior"
+    },
+    {
+      "id": "CSCD 485L",
+      "title": "Deep Learning Lab",
+      "level": "Senior"
+    },
+    {
+      "id": "CSCD 488",
+      "title": "Senior Project",
+      "level": "Senior"
+    },
+    {
+      "id": "CSCD 490",
+      "title": "Senior Capstone",
+      "level": "Senior"
+    },
+    {
+      "id": "CSCD 501",
+      "title": "Advanced Algorithms",
+      "level": "Graduate"
+    },
+    {
+      "id": "CSCD 524",
+      "title": "Advanced Software Engineering",
+      "level": "Graduate"
+    },
+    {
+      "id": "CSCD 524L",
+      "title": "Advanced Software Engineering Lab",
+      "level": "Graduate"
+    },
+    {
+      "id": "CSCD 527",
+      "title": "Modern Database Systems",
+      "level": "Graduate"
+    },
+    {
+      "id": "CSCD 527L",
+      "title": "Modern Database Systems Lab",
+      "level": "Graduate"
+    },
+    {
+      "id": "CSCD 529",
+      "title": "Data Mining",
+      "level": "Graduate"
+    },
+    {
+      "id": "CSCD 529L",
+      "title": "Data Mining Lab",
+      "level": "Graduate"
+    },
+    {
+      "id": "CSCD 530",
+      "title": "Big Data Analytics",
+      "level": "Graduate"
+    },
+    {
+      "id": "CSCD 530L",
+      "title": "Big Data Analytics Lab",
+      "level": "Graduate"
+    },
+    {
+      "id": "CSCD 545",
+      "title": "GPU Computing",
+      "level": "Graduate"
+    },
+    {
+      "id": "CSCD 545L",
+      "title": "GPU Computing Lab",
+      "level": "Graduate"
+    },
+    {
+      "id": "CSCD 567",
+      "title": "Parallel and Cloud Computing",
+      "level": "Graduate"
+    },
+    {
+      "id": "CSCD 567L",
+      "title": "Parallel and Cloud Computing Lab",
+      "level": "Graduate"
+    },
+    {
+      "id": "CSCD 570",
+      "title": "3D Computer Graphics Principles",
+      "level": "Graduate"
+    },
+    {
+      "id": "CSCD 570L",
+      "title": "3D Computer Graphics Principles Lab",
+      "level": "Graduate"
+    },
+    {
+      "id": "CSCD 573",
+      "title": "Data Visualization",
+      "level": "Graduate"
+    },
+    {
+      "id": "CSCD 573L",
+      "title": "Data Visualization Lab",
+      "level": "Graduate"
+    },
+    {
+      "id": "CSCD 574",
+      "title": "Game Design and Development 1",
+      "level": "Graduate"
+    },
+    {
+      "id": "CSCD 574L",
+      "title": "Game Design and Development 1 Lab",
+      "level": "Graduate"
+    },
+    {
+      "id": "CSCD 575",
+      "title": "Game Design and Development 2",
+      "level": "Graduate"
+    },
+    {
+      "id": "CSCD 575L",
+      "title": "Game Design and Development 2 Lab",
+      "level": "Graduate"
+    },
+    {
+      "id": "CSCD 577",
+      "title": "Virtual Reality with Computer Graphics and Game Engines",
+      "level": "Graduate"
+    },
+    {
+      "id": "CSCD 577L",
+      "title": "Virtual Reality with Computer Graphics and Game Engines Lab",
+      "level": "Graduate"
+    },
+    {
+      "id": "CSCD 580",
+      "title": "Intelligent Systems",
+      "level": "Graduate"
+    },
+    {
+      "id": "CSCD 580L",
+      "title": "Intelligent Systems Lab",
+      "level": "Graduate"
+    },
+    {
+      "id": "CSCD 583",
+      "title": "Modeling and Simulation",
+      "level": "Graduate"
+    },
+    {
+      "id": "CSCD 583L",
+      "title": "Modeling and Simulation Lab",
+      "level": "Graduate"
+    },
+    {
+      "id": "CSCD 584",
+      "title": "Machine Learning",
+      "level": "Graduate"
+    },
+    {
+      "id": "CSCD 584L",
+      "title": "Machine Learning Lab",
+      "level": "Graduate"
+    },
+    {
+      "id": "CSCD 585",
+      "title": "Deep Learning",
+      "level": "Graduate"
+    },
+    {
+      "id": "CSCD 585L",
+      "title": "Deep Learning Lab",
+      "level": "Graduate"
+    },
+    {
+      "id": "CYBR 101",
+      "title": "Cybersecurity Fundamentals",
+      "level": "Freshman"
+    },
+    {
+      "id": "CYBR 303",
+      "title": "Computer and Information Security",
+      "level": "Junior"
+    },
+    {
+      "id": "CYBR 303L",
+      "title": "Computer and Information Security Lab",
+      "level": "Junior"
+    },
+    {
+      "id": "CYBR 403",
+      "title": "Cybersecurity Policies, Privacy and Laws",
+      "level": "Senior"
+    },
+    {
+      "id": "CYBR 410",
+      "title": "Applied Cyber Defense",
+      "level": "Senior"
+    },
+    {
+      "id": "CYBR 410L",
+      "title": "Applied Cyber Defense Lab",
+      "level": "Senior"
+    },
+    {
+      "id": "CYBR 412",
+      "title": "Applied Cyber Operations",
+      "level": "Senior"
+    },
+    {
+      "id": "CYBR 412L",
+      "title": "Applied Cyber Operations Lab",
+      "level": "Senior"
+    },
+    {
+      "id": "CYBR 424",
+      "title": "Security Operations Center Analyst",
+      "level": "Senior"
+    },
+    {
+      "id": "CYBR 424L",
+      "title": "Security Operations Center Analyst Lab",
+      "level": "Senior"
+    },
+    {
+      "id": "CYBR 434",
+      "title": "Network Security",
+      "level": "Senior"
+    },
+    {
+      "id": "CYBR 434L",
+      "title": "Network Security Lab",
+      "level": "Senior"
+    },
+    {
+      "id": "CYBR 437",
+      "title": "Secure Coding",
+      "level": "Senior"
+    },
+    {
+      "id": "CYBR 437L",
+      "title": "Secure Coding Lab",
+      "level": "Senior"
+    },
+    {
+      "id": "CYBR 439ac",
+      "title": "Aerospace Cybersecurity",
+      "level": "Senior"
+    },
+    {
+      "id": "CYBR 439acL",
+      "title": "Aerospace Cybersecurity Lab",
+      "level": "Senior"
+    },
+    {
+      "id": "CYBR 439afc",
+      "title": "Special Topic: AI for Cybersecurity",
+      "level": "Senior"
+    },
+    {
+      "id": "CYBR 439afcL",
+      "title": "Special Topic: AI for Cybersecurity Lab",
+      "level": "Senior"
+    },
+    {
+      "id": "CYBR 439crn",
+      "title": "Special Topic: Cybersecurity Risk Analysis",
+      "level": "Senior"
+    },
+    {
+      "id": "CYBR 439crs",
+      "title": "Special Topic: Cybersecurity Risk Assessment",
+      "level": "Senior"
+    },
+    {
+      "id": "CYBR 439iot",
+      "title": "Special Topic: IoT Security",
+      "level": "Senior"
+    },
+    {
+      "id": "CYBR 439iotL",
+      "title": "Special Topic: IoT Security Lab",
+      "level": "Senior"
+    },
+    {
+      "id": "CYBR 445",
+      "title": "Critical Infrastructure Security I",
+      "level": "Senior"
+    },
+    {
+      "id": "CYBR 445L",
+      "title": "Critical Infrastructure Security I Lab",
+      "level": "Senior"
+    },
+    {
+      "id": "CYBR 446",
+      "title": "Critical Infrastructure Security II",
+      "level": "Senior"
+    },
+    {
+      "id": "CYBR 446L",
+      "title": "Critical Infrastructure Security II Lab",
+      "level": "Senior"
+    },
+    {
+      "id": "CYBR 455",
+      "title": "Digital Forensics and Cybercrime",
+      "level": "Senior"
+    },
+    {
+      "id": "CYBR 455L",
+      "title": "Digital Forensics and Cybercrime Lab",
+      "level": "Senior"
+    },
+    {
+      "id": "CYBR 463",
+      "title": "Applied Cryptography",
+      "level": "Senior"
+    },
+    {
+      "id": "CYBR 463L",
+      "title": "Applied Cryptography Lab",
+      "level": "Senior"
+    },
+    {
+      "id": "CYBR 470",
+      "title": "Reverse Engineering",
+      "level": "Senior"
+    },
+    {
+      "id": "CYBR 470L",
+      "title": "Reverse Engineering Lab",
+      "level": "Senior"
+    },
+    {
+      "id": "CYBR 487",
+      "title": "Secure Software Engineering",
+      "level": "Senior"
+    },
+    {
+      "id": "CYBR 487L",
+      "title": "Secure Software Engineering Lab",
+      "level": "Senior"
+    },
+    {
+      "id": "CYBR 490",
+      "title": "Senior Capstone",
+      "level": "Senior"
+    },
+    {
+      "id": "CYBR 502",
+      "title": "Information Assurance Foundations",
+      "level": "Graduate"
+    },
+    {
+      "id": "CYBR 504",
+      "title": "Information Security Management",
+      "level": "Graduate"
+    },
+    {
+      "id": "CYBR 510",
+      "title": "Applied Cyber Defense",
+      "level": "Graduate"
+    },
+    {
+      "id": "CYBR 510L",
+      "title": "Applied Cyber Defense Lab",
+      "level": "Graduate"
+    },
+    {
+      "id": "CYBR 515",
+      "title": "Research Methods and Colloquium",
+      "level": "Graduate"
+    },
+    {
+      "id": "CYBR 524",
+      "title": "Security Operations Center Analyst",
+      "level": "Graduate"
+    },
+    {
+      "id": "CYBR 524L",
+      "title": "Security Operations Center Analyst Lab",
+      "level": "Graduate"
+    },
+    {
+      "id": "CYBR 525",
+      "title": "Advanced Computer and Information Security",
+      "level": "Graduate"
+    },
+    {
+      "id": "CYBR 525L",
+      "title": "Advanced Computer and Information Security Lab",
+      "level": "Graduate"
+    },
+    {
+      "id": "CYBR 534",
+      "title": "Network Security",
+      "level": "Graduate"
+    },
+    {
+      "id": "CYBR 534L",
+      "title": "Network Security Lab",
+      "level": "Graduate"
+    },
+    {
+      "id": "CYBR 535",
+      "title": "Advanced Network Security",
+      "level": "Graduate"
+    },
+    {
+      "id": "CYBR 535L",
+      "title": "Advanced Network Security Lab",
+      "level": "Graduate"
+    },
+    {
+      "id": "CYBR 537",
+      "title": "Secure Coding",
+      "level": "Graduate"
+    },
+    {
+      "id": "CYBR 537L",
+      "title": "Secure Coding Lab",
+      "level": "Graduate"
+    },
+    {
+      "id": "CYBR 539ac",
+      "title": "Aerospace Cybersecurity",
+      "level": "Graduate"
+    },
+    {
+      "id": "CYBR 539acL",
+      "title": "Aerospace Cybersecurity Lab",
+      "level": "Graduate"
+    },
+    {
+      "id": "CYBR 555",
+      "title": "Digital Forensics and Cybercrime",
+      "level": "Graduate"
+    },
+    {
+      "id": "CYBR 555L",
+      "title": "Digital Forensics and Cybercrime Lab",
+      "level": "Graduate"
+    },
+    {
+      "id": "CYBR 563",
+      "title": "Applied Cryptography",
+      "level": "Graduate"
+    },
+    {
+      "id": "CYBR 563L",
+      "title": "Applied Cryptography Lab",
+      "level": "Graduate"
+    },
+    {
+      "id": "CYBR 570",
+      "title": "Reverse Engineering",
+      "level": "Graduate"
+    },
+    {
+      "id": "CYBR 570L",
+      "title": "Reverse Engineering Lab",
+      "level": "Graduate"
+    },
+    {
+      "id": "CYBR 599",
+      "title": "Directed Study",
+      "level": "Graduate"
+    },
+    {
+      "id": "DESN 216",
+      "title": "Digital Foundations",
+      "level": "Sophomore"
+    },
+    {
+      "id": "DESN 368",
+      "title": "Web Design 1",
+      "level": "Junior"
+    },
+    {
+      "id": "EENG 160",
+      "title": "Digital Circuits",
+      "level": "Freshman"
+    },
+    {
+      "id": "ENGL 101",
+      "title": "College Composition: Exposition and Argumentation",
+      "level": "Freshman"
+    },
+    {
+      "id": "MATH 114",
+      "title": "",
+      "level": "Freshman"
+    },
+    {
+      "id": "MATH 141",
+      "title": "Precalculus Math I",
+      "level": "Freshman"
+    },
+    {
+      "id": "MATH 142",
+      "title": "Precalculus Math II",
+      "level": "Freshman"
+    },
+    {
+      "id": "MATH 161",
+      "title": "Calculus I",
+      "level": "Freshman"
+    },
+    {
+      "id": "MATH 162",
+      "title": "Calculus II",
+      "level": "Freshman"
+    },
+    {
+      "id": "MATH 231",
+      "title": "Linear Algebra",
+      "level": "Sophomore"
+    },
+    {
+      "id": "MATH 301",
+      "title": "Discrete Mathematics",
+      "level": "Junior"
+    },
+    {
+      "id": "MATH 380",
+      "title": "Elementary Probability and Statistics",
+      "level": "Junior"
+    }
+  ],
+  "Prerequisites": [
+    {
+      "course": "CSCD 202",
+      "requires": "ENGL 101",
+      "type": "prereq"
+    },
+    {
+      "course": "CSCD 210",
+      "requires": "CSCD 110",
+      "type": "prereq"
+    },
+    {
+      "course": "CSCD 210",
+      "requires": "MATH 114",
+      "type": "prereq"
+    },
+    {
+      "course": "CSCD 211",
+      "requires": "CSCD 210",
+      "type": "prereq"
+    },
+    {
+      "course": "CSCD 211",
+      "requires": "MATH 141",
+      "type": "prereq"
+    },
+    {
+      "course": "CSCD 240",
+      "requires": "CSCD 210",
+      "type": "prereq"
+    },
+    {
+      "course": "CSCD 260",
+      "requires": "CSCD 240",
+      "type": "prereq"
+    },
+    {
+      "course": "CSCD 260",
+      "requires": "EENG 160",
+      "type": "prereq"
+    },
+    {
+      "course": "CSCD 300",
+      "requires": "CSCD 211",
+      "type": "prereq"
+    },
+    {
+      "course": "CSCD 300",
+      "requires": "MATH 142",
+      "type": "prereq"
+    },
+    {
+      "course": "CSCD 305",
+      "requires": "CSCD 240",
+      "type": "prereq"
+    },
+    {
+      "course": "CSCD 320",
+      "requires": "CSCD 300",
+      "type": "prereq"
+    },
+    {
+      "course": "CSCD 320",
+      "requires": "MATH 301",
+      "type": "prereq"
+    },
+    {
+      "course": "CSCD 327",
+      "requires": "CSCD 211",
+      "type": "prereq"
+    },
+    {
+      "course": "CSCD 327",
+      "requires": "MATH 301",
+      "type": "prereq"
+    },
+    {
+      "course": "CSCD 330",
+      "requires": "CSCD 240",
+      "type": "prereq"
+    },
+    {
+      "course": "CSCD 340",
+      "requires": "CSCD 260",
+      "type": "prereq"
+    },
+    {
+      "course": "CSCD 350",
+      "requires": "CSCD 300",
+      "type": "prereq"
+    },
+    {
+      "course": "CSCD 371",
+      "requires": "CSCD 300",
+      "type": "prereq"
+    },
+    {
+      "course": "CSCD 377",
+      "requires": "CSCD 240",
+      "type": "prereq"
+    },
+    {
+      "course": "CSCD 377",
+      "requires": "MATH 142",
+      "type": "prereq"
+    },
+    {
+      "course": "CSCD 379",
+      "requires": "CSCD 327",
+      "type": "prereq"
+    },
+    {
+      "course": "CSCD 379",
+      "requires": "CSCD 371",
+      "type": "prereq"
+    },
+    {
+      "course": "CSCD 396",
+      "requires": "CSCD 371",
+      "type": "prereq"
+    },
+    {
+      "course": "CSCD 420",
+      "requires": "CSCD 320",
+      "type": "prereq"
+    },
+    {
+      "course": "CSCD 427",
+      "requires": "CSCD 327",
+      "type": "prereq"
+    },
+    {
+      "course": "CSCD 429",
+      "requires": "CSCD 300",
+      "type": "prereq"
+    },
+    {
+      "course": "CSCD 430",
+      "requires": "CSCD 320",
+      "type": "prereq"
+    },
+    {
+      "course": "CSCD 430",
+      "requires": "CSCD 327",
+      "type": "prereq"
+    },
+    {
+      "course": "CSCD 433",
+      "requires": "CSCD 330",
+      "type": "prereq"
+    },
+    {
+      "course": "CSCD 433",
+      "requires": "CYBR 303",
+      "type": "prereq"
+    },
+    {
+      "course": "CSCD 445",
+      "requires": "CSCD 240",
+      "type": "prereq"
+    },
+    {
+      "course": "CSCD 445",
+      "requires": "CSCD 300",
+      "type": "prereq"
+    },
+    {
+      "course": "CSCD 467",
+      "requires": "CSCD 300",
+      "type": "prereq"
+    },
+    {
+      "course": "CSCD 467",
+      "requires": "CSCD 330",
+      "type": "prereq"
+    },
+    {
+      "course": "CSCD 470",
+      "requires": "CSCD 377",
+      "type": "prereq"
+    },
+    {
+      "course": "CSCD 471",
+      "requires": "CSCD 470",
+      "type": "prereq"
+    },
+    {
+      "course": "CSCD 473",
+      "requires": "CSCD 240",
+      "type": "prereq"
+    },
+    {
+      "course": "CSCD 473",
+      "requires": "CSCD 300",
+      "type": "prereq"
+    },
+    {
+      "course": "CSCD 474",
+      "requires": "CSCD 350",
+      "type": "prereq"
+    },
+    {
+      "course": "CSCD 475",
+      "requires": "CSCD 474",
+      "type": "prereq"
+    },
+    {
+      "course": "CSCD 477",
+      "requires": "CSCD 470",
+      "type": "prereq"
+    },
+    {
+      "course": "CSCD 480",
+      "requires": "CSCD 300",
+      "type": "prereq"
+    },
+    {
+      "course": "CSCD 483",
+      "requires": "CSCD 300",
+      "type": "prereq"
+    },
+    {
+      "course": "CSCD 484",
+      "requires": "CSCD 300",
+      "type": "prereq"
+    },
+    {
+      "course": "CSCD 485",
+      "requires": "CSCD 484",
+      "type": "prereq"
+    },
+    {
+      "course": "CSCD 488",
+      "requires": "CSCD 327",
+      "type": "prereq"
+    },
+    {
+      "course": "CSCD 488",
+      "requires": "CSCD 350",
+      "type": "prereq"
+    },
+    {
+      "course": "CSCD 490",
+      "requires": "CSCD 488",
+      "type": "prereq"
+    },
+    {
+      "course": "CSCD 501",
+      "requires": "CSCD 320",
+      "type": "prereq"
+    },
+    {
+      "course": "CSCD 524",
+      "requires": "CSCD 350",
+      "type": "prereq"
+    },
+    {
+      "course": "CSCD 527",
+      "requires": "CSCD 327",
+      "type": "prereq"
+    },
+    {
+      "course": "CSCD 529",
+      "requires": "CSCD 300",
+      "type": "prereq"
+    },
+    {
+      "course": "CSCD 530",
+      "requires": "CSCD 320",
+      "type": "prereq"
+    },
+    {
+      "course": "CSCD 530",
+      "requires": "CSCD 327",
+      "type": "prereq"
+    },
+    {
+      "course": "CSCD 545",
+      "requires": "CSCD 240",
+      "type": "prereq"
+    },
+    {
+      "course": "CSCD 545",
+      "requires": "CSCD 300",
+      "type": "prereq"
+    },
+    {
+      "course": "CSCD 567",
+      "requires": "CSCD 300",
+      "type": "prereq"
+    },
+    {
+      "course": "CSCD 567",
+      "requires": "CSCD 330",
+      "type": "prereq"
+    },
+    {
+      "course": "CSCD 570",
+      "requires": "CSCD 377",
+      "type": "prereq"
+    },
+    {
+      "course": "CSCD 573",
+      "requires": "CSCD 240",
+      "type": "prereq"
+    },
+    {
+      "course": "CSCD 573",
+      "requires": "CSCD 300",
+      "type": "prereq"
+    },
+    {
+      "course": "CSCD 574",
+      "requires": "CSCD 350",
+      "type": "prereq"
+    },
+    {
+      "course": "CSCD 575",
+      "requires": "CSCD 474",
+      "type": "prereq"
+    },
+    {
+      "course": "CSCD 577",
+      "requires": "CSCD 470",
+      "type": "prereq"
+    },
+    {
+      "course": "CSCD 580",
+      "requires": "CSCD 300",
+      "type": "prereq"
+    },
+    {
+      "course": "CSCD 583",
+      "requires": "CSCD 300",
+      "type": "prereq"
+    },
+    {
+      "course": "CSCD 584",
+      "requires": "CSCD 300",
+      "type": "prereq"
+    },
+    {
+      "course": "CSCD 585",
+      "requires": "CSCD 484",
+      "type": "prereq"
+    },
+    {
+      "course": "CYBR 303",
+      "requires": "CSCD 330",
+      "type": "prereq"
+    },
+    {
+      "course": "CYBR 303",
+      "requires": "CYBR 101",
+      "type": "prereq"
+    },
+    {
+      "course": "CYBR 403",
+      "requires": "CSCD 202",
+      "type": "prereq"
+    },
+    {
+      "course": "CYBR 403",
+      "requires": "CYBR 303",
+      "type": "prereq"
+    },
+    {
+      "course": "CYBR 410",
+      "requires": "CSCD 330",
+      "type": "prereq"
+    },
+    {
+      "course": "CYBR 410",
+      "requires": "CYBR 303",
+      "type": "prereq"
+    },
+    {
+      "course": "CYBR 412",
+      "requires": "CSCD 300",
+      "type": "prereq"
+    },
+    {
+      "course": "CYBR 412",
+      "requires": "CYBR 303",
+      "type": "prereq"
+    },
+    {
+      "course": "CYBR 424",
+      "requires": "CSCD 330",
+      "type": "prereq"
+    },
+    {
+      "course": "CYBR 424",
+      "requires": "CYBR 303",
+      "type": "prereq"
+    },
+    {
+      "course": "CYBR 424",
+      "requires": "CYBR 434",
+      "type": "prereq"
+    },
+    {
+      "course": "CYBR 434",
+      "requires": "CYBR 303",
+      "type": "prereq"
+    },
+    {
+      "course": "CYBR 437",
+      "requires": "CYBR 303",
+      "type": "prereq"
+    },
+    {
+      "course": "CYBR 439crn",
+      "requires": "CYBR 303",
+      "type": "prereq"
+    },
+    {
+      "course": "CYBR 439crs",
+      "requires": "CYBR 303",
+      "type": "prereq"
+    },
+    {
+      "course": "CYBR 455",
+      "requires": "CSCD 330",
+      "type": "prereq"
+    },
+    {
+      "course": "CYBR 455",
+      "requires": "CYBR 303",
+      "type": "prereq"
+    },
+    {
+      "course": "CYBR 463",
+      "requires": "CSCD 300",
+      "type": "prereq"
+    },
+    {
+      "course": "CYBR 463",
+      "requires": "CYBR 303",
+      "type": "prereq"
+    },
+    {
+      "course": "CYBR 463",
+      "requires": "MATH 301",
+      "type": "prereq"
+    },
+    {
+      "course": "CYBR 470",
+      "requires": "CSCD 260",
+      "type": "prereq"
+    },
+    {
+      "course": "CYBR 470",
+      "requires": "CYBR 437",
+      "type": "prereq"
+    },
+    {
+      "course": "CYBR 504",
+      "requires": "CYBR 502",
+      "type": "prereq"
+    },
+    {
+      "course": "CYBR 510",
+      "requires": "CSCD 330",
+      "type": "prereq"
+    },
+    {
+      "course": "CYBR 510",
+      "requires": "CYBR 303",
+      "type": "prereq"
+    },
+    {
+      "course": "CYBR 524",
+      "requires": "CSCD 330",
+      "type": "prereq"
+    },
+    {
+      "course": "CYBR 524",
+      "requires": "CYBR 303",
+      "type": "prereq"
+    },
+    {
+      "course": "CYBR 524",
+      "requires": "CYBR 434",
+      "type": "prereq"
+    },
+    {
+      "course": "CYBR 525",
+      "requires": "CYBR 303",
+      "type": "prereq"
+    },
+    {
+      "course": "CYBR 534",
+      "requires": "CYBR 303",
+      "type": "prereq"
+    },
+    {
+      "course": "CYBR 535",
+      "requires": "CYBR 434",
+      "type": "prereq"
+    },
+    {
+      "course": "CYBR 537",
+      "requires": "CYBR 303",
+      "type": "prereq"
+    },
+    {
+      "course": "CYBR 555",
+      "requires": "CSCD 330",
+      "type": "prereq"
+    },
+    {
+      "course": "CYBR 555",
+      "requires": "CYBR 303",
+      "type": "prereq"
+    },
+    {
+      "course": "CYBR 563",
+      "requires": "CSCD 300",
+      "type": "prereq"
+    },
+    {
+      "course": "CYBR 563",
+      "requires": "CYBR 303",
+      "type": "prereq"
+    },
+    {
+      "course": "CYBR 563",
+      "requires": "MATH 301",
+      "type": "prereq"
+    },
+    {
+      "course": "CYBR 570",
+      "requires": "CSCD 260",
+      "type": "prereq"
+    },
+    {
+      "course": "CYBR 570",
+      "requires": "CYBR 437",
+      "type": "prereq"
+    },
+    {
+      "course": "MATH 142",
+      "requires": "MATH 141",
+      "type": "prereq"
+    },
+    {
+      "course": "MATH 161",
+      "requires": "MATH 142",
+      "type": "prereq"
+    },
+    {
+      "course": "MATH 162",
+      "requires": "MATH 161",
+      "type": "prereq"
+    },
+    {
+      "course": "MATH 231",
+      "requires": "MATH 142",
+      "type": "prereq"
+    },
+    {
+      "course": "MATH 301",
+      "requires": "MATH 142",
+      "type": "prereq"
+    },
+    {
+      "course": "CSCD 260L",
+      "requires": "CSCD 260",
+      "type": "coreq"
+    },
+    {
+      "course": "CSCD 305L",
+      "requires": "CSCD 305",
+      "type": "coreq"
+    },
+    {
+      "course": "CSCD 327L",
+      "requires": "CSCD 327",
+      "type": "coreq"
+    },
+    {
+      "course": "CSCD 330L",
+      "requires": "CSCD 330",
+      "type": "coreq"
+    },
+    {
+      "course": "CSCD 350L",
+      "requires": "CSCD 350",
+      "type": "coreq"
+    },
+    {
+      "course": "CSCD 371L",
+      "requires": "CSCD 371",
+      "type": "coreq"
+    },
+    {
+      "course": "CSCD 377L",
+      "requires": "CSCD 377",
+      "type": "coreq"
+    },
+    {
+      "course": "CSCD 379L",
+      "requires": "CSCD 379",
+      "type": "coreq"
+    },
+    {
+      "course": "CSCD 396L",
+      "requires": "CSCD 396",
+      "type": "coreq"
+    },
+    {
+      "course": "CSCD 420L",
+      "requires": "CSCD 420",
+      "type": "coreq"
+    },
+    {
+      "course": "CSCD 427L",
+      "requires": "CSCD 427",
+      "type": "coreq"
+    },
+    {
+      "course": "CSCD 429L",
+      "requires": "CSCD 429",
+      "type": "coreq"
+    },
+    {
+      "course": "CSCD 430L",
+      "requires": "CSCD 430",
+      "type": "coreq"
+    },
+    {
+      "course": "CSCD 433L",
+      "requires": "CSCD 433",
+      "type": "coreq"
+    },
+    {
+      "course": "CSCD 445L",
+      "requires": "CSCD 445",
+      "type": "coreq"
+    },
+    {
+      "course": "CSCD 467L",
+      "requires": "CSCD 467",
+      "type": "coreq"
+    },
+    {
+      "course": "CSCD 470L",
+      "requires": "CSCD 470",
+      "type": "coreq"
+    },
+    {
+      "course": "CSCD 471L",
+      "requires": "CSCD 471",
+      "type": "coreq"
+    },
+    {
+      "course": "CSCD 473L",
+      "requires": "CSCD 473",
+      "type": "coreq"
+    },
+    {
+      "course": "CSCD 474L",
+      "requires": "CSCD 474",
+      "type": "coreq"
+    },
+    {
+      "course": "CSCD 475L",
+      "requires": "CSCD 475",
+      "type": "coreq"
+    },
+    {
+      "course": "CSCD 477L",
+      "requires": "CSCD 477",
+      "type": "coreq"
+    },
+    {
+      "course": "CSCD 480L",
+      "requires": "CSCD 480",
+      "type": "coreq"
+    },
+    {
+      "course": "CSCD 483L",
+      "requires": "CSCD 483",
+      "type": "coreq"
+    },
+    {
+      "course": "CSCD 484L",
+      "requires": "CSCD 484",
+      "type": "coreq"
+    },
+    {
+      "course": "CSCD 485L",
+      "requires": "CSCD 485",
+      "type": "coreq"
+    },
+    {
+      "course": "CSCD 524L",
+      "requires": "CSCD 524",
+      "type": "coreq"
+    },
+    {
+      "course": "CSCD 527L",
+      "requires": "CSCD 527",
+      "type": "coreq"
+    },
+    {
+      "course": "CSCD 529L",
+      "requires": "CSCD 529",
+      "type": "coreq"
+    },
+    {
+      "course": "CSCD 530L",
+      "requires": "CSCD 530",
+      "type": "coreq"
+    },
+    {
+      "course": "CSCD 545L",
+      "requires": "CSCD 545",
+      "type": "coreq"
+    },
+    {
+      "course": "CSCD 567L",
+      "requires": "CSCD 567",
+      "type": "coreq"
+    },
+    {
+      "course": "CSCD 570L",
+      "requires": "CSCD 570",
+      "type": "coreq"
+    },
+    {
+      "course": "CSCD 573L",
+      "requires": "CSCD 573",
+      "type": "coreq"
+    },
+    {
+      "course": "CSCD 574L",
+      "requires": "CSCD 574",
+      "type": "coreq"
+    },
+    {
+      "course": "CSCD 575L",
+      "requires": "CSCD 575",
+      "type": "coreq"
+    },
+    {
+      "course": "CSCD 577L",
+      "requires": "CSCD 577",
+      "type": "coreq"
+    },
+    {
+      "course": "CSCD 580L",
+      "requires": "CSCD 580",
+      "type": "coreq"
+    },
+    {
+      "course": "CSCD 583L",
+      "requires": "CSCD 583",
+      "type": "coreq"
+    },
+    {
+      "course": "CSCD 584L",
+      "requires": "CSCD 584",
+      "type": "coreq"
+    },
+    {
+      "course": "CSCD 585L",
+      "requires": "CSCD 585",
+      "type": "coreq"
+    },
+    {
+      "course": "CYBR 303L",
+      "requires": "CYBR 303",
+      "type": "coreq"
+    },
+    {
+      "course": "CYBR 410L",
+      "requires": "CYBR 410",
+      "type": "coreq"
+    },
+    {
+      "course": "CYBR 412L",
+      "requires": "CYBR 412",
+      "type": "coreq"
+    },
+    {
+      "course": "CYBR 424L",
+      "requires": "CYBR 424",
+      "type": "coreq"
+    },
+    {
+      "course": "CYBR 434L",
+      "requires": "CYBR 434",
+      "type": "coreq"
+    },
+    {
+      "course": "CYBR 437L",
+      "requires": "CYBR 437",
+      "type": "coreq"
+    },
+    {
+      "course": "CYBR 439acL",
+      "requires": "CYBR 439ac",
+      "type": "coreq"
+    },
+    {
+      "course": "CYBR 439afcL",
+      "requires": "CYBR 439afc",
+      "type": "coreq"
+    },
+    {
+      "course": "CYBR 439iotL",
+      "requires": "CYBR 439iot",
+      "type": "coreq"
+    },
+    {
+      "course": "CYBR 445L",
+      "requires": "CYBR 445",
+      "type": "coreq"
+    },
+    {
+      "course": "CYBR 446L",
+      "requires": "CYBR 446",
+      "type": "coreq"
+    },
+    {
+      "course": "CYBR 455L",
+      "requires": "CYBR 455",
+      "type": "coreq"
+    },
+    {
+      "course": "CYBR 463L",
+      "requires": "CYBR 463",
+      "type": "coreq"
+    },
+    {
+      "course": "CYBR 470L",
+      "requires": "CYBR 470",
+      "type": "coreq"
+    },
+    {
+      "course": "CYBR 487L",
+      "requires": "CYBR 487",
+      "type": "coreq"
+    },
+    {
+      "course": "CYBR 510L",
+      "requires": "CYBR 510",
+      "type": "coreq"
+    },
+    {
+      "course": "CYBR 524L",
+      "requires": "CYBR 524",
+      "type": "coreq"
+    },
+    {
+      "course": "CYBR 525L",
+      "requires": "CYBR 525",
+      "type": "coreq"
+    },
+    {
+      "course": "CYBR 534L",
+      "requires": "CYBR 534",
+      "type": "coreq"
+    },
+    {
+      "course": "CYBR 535L",
+      "requires": "CYBR 535",
+      "type": "coreq"
+    },
+    {
+      "course": "CYBR 537L",
+      "requires": "CYBR 537",
+      "type": "coreq"
+    },
+    {
+      "course": "CYBR 539acL",
+      "requires": "CYBR 539ac",
+      "type": "coreq"
+    },
+    {
+      "course": "CYBR 555L",
+      "requires": "CYBR 555",
+      "type": "coreq"
+    },
+    {
+      "course": "CYBR 563L",
+      "requires": "CYBR 563",
+      "type": "coreq"
+    },
+    {
+      "course": "CYBR 570L",
+      "requires": "CYBR 570",
+      "type": "coreq"
+    }
+  ],
+  "TakeTogether": [],
+  "Qualifications": [
+    {
+      "instructor": "I01",
+      "course": "CSCD 110"
+    },
+    {
+      "instructor": "I01",
+      "course": "CSCD 202"
+    },
+    {
+      "instructor": "I01",
+      "course": "CYBR 403"
+    },
+    {
+      "instructor": "I02",
+      "course": "CSCD 210"
+    },
+    {
+      "instructor": "I02",
+      "course": "CSCD 211"
+    },
+    {
+      "instructor": "I02",
+      "course": "CSCD 240"
+    },
+    {
+      "instructor": "I03",
+      "course": "CSCD 260"
+    },
+    {
+      "instructor": "I03",
+      "course": "CSCD 260L"
+    },
+    {
+      "instructor": "I04",
+      "course": "CSCD 300"
+    },
+    {
+      "instructor": "I04",
+      "course": "CSCD 445"
+    },
+    {
+      "instructor": "I04",
+      "course": "CSCD 445L"
+    },
+    {
+      "instructor": "I04",
+      "course": "CSCD 467"
+    },
+    {
+      "instructor": "I04",
+      "course": "CSCD 467L"
+    },
+    {
+      "instructor": "I05",
+      "course": "CSCD 320"
+    },
+    {
+      "instructor": "I05",
+      "course": "CSCD 484"
+    },
+    {
+      "instructor": "I05",
+      "course": "CSCD 484L"
+    },
+    {
+      "instructor": "I05",
+      "course": "CSCD 485"
+    },
+    {
+      "instructor": "I05",
+      "course": "CSCD 485L"
+    },
+    {
+      "instructor": "I06",
+      "course": "CSCD 327"
+    },
+    {
+      "instructor": "I06",
+      "course": "CSCD 327L"
+    },
+    {
+      "instructor": "I06",
+      "course": "CYBR 437"
+    },
+    {
+      "instructor": "I06",
+      "course": "CYBR 437L"
+    },
+    {
+      "instructor": "I06",
+      "course": "CYBR 439iot"
+    },
+    {
+      "instructor": "I06",
+      "course": "CYBR 439iotL"
+    },
+    {
+      "instructor": "I07",
+      "course": "CSCD 240"
+    },
+    {
+      "instructor": "I07",
+      "course": "CSCD 330"
+    },
+    {
+      "instructor": "I07",
+      "course": "CSCD 330L"
+    },
+    {
+      "instructor": "I07",
+      "course": "CYBR 101"
+    },
+    {
+      "instructor": "I07",
+      "course": "CYBR 439crn"
+    },
+    {
+      "instructor": "I07",
+      "course": "CYBR 439crs"
+    },
+    {
+      "instructor": "I08",
+      "course": "CSCD 340"
+    },
+    {
+      "instructor": "I09",
+      "course": "CSCD 320"
+    },
+    {
+      "instructor": "I09",
+      "course": "CSCD 350"
+    },
+    {
+      "instructor": "I09",
+      "course": "CSCD 350L"
+    },
+    {
+      "instructor": "I09",
+      "course": "CSCD 420"
+    },
+    {
+      "instructor": "I09",
+      "course": "CSCD 420L"
+    },
+    {
+      "instructor": "I09",
+      "course": "CSCD 474"
+    },
+    {
+      "instructor": "I09",
+      "course": "CSCD 474L"
+    },
+    {
+      "instructor": "I09",
+      "course": "CSCD 475"
+    },
+    {
+      "instructor": "I09",
+      "course": "CSCD 475L"
+    },
+    {
+      "instructor": "I10",
+      "course": "CSCD 371"
+    },
+    {
+      "instructor": "I10",
+      "course": "CSCD 371L"
+    },
+    {
+      "instructor": "I10",
+      "course": "CSCD 379"
+    },
+    {
+      "instructor": "I10",
+      "course": "CSCD 379L"
+    },
+    {
+      "instructor": "I10",
+      "course": "CSCD 396"
+    },
+    {
+      "instructor": "I10",
+      "course": "CSCD 396L"
+    },
+    {
+      "instructor": "I11",
+      "course": "CSCD 305"
+    },
+    {
+      "instructor": "I11",
+      "course": "CSCD 305L"
+    },
+    {
+      "instructor": "I11",
+      "course": "CSCD 377"
+    },
+    {
+      "instructor": "I11",
+      "course": "CSCD 377L"
+    },
+    {
+      "instructor": "I11",
+      "course": "CSCD 470"
+    },
+    {
+      "instructor": "I11",
+      "course": "CSCD 470L"
+    },
+    {
+      "instructor": "I11",
+      "course": "CSCD 471"
+    },
+    {
+      "instructor": "I11",
+      "course": "CSCD 471L"
+    },
+    {
+      "instructor": "I11",
+      "course": "CSCD 473"
+    },
+    {
+      "instructor": "I11",
+      "course": "CSCD 473L"
+    },
+    {
+      "instructor": "I11",
+      "course": "CSCD 477"
+    },
+    {
+      "instructor": "I11",
+      "course": "CSCD 477L"
+    },
+    {
+      "instructor": "I12",
+      "course": "CSCD 480"
+    },
+    {
+      "instructor": "I12",
+      "course": "CSCD 480L"
+    },
+    {
+      "instructor": "I12",
+      "course": "CSCD 483"
+    },
+    {
+      "instructor": "I12",
+      "course": "CSCD 483L"
+    },
+    {
+      "instructor": "I12",
+      "course": "CSCD 488"
+    },
+    {
+      "instructor": "I12",
+      "course": "CSCD 490"
+    },
+    {
+      "instructor": "I13",
+      "course": "CSCD 350"
+    },
+    {
+      "instructor": "I13",
+      "course": "CSCD 350L"
+    },
+    {
+      "instructor": "I13",
+      "course": "CSCD 488"
+    },
+    {
+      "instructor": "I13",
+      "course": "CSCD 490"
+    },
+    {
+      "instructor": "I13",
+      "course": "CYBR 439afc"
+    },
+    {
+      "instructor": "I13",
+      "course": "CYBR 439afcL"
+    },
+    {
+      "instructor": "I13",
+      "course": "CYBR 463"
+    },
+    {
+      "instructor": "I13",
+      "course": "CYBR 463L"
+    },
+    {
+      "instructor": "I13",
+      "course": "CYBR 525"
+    },
+    {
+      "instructor": "I13",
+      "course": "CYBR 525L"
+    },
+    {
+      "instructor": "I14",
+      "course": "CYBR 101"
+    },
+    {
+      "instructor": "I15",
+      "course": "CYBR 303"
+    },
+    {
+      "instructor": "I15",
+      "course": "CYBR 303L"
+    },
+    {
+      "instructor": "I15",
+      "course": "CYBR 445"
+    },
+    {
+      "instructor": "I15",
+      "course": "CYBR 445L"
+    },
+    {
+      "instructor": "I15",
+      "course": "CYBR 446"
+    },
+    {
+      "instructor": "I15",
+      "course": "CYBR 446L"
+    },
+    {
+      "instructor": "I16",
+      "course": "CYBR 410"
+    },
+    {
+      "instructor": "I16",
+      "course": "CYBR 410L"
+    },
+    {
+      "instructor": "I16",
+      "course": "CYBR 434"
+    },
+    {
+      "instructor": "I16",
+      "course": "CYBR 434L"
+    },
+    {
+      "instructor": "I16",
+      "course": "CYBR 470"
+    },
+    {
+      "instructor": "I16",
+      "course": "CYBR 470L"
+    },
+    {
+      "instructor": "I16",
+      "course": "CYBR 487"
+    },
+    {
+      "instructor": "I16",
+      "course": "CYBR 487L"
+    },
+    {
+      "instructor": "I16",
+      "course": "CYBR 515"
+    },
+    {
+      "instructor": "I16",
+      "course": "CYBR 535"
+    },
+    {
+      "instructor": "I16",
+      "course": "CYBR 535L"
+    },
+    {
+      "instructor": "I17",
+      "course": "CYBR 455"
+    },
+    {
+      "instructor": "I17",
+      "course": "CYBR 455L"
+    },
+    {
+      "instructor": "I17",
+      "course": "CYBR 490"
+    },
+    {
+      "instructor": "I22",
+      "course": "CYBR 412"
+    },
+    {
+      "instructor": "I22",
+      "course": "CYBR 412L"
+    }
+  ],
+  "Instructors": [
+    {
+      "id": "I01",
+      "name": "Instructor 01",
+      "maxSections": 3,
+      "unavailableSlots": "",
+      "preferredSlots": ""
+    },
+    {
+      "id": "I02",
+      "name": "Instructor 02",
+      "maxSections": 3,
+      "unavailableSlots": "",
+      "preferredSlots": ""
+    },
+    {
+      "id": "I03",
+      "name": "Instructor 03",
+      "maxSections": 3,
+      "unavailableSlots": "",
+      "preferredSlots": ""
+    },
+    {
+      "id": "I04",
+      "name": "Instructor 04",
+      "maxSections": 3,
+      "unavailableSlots": "",
+      "preferredSlots": ""
+    },
+    {
+      "id": "I05",
+      "name": "Instructor 05",
+      "maxSections": 4,
+      "unavailableSlots": "",
+      "preferredSlots": ""
+    },
+    {
+      "id": "I06",
+      "name": "Instructor 06",
+      "maxSections": 4,
+      "unavailableSlots": "",
+      "preferredSlots": ""
+    },
+    {
+      "id": "I07",
+      "name": "Instructor 07",
+      "maxSections": 4,
+      "unavailableSlots": "",
+      "preferredSlots": ""
+    },
+    {
+      "id": "I08",
+      "name": "Instructor 08",
+      "maxSections": 1,
+      "unavailableSlots": "",
+      "preferredSlots": ""
+    },
+    {
+      "id": "I09",
+      "name": "Instructor 09",
+      "maxSections": 4,
+      "unavailableSlots": "",
+      "preferredSlots": ""
+    },
+    {
+      "id": "I10",
+      "name": "Instructor 10",
+      "maxSections": 2,
+      "unavailableSlots": "",
+      "preferredSlots": ""
+    },
+    {
+      "id": "I11",
+      "name": "Instructor 11",
+      "maxSections": 4,
+      "unavailableSlots": "",
+      "preferredSlots": ""
+    },
+    {
+      "id": "I12",
+      "name": "Instructor 12",
+      "maxSections": 3,
+      "unavailableSlots": "",
+      "preferredSlots": ""
+    },
+    {
+      "id": "I13",
+      "name": "Instructor 13",
+      "maxSections": 4,
+      "unavailableSlots": "",
+      "preferredSlots": ""
+    },
+    {
+      "id": "I14",
+      "name": "Instructor 14",
+      "maxSections": 1,
+      "unavailableSlots": "",
+      "preferredSlots": ""
+    },
+    {
+      "id": "I15",
+      "name": "Instructor 15",
+      "maxSections": 4,
+      "unavailableSlots": "",
+      "preferredSlots": ""
+    },
+    {
+      "id": "I16",
+      "name": "Instructor 16",
+      "maxSections": 4,
+      "unavailableSlots": "",
+      "preferredSlots": ""
+    },
+    {
+      "id": "I17",
+      "name": "Instructor 17",
+      "maxSections": 2,
+      "unavailableSlots": "",
+      "preferredSlots": ""
+    },
+    {
+      "id": "I22",
+      "name": "Instructor 22",
+      "maxSections": 2,
+      "unavailableSlots": "",
+      "preferredSlots": ""
+    }
+  ],
+  "Rooms": [
+    {
+      "id": "CAT 002",
+      "capacity": 40,
+      "features": "spokane",
+      "restrictedTo": ""
+    },
+    {
+      "id": "CAT 006",
+      "capacity": 40,
+      "features": "spokane",
+      "restrictedTo": ""
+    },
+    {
+      "id": "CAT 193",
+      "capacity": 40,
+      "features": "spokane",
+      "restrictedTo": ""
+    },
+    {
+      "id": "CAT 194",
+      "capacity": 40,
+      "features": "spokane",
+      "restrictedTo": ""
+    },
+    {
+      "id": "CAT 201",
+      "capacity": 40,
+      "features": "spokane",
+      "restrictedTo": ""
+    },
+    {
+      "id": "CAT 202",
+      "capacity": 40,
+      "features": "spokane",
+      "restrictedTo": ""
+    },
+    {
+      "id": "CAT 203",
+      "capacity": 40,
+      "features": "spokane",
+      "restrictedTo": ""
+    },
+    {
+      "id": "CAT 214",
+      "capacity": 40,
+      "features": "spokane",
+      "restrictedTo": ""
+    },
+    {
+      "id": "CAT 215",
+      "capacity": 40,
+      "features": "spokane",
+      "restrictedTo": ""
+    },
+    {
+      "id": "CAT 216",
+      "capacity": 40,
+      "features": "spokane",
+      "restrictedTo": ""
+    },
+    {
+      "id": "CAT 219",
+      "capacity": 40,
+      "features": "spokane",
+      "restrictedTo": ""
+    },
+    {
+      "id": "CAT 220",
+      "capacity": 40,
+      "features": "spokane",
+      "restrictedTo": ""
+    },
+    {
+      "id": "CAT 221",
+      "capacity": 40,
+      "features": "spokane",
+      "restrictedTo": ""
+    },
+    {
+      "id": "CAT 301",
+      "capacity": 40,
+      "features": "spokane",
+      "restrictedTo": ""
+    },
+    {
+      "id": "CAT 302",
+      "capacity": 40,
+      "features": "spokane",
+      "restrictedTo": ""
+    },
+    {
+      "id": "CAT 303",
+      "capacity": 40,
+      "features": "spokane",
+      "restrictedTo": ""
+    },
+    {
+      "id": "CAT 304",
+      "capacity": 40,
+      "features": "spokane",
+      "restrictedTo": ""
+    },
+    {
+      "id": "CEB TBD1",
+      "capacity": 40,
+      "features": "cheney",
+      "restrictedTo": ""
+    },
+    {
+      "id": "CEB TBD2",
+      "capacity": 40,
+      "features": "cheney",
+      "restrictedTo": ""
+    }
+  ],
+  "TimeSlots": [
+    {
+      "group": "F100",
+      "days": "F",
+      "start": "13:00",
+      "end": "14:40",
+      "primeTime": "Y"
+    },
+    {
+      "group": "F50",
+      "days": "F",
+      "start": "09:00",
+      "end": "09:50",
+      "primeTime": "Y"
+    },
+    {
+      "group": "F50",
+      "days": "F",
+      "start": "10:00",
+      "end": "10:50",
+      "primeTime": "Y"
+    },
+    {
+      "group": "F50",
+      "days": "F",
+      "start": "12:00",
+      "end": "12:50",
+      "primeTime": "Y"
+    },
+    {
+      "group": "M100",
+      "days": "M",
+      "start": "15:00",
+      "end": "16:40",
+      "primeTime": "Y"
+    },
+    {
+      "group": "M140",
+      "days": "M",
+      "start": "13:00",
+      "end": "15:20",
+      "primeTime": "Y"
+    },
+    {
+      "group": "M140",
+      "days": "M",
+      "start": "14:00",
+      "end": "16:20",
+      "primeTime": "Y"
+    },
+    {
+      "group": "M50",
+      "days": "M",
+      "start": "11:00",
+      "end": "11:50",
+      "primeTime": "Y"
+    },
+    {
+      "group": "MR140",
+      "days": "MR",
+      "start": "17:00",
+      "end": "19:20",
+      "primeTime": "Y"
+    },
+    {
+      "group": "MTW50",
+      "days": "MTW",
+      "start": "09:00",
+      "end": "09:50",
+      "primeTime": "Y"
+    },
+    {
+      "group": "MTW50",
+      "days": "MTW",
+      "start": "10:00",
+      "end": "10:50",
+      "primeTime": "Y"
+    },
+    {
+      "group": "MTW50",
+      "days": "MTW",
+      "start": "11:00",
+      "end": "11:50",
+      "primeTime": "Y"
+    },
+    {
+      "group": "MTW50",
+      "days": "MTW",
+      "start": "12:00",
+      "end": "12:50",
+      "primeTime": "Y"
+    },
+    {
+      "group": "MTWF50",
+      "days": "MTWF",
+      "start": "09:00",
+      "end": "09:50",
+      "primeTime": "Y"
+    },
+    {
+      "group": "MTWR50",
+      "days": "MTWR",
+      "start": "08:00",
+      "end": "08:50",
+      "primeTime": "Y"
+    },
+    {
+      "group": "MTWR50",
+      "days": "MTWR",
+      "start": "09:00",
+      "end": "09:50",
+      "primeTime": "Y"
+    },
+    {
+      "group": "MTWR50",
+      "days": "MTWR",
+      "start": "10:00",
+      "end": "10:50",
+      "primeTime": "Y"
+    },
+    {
+      "group": "MTWR50",
+      "days": "MTWR",
+      "start": "12:00",
+      "end": "12:50",
+      "primeTime": "Y"
+    },
+    {
+      "group": "MTWRF50",
+      "days": "MTWRF",
+      "start": "08:00",
+      "end": "08:50",
+      "primeTime": "Y"
+    },
+    {
+      "group": "MTWRF50",
+      "days": "MTWRF",
+      "start": "09:00",
+      "end": "09:50",
+      "primeTime": "Y"
+    },
+    {
+      "group": "MTWRF50",
+      "days": "MTWRF",
+      "start": "10:00",
+      "end": "10:50",
+      "primeTime": "Y"
+    },
+    {
+      "group": "MTWRF50",
+      "days": "MTWRF",
+      "start": "11:00",
+      "end": "11:50",
+      "primeTime": "Y"
+    },
+    {
+      "group": "MTWRF50",
+      "days": "MTWRF",
+      "start": "12:00",
+      "end": "12:50",
+      "primeTime": "Y"
+    },
+    {
+      "group": "MTWRF50",
+      "days": "MTWRF",
+      "start": "13:00",
+      "end": "13:50",
+      "primeTime": "Y"
+    },
+    {
+      "group": "MW140",
+      "days": "MW",
+      "start": "13:00",
+      "end": "15:20",
+      "primeTime": "Y"
+    },
+    {
+      "group": "MW50",
+      "days": "MW",
+      "start": "11:00",
+      "end": "11:50",
+      "primeTime": "Y"
+    },
+    {
+      "group": "MW50",
+      "days": "MW",
+      "start": "12:00",
+      "end": "12:50",
+      "primeTime": "Y"
+    },
+    {
+      "group": "MWF50",
+      "days": "MWF",
+      "start": "09:00",
+      "end": "09:50",
+      "primeTime": "Y"
+    },
+    {
+      "group": "MWF50",
+      "days": "MWF",
+      "start": "10:00",
+      "end": "10:50",
+      "primeTime": "Y"
+    },
+    {
+      "group": "MWF50",
+      "days": "MWF",
+      "start": "11:00",
+      "end": "11:50",
+      "primeTime": "Y"
+    },
+    {
+      "group": "MWF50",
+      "days": "MWF",
+      "start": "12:00",
+      "end": "12:50",
+      "primeTime": "Y"
+    },
+    {
+      "group": "R100",
+      "days": "R",
+      "start": "13:00",
+      "end": "14:40",
+      "primeTime": "Y"
+    },
+    {
+      "group": "R140",
+      "days": "R",
+      "start": "14:00",
+      "end": "16:20",
+      "primeTime": "Y"
+    },
+    {
+      "group": "RF50",
+      "days": "RF",
+      "start": "10:00",
+      "end": "10:50",
+      "primeTime": "Y"
+    },
+    {
+      "group": "RF50",
+      "days": "RF",
+      "start": "11:00",
+      "end": "11:50",
+      "primeTime": "Y"
+    },
+    {
+      "group": "T100",
+      "days": "T",
+      "start": "13:00",
+      "end": "14:40",
+      "primeTime": "Y"
+    },
+    {
+      "group": "T140",
+      "days": "T",
+      "start": "13:00",
+      "end": "15:20",
+      "primeTime": "Y"
+    },
+    {
+      "group": "T140",
+      "days": "T",
+      "start": "14:00",
+      "end": "16:20",
+      "primeTime": "Y"
+    },
+    {
+      "group": "TR140",
+      "days": "TR",
+      "start": "13:00",
+      "end": "15:20",
+      "primeTime": "Y"
+    },
+    {
+      "group": "TR50",
+      "days": "TR",
+      "start": "09:00",
+      "end": "09:50",
+      "primeTime": "Y"
+    },
+    {
+      "group": "TR50",
+      "days": "TR",
+      "start": "10:00",
+      "end": "10:50",
+      "primeTime": "Y"
+    },
+    {
+      "group": "TR50",
+      "days": "TR",
+      "start": "11:00",
+      "end": "11:50",
+      "primeTime": "Y"
+    },
+    {
+      "group": "TR50",
+      "days": "TR",
+      "start": "12:00",
+      "end": "12:50",
+      "primeTime": "Y"
+    },
+    {
+      "group": "TRF50",
+      "days": "TRF",
+      "start": "11:00",
+      "end": "11:50",
+      "primeTime": "Y"
+    },
+    {
+      "group": "TRF50",
+      "days": "TRF",
+      "start": "12:00",
+      "end": "12:50",
+      "primeTime": "Y"
+    },
+    {
+      "group": "TW75",
+      "days": "TW",
+      "start": "17:00",
+      "end": "18:15",
+      "primeTime": "Y"
+    },
+    {
+      "group": "TWRF50",
+      "days": "TWRF",
+      "start": "11:00",
+      "end": "11:50",
+      "primeTime": "Y"
+    },
+    {
+      "group": "W100",
+      "days": "W",
+      "start": "13:00",
+      "end": "14:40",
+      "primeTime": "Y"
+    },
+    {
+      "group": "W100",
+      "days": "W",
+      "start": "15:00",
+      "end": "16:40",
+      "primeTime": "Y"
+    },
+    {
+      "group": "W140",
+      "days": "W",
+      "start": "13:00",
+      "end": "15:20",
+      "primeTime": "Y"
+    },
+    {
+      "group": "W140",
+      "days": "W",
+      "start": "14:00",
+      "end": "16:20",
+      "primeTime": "Y"
+    },
+    {
+      "group": "WR75",
+      "days": "WR",
+      "start": "11:00",
+      "end": "12:15",
+      "primeTime": "Y"
+    }
+  ],
+  "Blackouts": []
+}
