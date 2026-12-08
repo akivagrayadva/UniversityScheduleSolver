@@ -97,7 +97,8 @@ src/
 |   `-- writeSchedule.ts         M6
 |
 |-- constraints/
-|   |-- constraint.ts            (exists) M1  Constraint interface, unary and pair factories
+|   |-- constraint.ts            (exists) M1  Constraint interface, unary and pair factories (hard and soft)
+|   |-- constraint.test.ts       (exists) M3  the soft factories (hard ones are tested through hard/)
 |   |-- hardConstraints.ts       (exists) M1  HARD_CONSTRAINTS: the list the checker and solver loop over
 |   |-- hard/                    M1  One constraint per file
 |   |   |-- slotGroup.ts         (exists)

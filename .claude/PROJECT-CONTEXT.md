@@ -195,7 +195,7 @@ end
 
 ### What Works
 
-**Milestones 1 and 2 are complete** (M2 on 2026-12-01). 421 tests in 30 files pass;
+**Milestones 1 and 2 are complete** (M2 on 2026-12-01). 427 tests in 31 files pass;
 coverage 99.9% statements, 100% branches, 99.4% functions, 99.8% lines.
 `npm run test:coverage`, `npm run lint` and `npm run build` pass; all
 tracked files are ASCII-only.
@@ -253,8 +253,10 @@ By folder. The pipeline runs top to bottom: raw input -> `validateInput`
     Can't fail.
 - **`src/constraints/`:**
   - `constraint.ts`: the `Constraint` interface (localCost contract in its
-    doc comment), the `unaryHardConstraint` and `pairHardConstraint`
-    factories, and `whenTheyMeet`.
+    doc comment), the factories `unaryHardConstraint`,
+    `unarySoftConstraint`, `pairHardConstraint` and `pairSoftConstraint`
+    (thin wrappers around two private general ones; a soft rule's
+    `Finding` may carry a cost other than 1), and `whenTheyMeet`.
   - `hard/`: all 11 hard constraints, one file each, each with `check`,
     `localCost` and its own tests (7 unary, 3 binary, and
     `instructorMaxLoad`, the one global rule).
