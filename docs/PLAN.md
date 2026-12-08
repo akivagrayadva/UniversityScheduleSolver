@@ -409,8 +409,10 @@ Each step is its own file in `src/solver/`; `solve.ts` only orchestrates.
      about 10 seconds per option at worst, 5 for the search and 5 for the
      repair, each with its own check budget, because a repair check (all
      17 rules asked) costs about 27 times a search check. The numbers live
-     in `solver/limits.ts` with every other tunable solver limit. A
-     wall-clock limit exists only as a safety net in the worker (M5).
+     in `solver/limits.ts` with every other tunable solver limit. Time
+     enters only in the worker (M5), and never as a hard stop: after a
+     threshold the admin is asked whether to keep going or see the
+     results so far ("Multiple results", Stopping early).
    - **Out of budget, or nothing left to try:** return the partial
      schedule with the most sections placed, with a status (`complete`,
      `outOfBudget` or `exhausted`). Backtracking never skips a section, so
@@ -516,9 +518,22 @@ How (`solver/solveMany.ts`, orchestrating the single-run `solve.ts`):
 
 Options run one after another in the Web Worker, with progress shown
 ("Building option 2 of 3...") and each solve with its own search and
-repair budgets (the worker's time limit is only a safety net). The whole
-batch is deterministic: same input + same base seed => same set of
-options, in the same order (tested, including a batch with discards).
+repair budgets. The whole batch is deterministic: same input + same base
+seed => same set of options, in the same order (tested, including a batch
+with discards).
+
+**Stopping early (M5):** there is no hard time limit. After a threshold, a
+check-in banner (not a pop-up, so the progress stays visible) offers to
+show the results so far, keep improving for up to another 60 seconds, or
+keep going until the batch finishes; the solver keeps running while the
+admin decides, and the banner says when it will ask again. A Stop button
+is always visible. The worker posts each finished option and the best so
+far as it goes (it cannot read messages mid-solve, but can send them), so
+stopping keeps the latest posted results and ends the worker at once.
+Results are posted only at run boundaries and the stopping point is
+recorded, so same input, base seed and stopping point => same result.
+*(Stretch: a keep-improving mode in which extra time buys runs beyond the
+check budgets.)*
 
 **Measured** (2026-12-08, on battery; sections different from option 1,
 median over seeds):

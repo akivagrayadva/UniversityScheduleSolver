@@ -618,14 +618,16 @@ recommended; the design is written into PLAN.md, "Solver pipeline" and
   the same day). A check is one test of one value: trying it, or forward
   checking re-testing it. Unlike steps, checks track running time at any
   problem size. Steps stay the trace's unit. A wall-clock limit is only a
-  safety net in the worker (M5).
+  safety net in the worker (M5). (Amended 2026-12-08: no hard stop at
+  all; a check-in prompt instead, see Current Phase Goals.)
 - **Target: about 10 seconds per option** on the benchmark machine (on
   battery, worst case). M3 split it 5 s search + 5 s repair, each with
   its own budget = target x measured checks per second x 0.8: search
   7,000,000, repair 260,000 (see `limits.ts`).
 - **Tunable numbers live in `src/solver/limits.ts`** (created at build
   step 5): the check budget, the target time it comes from, and later the
-  worker's safety-net time and M4's option-difference threshold. Each
+  worker's check-in threshold (was: safety-net time) and M4's
+  option-difference threshold. Each
   with a comment on what it controls and how it was chosen. No magic
   numbers inside solver code.
 - **Value order:** PLAN's rule with a scoring function as a parameter;
@@ -805,8 +807,27 @@ To settle in the M5 planning step:
 - **Progress from the worker:** `solveMany` has no progress callback yet
   ("Building option 2 of 3..."); add one, or have the worker call `solve`
   per option itself.
-- **The worker's wall-clock safety net:** its value (a new constant in
-  `limits.ts`) and what the admin sees when it fires.
+- **The check-in prompt, instead of a hard wall-clock stop** (the
+  programmer's idea, 2026-12-08; agreed as M5 core): after a threshold (a
+  new constant in `limits.ts`), a non-modal banner, with the progress
+  still visible ("Option 2 of 3, best so far: 0 conflicts"), offers "see
+  the results so far", "keep improving for up to another 60 seconds" and
+  "keep going until it finishes". The solver keeps running while it is on
+  screen, so the time spent deciding is free solve time. It comes back
+  after each extension and says so ("you'll see this again in 60
+  seconds"); a Stop button is always visible besides. Wording stays
+  honest: "up to another 60 seconds", never "it needs 60 more". How: the
+  worker cannot read messages during a synchronous solve, but can send
+  them, so it posts each finished option and the best so far as it goes;
+  "see results" keeps the latest posted results and terminates the
+  worker; "keep going" does nothing. (A shared stop flag would need
+  `SharedArrayBuffer`, which needs headers GitHub Pages cannot send.)
+  Results are posted only at run boundaries and the stopping point is
+  recorded (e.g. "option 2 stopped after 3 of 4 runs"), so same input,
+  seed and stopping point still give the same result. With today's
+  budgets the batch finishes on its own (EWU in 10-25 s), so the prompt
+  matters for large problems and slow machines; extra time that buys
+  more than the budgeted work is a stretch item (ROADMAP).
 - **Component testing:** jsdom and React Testing Library arrive now (see
   Known Issues: `App.tsx` at 0%); coverage must stay at or above 80%.
 - **Showing a trace:** the repair events' cost text includes the
