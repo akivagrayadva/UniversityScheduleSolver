@@ -71,7 +71,7 @@ item is what gets dropped, never a core one.
 - [ ] `io/readWorkbook.ts`, `io/writeSchedule.ts` (one tab per option + summary tab)
 - [ ] Downloadable template workbook with example data
 - [ ] `samples/department` (~200 sections, produced by a small generator script)
-- [ ] Deploy as a static site (GitHub Pages): moved to M5 step 0 (`.github/workflows/deploy.yml`, publishes on a push to `main`)
+- [x] Deploy as a static site (GitHub Pages): moved to M5 step 0 (`.github/workflows/deploy.yml`, publishes on a push to `main`; live 2026-12-08)
 
 ## M7: Class report *(day 7)*
 

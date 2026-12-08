@@ -215,7 +215,13 @@ By folder. The pipeline runs top to bottom: raw input -> `validateInput`
   `vite.config.ts` sets `testTimeout: 30_000` (M4): real-term solves take
   seconds by design, and on battery under coverage the 5 s default failed
   a different test each run; no test sets its own timeout.
-  `src/ui/App.tsx` is a placeholder page.
+  `src/ui/App.tsx` is a placeholder page. UI tests (M5) run in jsdom with
+  React Testing Library and user-event (dev-only): a test file opts in
+  with a `// @vitest-environment jsdom` first line and calls
+  `afterEach(cleanup)`; every other test runs in plain Node. Deployed by
+  `.github/workflows/deploy.yml` to GitHub Pages on a push to `main`
+  (live since 2026-12-08); `vite.config.ts` sets `base` to the repo's
+  subpath.
 - **`src/util/`:** `rng.ts` (seeded mulberry32: `next`, `int`, `pick`, `shuffle`) and `maps.ts` (`mustGet`,
   `addTo`).
 - **`src/model/`:**
@@ -436,10 +442,6 @@ By folder. The pipeline runs top to bottom: raw input -> `validateInput`
 
 ### Known Issues
 
-- **`src/ui/App.tsx` is at 0% coverage.** It is a placeholder. Component
-  tests need a DOM environment (jsdom) and React Testing Library, which
-  arrive with the real UI in M5. Its weight in the totals shrinks as M1-M4
-  code lands, but it still counts until then.
 - **`findCycle` reports only the first loop.** An admin with two separate
   loops sees the second after fixing the first. Revisit if real catalogs
   make that painful.
