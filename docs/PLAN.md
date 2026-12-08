@@ -310,8 +310,10 @@ cost(A, B)    = weight(A, B) * overlap(A, B)
 ```
 
 - Single-section courses have overlap 0 or 1.
-- If ENG 201 has 3 sections and one of them overlaps ENG 350, the overlap is
-  1/3, since students can still pick another section.
+- If ENG 202 has 3 sections and one of them overlaps ENG 350, the overlap is
+  1/3, since students can still pick another section: cost 3 x 1/3 = 1.
+  (ENG 201 would not do: it is a prerequisite of 350, so that pair is
+  sequential and free.)
 - A fraction gives the search a gradient to follow and is easy to check by
   hand.
 
@@ -391,8 +393,10 @@ Each step is its own file in `src/solver/`; `solve.ts` only orchestrates.
      run's **first** attempt orders by soft cost: distinct scores would
      otherwise give every attempt the same order and the same trap, so
      later attempts use the plain seeded shuffle and leave soft quality to
-     `minConflicts.ts` (to be confirmed by measuring trap rates on the EWU
-     terms). Scoring a value counts as a check. (Full LCV, "the value that
+     `minConflicts.ts`. Measured on the EWU terms (20 seeds): soft ordering
+     does not trap more attempts (slightly fewer), costs about 3% more
+     checks, and cuts the soft cost of a finished attempt by a quarter to
+     two-fifths. Scoring a value counts as a check. (Full LCV, "the value that
      removes the fewest neighbour options", is a stretch goal: with
      thousands of values per section it is expensive.)
    - **Budget:** counted in **checks**, never in time, so the same input
@@ -401,9 +405,11 @@ Each step is its own file in `src/solver/`; `solve.ts` only orchestrates.
      an unplaced section's domain. Checks track running time at any
      problem size, where a step's cost grows with the number and size of
      the domains. (Steps, one per value tried, remain the trace's unit.)
-     The default comes from a target time measured on a budget laptop
-     (about 10 seconds per option); both numbers live in
-     `solver/limits.ts` with every other tunable solver limit. A
+     The default comes from a target time measured on a budget laptop:
+     about 10 seconds per option at worst, 5 for the search and 5 for the
+     repair, each with its own check budget, because a repair check (all
+     17 rules asked) costs about 27 times a search check. The numbers live
+     in `solver/limits.ts` with every other tunable solver limit. A
      wall-clock limit exists only as a safety net in the worker (M5).
    - **Out of budget, or nothing left to try:** return the partial
      schedule with the most sections placed, with a status (`complete`,
@@ -418,17 +424,25 @@ Each step is its own file in `src/solver/`; `solve.ts` only orchestrates.
      best partial schedule and minimize the cost (hard first, then soft);
      unscheduled sections count as conflicted, so placing them is a move.
    - **A move:** pick a seeded-random section involved in a violation (hard
-     ones first, then soft), try every value in its pruned domain (one
+     ones first, then soft), or, with chance `REPAIR_WALK_CHANCE`, any
+     placeable section: the move that unblocks an improvement can belong to
+     a section with no cost of its own (a free course in a room another
+     section needs). Try every value in its pruned domain (one
      check each, scored with `localCost` through `cost.ts`), and take the
      best, ties broken by the seed; moves that leave the cost unchanged
      are allowed, to cross flat stretches. Unplaceable sections stay
      unscheduled (only pruned domains are used).
-   - **Stops** at zero cost, when the option's budget is spent (search and
-     repair share one budget), or after `REPAIR_STALL_MOVES` moves
-     (`limits.ts`) without a new best. Returns the best schedule seen, and
-     one `repair` trace event per move.
-4. **Result** (`solve.ts`): the schedule, its status, the checks and steps used, the
-   unplaceable sections, the trace, and every remaining violation, each
+   - **Stops** at zero cost, when the repair budget is spent, or after
+     `REPAIR_STALL_MOVES_PER_SECTION` x sections moves without a new best.
+     Returns the best schedule seen, and one `repair` trace event per move.
+   - **Several runs (`solve.ts`):** one repair can end in a local minimum
+     that no single move escapes, so search-then-repair runs up to
+     `REPAIR_RUNS` times, each from its own seed, keeping the best; it
+     stops early at zero cost or when a budget is spent.
+4. **Result** (`solve.ts`): the schedule, its cost, the winning run's
+   search status, the checks, steps, attempts and runs used, the
+   unplaceable sections, the trace (pruning, then the winning run's search
+   and repair), and every remaining violation, each
    marked *needs admin review*. The violations come from
    `checkSchedule`, never from the solver's own bookkeeping, so what the
    admin sees is always the independent check. Zero violations is the

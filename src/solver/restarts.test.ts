@@ -1,20 +1,19 @@
 import { describe, expect, it } from "vitest";
 import { checkSchedule } from "../checker/checkSchedule.ts";
 import type { Problem, Schedule } from "../model/types.ts";
-import { ewuReference, tinyProblem, type EwuTerm } from "../testing/problem.ts";
+import { ewuReference, hardOnly, tinyProblem, type EwuTerm } from "../testing/problem.ts";
 import { createRng } from "../util/rng.ts";
 import { RESTART_FIRST_ATTEMPT_CHECKS, RESTART_GROWTH } from "./limits.ts";
 import { prune } from "./prune.ts";
-import { searchWithRestarts, type RestartOptions, type RestartResult } from "./restarts.ts";
+import { scoreFor, searchWithRestarts, type RestartOptions, type RestartResult } from "./restarts.ts";
 
-/** Restarts with M2's settings (forward checking and MRV on, no soft cost), any overridden. */
+/** Restarts with forward checking and MRV on and no score (a seeded shuffle), any overridden. */
 function solveWith(problem: Problem, seed: number, overrides: Partial<RestartOptions> = {}) {
   return searchWithRestarts(problem, prune(problem), {
     rng: createRng(seed),
     checkBudget: 10_000_000,
     firstAttemptChecks: RESTART_FIRST_ATTEMPT_CHECKS,
     growth: RESTART_GROWTH,
-    score: () => 0,
     mrv: true,
     forwardChecking: true,
     ...overrides,
@@ -36,6 +35,14 @@ function runs(term: EwuTerm): RestartResult[] {
   return results;
 }
 
+describe("scoreFor", () => {
+  it("gives the score to the first attempt only; later attempts shuffle, so they don't all fall into the same trap", () => {
+    const score = () => 1;
+    expect([scoreFor(1, score), scoreFor(2, score), scoreFor(7, score)]).toEqual([score, undefined, undefined]);
+    expect(scoreFor(1, undefined)).toBeUndefined();
+  });
+});
+
 describe("searchWithRestarts", () => {
   it.each(["fall-2025", "winter-2026", "spring-2026"] as const)(
     "schedules the real ewu-%s term for every one of ten seeds, restarting when an attempt is trapped",
@@ -44,7 +51,7 @@ describe("searchWithRestarts", () => {
       const results = runs(term);
       for (const result of results) {
         expect(result.status).toBe("complete");
-        expect(checkSchedule(result.schedule, problem)).toEqual([]);
+        expect(hardOnly(checkSchedule(result.schedule, problem))).toEqual([]);
       }
     },
     30_000, // ten real solves: a few seconds normally, longer under coverage measurement
@@ -84,7 +91,7 @@ describe("searchWithRestarts", () => {
     expect(result.status).toBe("outOfBudget");
     expect(result.attempts).toBe(4);
     expect(result.schedule.size).toBeGreaterThan(0);
-    const partialProblems = checkSchedule(result.schedule, problem).filter((v) => v.constraint !== "unscheduled");
+    const partialProblems = hardOnly(checkSchedule(result.schedule, problem)).filter((v) => v.constraint !== "unscheduled");
     expect(partialProblems).toEqual([]);
   });
 

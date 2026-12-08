@@ -46,6 +46,7 @@ export function searchWithRestarts(problem: Problem, pruned: PruneResult, option
       ...options,
       rng: createRng(options.rng.int(2 ** 32)),
       checkBudget: Math.min(Math.round(cap), options.checkBudget - checks),
+      score: scoreFor(runs.length + 1, options.score),
     });
     runs.push({ result: last, stepOffset: steps });
     checks += last.checks;
@@ -66,4 +67,16 @@ export function searchWithRestarts(problem: Problem, pruned: PruneResult, option
     }
   });
   return { schedule: chosen.result.schedule, status, checks, steps, events, attempts: runs.length };
+}
+
+/**
+ * The score attempt number `attempt` (counting from 1) orders values by:
+ * the soft-cost score for the first attempt only (PLAN.md, Solver
+ * pipeline). Soft costs are mostly distinct, so ordering every attempt by
+ * them would try values in the same order every time and fall into the
+ * same trap; later attempts use a plain seeded shuffle instead, and soft
+ * quality is left to minConflicts.ts.
+ */
+export function scoreFor(attempt: number, score: BacktrackOptions["score"]): BacktrackOptions["score"] {
+  return attempt === 1 ? score : undefined;
 }

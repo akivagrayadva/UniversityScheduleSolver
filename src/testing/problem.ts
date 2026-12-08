@@ -14,7 +14,9 @@ import tiny from "../../samples/tiny.json";
 import tinyExpected from "../../samples/tiny.expected.json";
 import { buildProblem } from "../io/buildProblem.ts";
 import { validateInput } from "../io/validateInput.ts";
-import type { Problem, Schedule, SectionId, ValidInput, Value } from "../model/types.ts";
+import type { Problem, Schedule, SectionId, ValidInput, Value, Violation } from "../model/types.ts";
+import { mustGet } from "../util/maps.ts";
+import { createRng } from "../util/rng.ts";
 
 /** samples/tiny.json, validated. */
 export function tinyInput(): ValidInput {
@@ -79,9 +81,63 @@ export function ewuReference(term: EwuTerm): { problem: Problem; schedule: Sched
   return { problem: buildProblem(ewuInput(term)), schedule: toSchedule(EWU_TERMS[term].expected.assignments) };
 }
 
+/**
+ * Only the hard violations (unscheduled sections included). For tests about
+ * whether a schedule is valid, now that the checker also reports soft costs.
+ */
+export function hardOnly(violations: Violation[]): Violation[] {
+  return violations.filter((violation) => violation.kind === "hard");
+}
+
 /** A copy of `schedule` with one section's slot, room and/or instructor changed. */
 export function changed(schedule: Schedule, section: SectionId, changes: Partial<Value>): Schedule {
   const value = schedule.get(section);
   if (!value) throw new Error(`${section} is not in the schedule`);
   return new Map(schedule).set(section, { ...value, ...changes });
+}
+
+// ---- Schedules for invariant tests -------------------------------------------
+
+/**
+ * Tiny with something for every rule to find: plain tiny has one section per
+ * course (sectionSpread never fires), no Avoid window, no restricted room
+ * and no conflict group.
+ */
+export function richTinyProblem(): Problem {
+  return tinyProblem((input) => {
+    const byId = new Map(input.sections.map((s) => [s.id, s]));
+    const copy = (id: string, newId: string) => ({ ...mustGet(byId, id), id: newId });
+    return {
+      ...input,
+      sections: [...input.sections, copy("ENG 201-01", "ENG 201-02"), copy("ENG 202-01", "ENG 202-02"), copy("ENG 202-01", "ENG 202-03")],
+      // A slot of another group (slotGroup) that partly overlaps MWF 11:00 and 12:00.
+      timeSlots: [...input.timeSlots, { id: "MW 11:30-12:45", group: "MW75", days: ["M", "W"], start: 690, end: 765, primeTime: true }],
+      blackouts: [...input.blackouts, { name: "Lunch", days: ["M", "W", "F"], start: 660, end: 720, rule: "Avoid" }], // blackoutAvoid
+      rooms: input.rooms.map((room) => (room.id === "Lab C" ? { ...room, restrictedTo: ["ENG 110"] } : room)), // roomRestriction
+      conflictGroups: [{ id: "Cohort", sections: ["ENG 202-01", "ENG 202-02", "ENG 350-01"] }], // conflictGroup
+    };
+  });
+}
+
+/** Every section, placed at a random (slot, room, instructor) from all of them, or left unplaced about 1 time in 8. */
+export function randomSchedule(problem: Problem, seed: number): Schedule {
+  const rng = createRng(seed);
+  const { sections, timeSlots, rooms, instructors } = problem.input;
+  const schedule: Schedule = new Map();
+  for (const section of sections) {
+    if (rng.int(8) === 0) continue;
+    schedule.set(section.id, { slot: rng.pick(timeSlots).id, room: rng.pick(rooms).id, instructor: rng.pick(instructors).id });
+  }
+  return schedule;
+}
+
+/** A copy of a real timetable with `moves` sections sent to random values. */
+export function shaken(problem: Problem, schedule: Schedule, seed: number, moves: number): Schedule {
+  const rng = createRng(seed);
+  const copy = new Map(schedule);
+  const { timeSlots, rooms, instructors } = problem.input;
+  for (let i = 0; i < moves; i++) {
+    copy.set(rng.pick([...copy.keys()]), { slot: rng.pick(timeSlots).id, room: rng.pick(rooms).id, instructor: rng.pick(instructors).id });
+  }
+  return copy;
 }

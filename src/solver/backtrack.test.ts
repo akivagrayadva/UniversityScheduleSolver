@@ -2,19 +2,18 @@ import { describe, expect, it } from "vitest";
 import { checkSchedule } from "../checker/checkSchedule.ts";
 import { HARD_CONSTRAINTS } from "../constraints/hardConstraints.ts";
 import type { Problem, Schedule, SectionId, Value } from "../model/types.ts";
-import { ewuReference, tinyProblem, tinyReference } from "../testing/problem.ts";
+import { ewuReference, hardOnly, tinyProblem, tinyReference } from "../testing/problem.ts";
 import { mustGet } from "../util/maps.ts";
 import { createRng } from "../util/rng.ts";
 import { backtrack, forwardCheck, type BacktrackOptions } from "./backtrack.ts";
-import { DEFAULT_CHECK_BUDGET } from "./limits.ts";
+import { SEARCH_CHECK_BUDGET } from "./limits.ts";
 import { prune } from "./prune.ts";
 
-/** Plain backtracking (seed 1, no soft cost, MRV on, no forward checking), any of them overridden. */
+/** Plain backtracking (seed 1, no score: a seeded shuffle, MRV on, no forward checking), any of them overridden. */
 function search(problem: Problem, overrides: Partial<BacktrackOptions> = {}) {
   return backtrack(problem, prune(problem), {
     rng: createRng(1),
-    checkBudget: DEFAULT_CHECK_BUDGET,
-    score: () => 0,
+    checkBudget: SEARCH_CHECK_BUDGET,
     mrv: true,
     forwardChecking: false,
     ...overrides,
@@ -41,7 +40,7 @@ describe("backtrack (plain: no forward checking yet)", () => {
     const result = search(problem);
     expect(result.status).toBe("complete");
     expect(result.schedule.size).toBe(9);
-    expect(checkSchedule(result.schedule, problem)).toEqual([]);
+    expect(hardOnly(checkSchedule(result.schedule, problem))).toEqual([]);
   });
 
   // Real terms are tested in restarts.test.ts and solve.test.ts: whether
@@ -77,7 +76,7 @@ describe("backtrack (plain: no forward checking yet)", () => {
     const result = search(twoSlots);
     expect(result.status).toBe("exhausted");
     expect(result.schedule.size).toBe(6);
-    expect(checkSchedule(result.schedule, twoSlots).map((v) => `${v.constraint}: ${v.sections.join(", ")}`)).toEqual([
+    expect(hardOnly(checkSchedule(result.schedule, twoSlots)).map((v) => `${v.constraint}: ${v.sections.join(", ")}`)).toEqual([
       "unscheduled: ENG 202-01",
       "unscheduled: ENG 302-01",
       "unscheduled: ENG 350-01",
@@ -114,6 +113,26 @@ describe("backtrack (plain: no forward checking yet)", () => {
     const stepsSeen = events.map((e) => e.step);
     expect(stepsSeen).toEqual([...stepsSeen].sort((a, b) => a - b));
     expect(stepsSeen.at(-1)).toBeLessThanOrEqual(steps);
+  });
+});
+
+describe("value order by score", () => {
+  it("tries each section's lowest-scoring value first", () => {
+    const at15 = (_section: string, value: Value) => (value.slot === "MWF 15:00-15:50" ? 0 : 1);
+    const { events } = search(tinyProblem(), { score: at15 });
+    expect(events[0]).toMatchObject({ event: "assign", section: "ENG 110-01" }); // first in the order (fewest values)
+    expect(events[0].value?.slot).toBe("MWF 15:00-15:50");
+  });
+
+  it("counts one check for every value it scores, on top of one per value tried", () => {
+    let scored = 0;
+    const counting = () => {
+      scored += 1;
+      return 0;
+    };
+    const result = search(tinyProblem(), { score: counting });
+    expect(scored).toBeGreaterThan(0);
+    expect(result.checks).toBe(result.steps + scored);
   });
 });
 
@@ -189,7 +208,7 @@ describe("backtrack with forward checking", () => {
   ] as const)("schedules every section of %s, and the checker agrees", (_name, problem) => {
     const result = searchFc(problem);
     expect(result.status).toBe("complete");
-    expect(checkSchedule(result.schedule, problem)).toEqual([]);
+    expect(hardOnly(checkSchedule(result.schedule, problem))).toEqual([]);
   });
 
   it("counts forward checking's re-tests as checks, on top of one per value tried", () => {
@@ -207,7 +226,7 @@ describe("backtrack with forward checking", () => {
     const result = searchFc(twoSlots);
     expect(result.status).toBe("exhausted");
     expect(result.schedule.size).toBe(6);
-    expect(checkSchedule(result.schedule, twoSlots).map((v) => v.constraint)).toEqual(["unscheduled", "unscheduled", "unscheduled"]);
+    expect(hardOnly(checkSchedule(result.schedule, twoSlots)).map((v) => v.constraint)).toEqual(["unscheduled", "unscheduled", "unscheduled"]);
   });
 
   it("records a value forward checking rejects as placed, then given up, naming the section it would empty", () => {

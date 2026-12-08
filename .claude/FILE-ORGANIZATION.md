@@ -97,8 +97,10 @@ src/
 |   `-- writeSchedule.ts         M6
 |
 |-- constraints/
-|   |-- constraint.ts            (exists) M1  Constraint interface, unary and pair factories
+|   |-- constraint.ts            (exists) M1  Constraint interface, unary and pair factories (hard and soft)
+|   |-- constraint.test.ts       (exists) M3  the soft factories (hard ones are tested through hard/)
 |   |-- hardConstraints.ts       (exists) M1  HARD_CONSTRAINTS: the list the checker and solver loop over
+|   |-- softConstraints.ts       (exists) M3  SOFT_CONSTRAINTS, in PLAN's (and DEFAULT_SETTINGS') order
 |   |-- hard/                    M1  One constraint per file
 |   |   |-- slotGroup.ts         (exists)
 |   |   |-- roomCapacity.ts      (exists)
@@ -112,12 +114,12 @@ src/
 |   |   |-- conflictGroup.ts     (exists)
 |   |   `-- instructorMaxLoad.ts (exists)
 |   `-- soft/                    M3  One constraint per file
-|       |-- primeTime.ts
-|       |-- blackoutAvoid.ts
-|       |-- instructorPreference.ts
-|       |-- roomFit.ts
-|       |-- sectionSpread.ts
-|       `-- takeTogetherOverlap.ts
+|       |-- primeTime.ts         (exists)
+|       |-- blackoutAvoid.ts     (exists)
+|       |-- instructorPreference.ts (exists)
+|       |-- roomFit.ts           (exists)
+|       |-- sectionSpread.ts     (exists)
+|       `-- takeTogetherOverlap.ts (exists) written out in full: check() and localCost() take separate paths
 |
 |-- checker/                     M1
 |   `-- checkSchedule.ts         (exists) Uses check() only, never solver state
@@ -137,8 +139,10 @@ src/
 |   |-- restarts.ts              (exists) attempts with growing caps and their own seeds
 |   |-- restarts.test.ts         (exists)
 |   |-- limits.ts                (exists) Every tunable solver number (check budget, ...)
-|   |-- cost.ts                  M3
-|   |-- minConflicts.ts          M3
+|   |-- cost.ts                  (exists) M3  scheduleCost, compareCost, valueScore, moveDelta (exact)
+|   |-- cost.test.ts             (exists)
+|   |-- minConflicts.ts          (exists) M3  repair: conflicted (or, by the walk, any) section, best value by moveDelta
+|   |-- minConflicts.test.ts     (exists)
 |   |-- diversity.ts             M4
 |   `-- solveMany.ts             M4
 |
@@ -154,7 +158,8 @@ src/
 |-- testing/                     Shared test helpers (excluded from coverage)
 |   |-- catalog.ts               (exists) Course/prereq builders, ENG and BCHM fixtures
 |   |-- validation.ts            (exists) emptyLog, run, ids for validation tests
-|   `-- problem.ts               (exists) tinyProblem, tinyReference, changed, ewuInput, ewuReference
+|   `-- problem.ts               (exists) tinyProblem, tinyReference, changed, hardOnly, ewuInput, ewuReference,
+|                                         richTinyProblem, randomSchedule, shaken
 |
 |-- worker/                      M5
 |   `-- solver.worker.ts
