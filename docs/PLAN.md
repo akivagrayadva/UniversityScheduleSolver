@@ -310,8 +310,10 @@ cost(A, B)    = weight(A, B) * overlap(A, B)
 ```
 
 - Single-section courses have overlap 0 or 1.
-- If ENG 201 has 3 sections and one of them overlaps ENG 350, the overlap is
-  1/3, since students can still pick another section.
+- If ENG 202 has 3 sections and one of them overlaps ENG 350, the overlap is
+  1/3, since students can still pick another section: cost 3 x 1/3 = 1.
+  (ENG 201 would not do: it is a prerequisite of 350, so that pair is
+  sequential and free.)
 - A fraction gives the search a gradient to follow and is easy to check by
   hand.
 

@@ -43,8 +43,8 @@ item is what gets dropped, never a core one.
 
 ## M3: Soft constraints and repair *(day 4, morning)*
 
-- [ ] Soft constraints in `constraints/soft/` (prime time, blackout avoid, instructor preference, room fit, section spread)
-- [ ] `constraints/soft/takeTogetherOverlap.ts`: weight x fractional section overlap per take-together pair
+- [x] Soft constraints in `constraints/soft/` (prime time, blackout avoid, instructor preference, room fit, section spread)
+- [x] `constraints/soft/takeTogetherOverlap.ts`: weight x fractional section overlap per take-together pair
 - [ ] Test: the `localCost` terms add up to the same total as `check()` for every constraint
 - [ ] `solver/cost.ts`: weighted cost (Off/Low/Medium/High -> 0/1/5/20)
 - [ ] `solver/minConflicts.ts`: soft-cost improvement and over-constrained fallback, using `localCost`

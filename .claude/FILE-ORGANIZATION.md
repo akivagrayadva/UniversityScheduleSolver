@@ -100,6 +100,7 @@ src/
 |   |-- constraint.ts            (exists) M1  Constraint interface, unary and pair factories (hard and soft)
 |   |-- constraint.test.ts       (exists) M3  the soft factories (hard ones are tested through hard/)
 |   |-- hardConstraints.ts       (exists) M1  HARD_CONSTRAINTS: the list the checker and solver loop over
+|   |-- softConstraints.ts       (exists) M3  SOFT_CONSTRAINTS, in PLAN's (and DEFAULT_SETTINGS') order
 |   |-- hard/                    M1  One constraint per file
 |   |   |-- slotGroup.ts         (exists)
 |   |   |-- roomCapacity.ts      (exists)
@@ -118,7 +119,7 @@ src/
 |       |-- instructorPreference.ts (exists)
 |       |-- roomFit.ts           (exists)
 |       |-- sectionSpread.ts     (exists)
-|       `-- takeTogetherOverlap.ts
+|       `-- takeTogetherOverlap.ts (exists) written out in full: check() and localCost() take separate paths
 |
 |-- checker/                     M1
 |   `-- checkSchedule.ts         (exists) Uses check() only, never solver state

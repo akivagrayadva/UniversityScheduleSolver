@@ -195,7 +195,7 @@ end
 
 ### What Works
 
-**Milestones 1 and 2 are complete** (M2 on 2026-12-01). 452 tests in 36 files pass;
+**Milestones 1 and 2 are complete** (M2 on 2026-12-01). 464 tests in 38 files pass;
 coverage 99.9% statements, 100% branches, 99.4% functions, 99.8% lines.
 `npm run test:coverage`, `npm run lint` and `npm run build` pass; all
 tracked files are ASCII-only.
@@ -261,11 +261,16 @@ By folder. The pipeline runs top to bottom: raw input -> `validateInput`
     `localCost` and its own tests (7 unary, 3 binary, and
     `instructorMaxLoad`, the one global rule).
   - `hardConstraints.ts`: `HARD_CONSTRAINTS`, all 11 in PLAN's order.
-  - `soft/` (M3, in progress): `primeTime`, `blackoutAvoid`,
+  - `soft/` (M3): all six soft constraints, one file each: `primeTime`, `blackoutAvoid`,
     `instructorPreference` (exact slot; never for an instructor with no
     preferences), `roomFit` (empty-seat fraction) and `sectionSpread`
     (two sections of one course at overlapping times; none in any real EWU
-    timetable), each with `check`, `localCost` and its own tests.
+    timetable) and `takeTogetherOverlap` (one violation per overlapping
+    section pair, weight / (|A| x |B|); written without the factory so
+    check() works from the input and localCost() from the tables; scores
+    eng-pathway's layouts 0 / 1 / 3.5; the real EWU timetables cost
+    164.3 / 132.4 / 169.1), each with `check`, `localCost` and its own tests.
+  - `softConstraints.ts`: `SOFT_CONSTRAINTS`, all 6 in PLAN's order.
 - **`src/trace/trace.ts`:** the `TraceEvent` type (PLAN's shape; a trace
   is a plain list). Prune events so far; search events come with
   backtracking.
