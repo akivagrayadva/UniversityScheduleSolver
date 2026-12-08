@@ -34,6 +34,26 @@ describe("buildProblem on samples/tiny.json", () => {
   it("gives every course its depth (tiny.expected.json)", () => {
     expect(Object.fromEntries(problem.depthOf)).toEqual(tinyExpected.depth);
   });
+
+  it("records each take-together pair's weight, looked up from either course (eng-pathway.md)", () => {
+    const weight = (a: string, b: string) => problem.pairWeight.get(a)?.get(b);
+    expect([weight("ENG 302", "ENG 401"), weight("ENG 401", "ENG 302")]).toEqual([4, 4]);
+    expect([weight("ENG 202", "ENG 350"), weight("ENG 150", "ENG 401")]).toEqual([3, 1]);
+    expect(weight("ENG 101", "ENG 201")).toBeUndefined(); // sequential: free to overlap
+    expect(weight("ENG 110", "ENG 150")).toBeUndefined(); // neutral: 110 is an island
+  });
+
+  it("has every course as a key, and the oracle's 14 pairs with total weight 29.5", () => {
+    expect(problem.pairWeight.size).toBe(9);
+    expect(problem.pairWeight.get("ENG 110")).toEqual(new Map()); // an island has no partners
+    const pairs = [...problem.pairWeight].flatMap(([a, partners]) => [...partners].filter(([b]) => a < b));
+    expect(pairs.length).toBe(tinyExpected.pairCounts.takeTogether);
+    expect(pairs.reduce((sum, [, weight]) => sum + weight, 0)).toBe(tinyExpected.pairCounts.takeTogetherTotalWeight);
+  });
+
+  it("counts each course's sections this term (one each in tiny)", () => {
+    expect(Object.fromEntries(problem.sectionCount)).toEqual(Object.fromEntries([...problem.depthOf.keys()].map((c) => [c, 1])));
+  });
 });
 
 describe("buildProblem on a real department (samples/ewu-*)", () => {
@@ -43,6 +63,17 @@ describe("buildProblem on a real department (samples/ewu-*)", () => {
     expect(problem.depthOf.size).toBe(165);
     expect(problem.depthOf.get("MATH 114")).toBe(0); // never offered; still in the graph
     expect(problem.depthOf.get("CSCD 490")).toBe(6); // hand-worked in ewu-2025-26.md
+  });
+
+  it("counts sections for every catalogue course, 0 when it isn't offered", () => {
+    expect(problem.sectionCount.size).toBe(165);
+    expect(problem.sectionCount.get("CSCD 110")).toBe(2); // two sections in fall
+    expect(problem.sectionCount.get("MATH 114")).toBe(0);
+  });
+
+  it("weighs a lab with its lecture as an explicit pair (coreqs), at full weight", () => {
+    // Coreqs share a node, so the gap is 0: weight = 1 + depth (CSCD 350 is depth 4).
+    expect(problem.pairWeight.get("CSCD 350")?.get("CSCD 350L")).toBe(5);
   });
 });
 

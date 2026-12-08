@@ -189,8 +189,7 @@ export interface ValidInput {
  * localCost() may also use the tables, for speed. So a table built wrong
  * makes the two disagree instead of hiding in both.
  *
- * More fields arrive with the milestones that use them (course pairs and
- * Avoid blackouts in M3).
+ * More fields arrive only with the milestone that uses them.
  */
 export interface Problem {
   input: ValidInput;
@@ -208,6 +207,15 @@ export interface Problem {
    * no constraint reads it.
    */
   depthOf: Map<CourseId, number>;
+  /**
+   * Every catalogue course -> the courses it should not overlap with, and
+   * each pair's weight (explicit and take-together pairs only; sequential
+   * and neutral pairs are free, so absent). Stored both ways round, so a
+   * lookup works from either course. For takeTogetherOverlap's localCost.
+   */
+  pairWeight: Map<CourseId, Map<CourseId, number>>;
+  /** Every catalogue course -> how many sections it has this term (0 if none). */
+  sectionCount: Map<CourseId, number>;
 }
 
 // ---- Results ---------------------------------------------------------------

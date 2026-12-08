@@ -195,7 +195,7 @@ end
 
 ### What Works
 
-**Milestones 1 and 2 are complete** (M2 on 2026-12-01). 416 tests in 30 files pass;
+**Milestones 1 and 2 are complete** (M2 on 2026-12-01). 421 tests in 30 files pass;
 coverage 99.9% statements, 100% branches, 99.4% functions, 99.8% lines.
 `npm run test:coverage`, `npm run lint` and `npm run build` pass; all
 tracked files are ASCII-only.
@@ -245,8 +245,11 @@ By folder. The pipeline runs top to bottom: raw input -> `validateInput`
     with `input` null on any error. One typo gives one message, across tabs.
   - `buildProblem.ts`: `buildProblem(input)` -> `Problem`: the input, id
     lookups, and the tables `overlapping`, `conflictGroupsOf`, `depthOf`
-    (course depth, for M2's ordering). `qualified` and `blockedBy` were
-    removed at the start of M3 (never used).
+    (course depth, for M2's ordering), `pairWeight` (explicit and
+    take-together pairs only, both ways round) and `sectionCount` (0 for a
+    course not offered). The prerequisite graph is built once for depths
+    and pairs. `qualified` and `blockedBy` were removed at the start of M3
+    (never used).
     Can't fail.
 - **`src/constraints/`:**
   - `constraint.ts`: the `Constraint` interface (localCost contract in its
@@ -425,8 +428,8 @@ By folder. The pipeline runs top to bottom: raw input -> `validateInput`
   wrong then makes the two disagree, which the M3 agreement test catches,
   instead of hiding in both.
 - **Problem tables have every id as a key** (`overlapping`,
-  `conflictGroupsOf`, `depthOf`), possibly with an empty value, so lookups
-  need no "missing" check.
+  `conflictGroupsOf`, `depthOf`, `pairWeight`, `sectionCount`), possibly
+  with an empty value, so lookups need no "missing" check.
 - **Generic Map helpers live in `src/util/maps.ts`** (`mustGet`, `addTo`),
   not in any domain file, since model, io and constraint code all use them.
 - **Constraints:**

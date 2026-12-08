@@ -1,8 +1,10 @@
 import { mustGet } from "../util/maps.ts";
-import { buildPrereqGraph } from "../model/prereqGraph.ts";
+import { buildPrereqGraph, type PrereqGraph } from "../model/prereqGraph.ts";
 import { weeklyTimesOverlap } from "../model/slotOverlap.ts";
+import { takeTogetherPairs } from "../model/takeTogetherPairs.ts";
 import type {
   ConflictGroup,
+  CourseId,
   Problem,
   SectionId,
   TimeSlot,
@@ -18,6 +20,7 @@ import type {
  * first.
  */
 export function buildProblem(input: ValidInput): Problem {
+  const graph = buildPrereqGraph(input.courses, input.prerequisites);
   return {
     input,
     sectionById: byId(input.sections),
@@ -26,7 +29,9 @@ export function buildProblem(input: ValidInput): Problem {
     instructorById: byId(input.instructors),
     overlapping: overlappingSlots(input.timeSlots),
     conflictGroupsOf: conflictGroupsBySection(input),
-    depthOf: buildPrereqGraph(input.courses, input.prerequisites).depth,
+    depthOf: graph.depth,
+    pairWeight: pairWeights(input, graph),
+    sectionCount: sectionCounts(input),
   };
 }
 
@@ -52,4 +57,26 @@ function conflictGroupsBySection(input: ValidInput): Map<SectionId, ConflictGrou
     for (const section of group.sections) mustGet(groupsOf, section).push(group);
   }
   return groupsOf;
+}
+
+/**
+ * Every course -> its penalized partners and their weights, both ways round.
+ * takeTogetherPairs gives every pair once; only explicit and take-together
+ * pairs have a weight above 0 (sequential and neutral pairs are free).
+ */
+function pairWeights(input: ValidInput, graph: PrereqGraph): Map<CourseId, Map<CourseId, number>> {
+  const weights = new Map<CourseId, Map<CourseId, number>>(input.courses.map((c) => [c.id, new Map()]));
+  for (const { a, b, weight } of takeTogetherPairs(input.courses, graph, input.takeTogether)) {
+    if (weight === 0) continue;
+    mustGet(weights, a).set(b, weight);
+    mustGet(weights, b).set(a, weight);
+  }
+  return weights;
+}
+
+/** Every course -> its number of sections this term (0 if it isn't offered). */
+function sectionCounts(input: ValidInput): Map<CourseId, number> {
+  const counts = new Map<CourseId, number>(input.courses.map((c) => [c.id, 0]));
+  for (const section of input.sections) counts.set(section.course, mustGet(counts, section.course) + 1);
+  return counts;
 }
