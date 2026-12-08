@@ -3,6 +3,10 @@ import { defineConfig } from 'vitest/config'
 
 // https://vite.dev/config/
 export default defineConfig({
+  // The site is served from a subpath: https://akivagrayadva.github.io/UniversityScheduleSolver/
+  // (GitHub Pages, .github/workflows/deploy.yml). On a custom domain of its
+  // own (e.g. a subdomain pointed at GitHub Pages), change this to '/'.
+  base: '/UniversityScheduleSolver/',
   plugins: [react()],
   test: {
     // Match every test file under src/, including .tsx component tests and
