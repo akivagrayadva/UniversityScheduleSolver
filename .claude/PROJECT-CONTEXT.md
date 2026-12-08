@@ -13,12 +13,14 @@ data.
 **Language:** TypeScript. React + Vite for the UI; the solver core is plain
 TypeScript.
 **Current Phase:** Milestones 1 (data model and checker), 2 (core solver,
-hard constraints only) and 3 (soft constraints and repair) are complete
-(M3 on 2026-12-07): the solver reaches eng-pathway's optimum on tiny,
-schedules all three real EWU terms with zero hard violations and a lower
-soft cost than the department's own timetables (by our cost model), and
-returns a best-effort schedule for over-constrained input. Milestone 4
-(multiple results) is next; plan it first.
+hard constraints only), 3 (soft constraints and repair) and 4 (multiple
+results) are complete (M4 on 2026-12-08): the solver reaches
+eng-pathway's optimum on tiny, schedules all three real EWU terms with
+zero hard violations and a lower soft cost than the department's own
+timetables (by our cost model), returns a best-effort schedule for
+over-constrained input, and builds N distinct, ranked, independently
+checked options per problem, deterministically. Milestone 5 (user
+interface) is next; plan it first.
 
 **Where the truth lives:**
 - [../docs/PLAN.md](../docs/PLAN.md) - **How it works** (design, constraints, algorithms, layout)
@@ -198,8 +200,8 @@ end
 
 ### What Works
 
-**Milestones 1-3 are complete** (M3 on 2026-12-07). 533 tests in 40 files pass;
-coverage 99.9% statements, 100% branches, 99.4% functions, 99.8% lines.
+**Milestones 1-4 are complete** (M4 on 2026-12-08). 579 tests in 43 files pass;
+coverage 99.9% statements, 100% branches, 99.6% functions, 99.9% lines.
 `npm run test:coverage`, `npm run lint` and `npm run build` pass; all
 tracked files are ASCII-only.
 
@@ -210,6 +212,9 @@ By folder. The pipeline runs top to bottom: raw input -> `validateInput`
   `@vitest/coverage-v8` (80% thresholds over all of `src/`); oxlint.
   `tsconfig.app.json` has `strict` (null checks enforced) and
   `resolveJsonModule` (tests import `samples/*.json` directly).
+  `vite.config.ts` sets `testTimeout: 30_000` (M4): real-term solves take
+  seconds by design, and on battery under coverage the 5 s default failed
+  a different test each run; no test sets its own timeout.
   `src/ui/App.tsx` is a placeholder page.
 - **`src/util/`:** `rng.ts` (seeded mulberry32: `next`, `int`, `pick`, `shuffle`) and `maps.ts` (`mustGet`,
   `addTo`).
@@ -317,11 +322,13 @@ By folder. The pipeline runs top to bottom: raw input -> `validateInput`
   keeps the returned attempt's events plus one `restart` event per other
   attempt. Every one of seeds 1-10 completes all three EWU terms, within
   4 attempts (median 0.055 s over fall and winter, on battery).
-- **`src/solver/solve.ts`** (M2, M3): `solve(problem, { seed,
-  searchCheckBudget?, repairCheckBudget?, mrv?, forwardChecking? })`:
+- **`src/solver/solve.ts`** (M2-M4): `solve(problem, { seed,
+  searchCheckBudget?, repairCheckBudget?, mrv?, forwardChecking?, penalty? })`:
   prune, then up to `REPAIR_RUNS` x (search with restarts, ordered by
-  `valueScore` -> minConflicts), keeping the best, stopping early at zero
-  cost or a spent budget; returns schedule, cost, the winning run's search
+  `valueScore` + penalty -> minConflicts with the penalty), keeping the
+  best by real cost + penalty, stopping early at zero or a spent budget;
+  returns schedule, real cost (`scheduleCost`, never the penalty; without
+  a penalty every result is identical to M3's), the winning run's search
   status, checks / steps / attempts / runs, unplaceable sections, one
   trace (prune, then the winning run's search and repair events) and
   violations from `checkSchedule`. Tested end to end from raw JSON: tiny
@@ -357,6 +364,33 @@ By folder. The pipeline runs top to bottom: raw input -> `validateInput`
   without a new best. A single run reaches tiny's 5-slot optimum for every
   seed; the 4-slot optimum needs several runs (`solve.ts`). A repair
   check costs about 27 times a search check, so repair has its own budget.
+  M4: an optional `penalty` joins the soft cost everywhere (start total,
+  each move's change, which sections count as conflicted); its `cost` is
+  then real + penalty. Without one, output is byte-for-byte as before
+  (checked on 24 cases).
+- **`src/compare/diffSchedules.ts`** (M4): `differs(a, b)` (the one
+  definition of a different section: new slot or instructor, or placed in
+  only one; rooms alone don't count) and `diffSchedules(a, b, problem)`
+  (`changes`: every section whose value changed, rooms included, in
+  Sections order, with both values; `different`: how many `differs`
+  counts). Hand-worked: tiny's two references are 3 apart.
+- **`src/solver/diversity.ts`** (M4): `DiversityPenalty` (section, value)
+  -> number, `NO_PENALTY`, and `diversityPenalty(earlier, weight)`: the
+  weight for a section placed where some earlier option had it (by
+  `differs`), once however many it repeats. Agrees with `diffSchedules`
+  on random schedule pairs.
+- **`src/solver/solveMany.ts`** (M4): `minimumDifferent(sections)` (10%,
+  rounded up, at least 1; integer arithmetic) and `solveMany(problem, {
+  count, seed, ...solve options })`: solves in order from seed, seed + 1,
+  ..., each after the first with a penalty against the options kept so
+  far; discards a result closer than the minimum to any kept option;
+  stops at `count` options or 2 x `count` solves; ranks by real cost
+  (stable); returns `options` (each a full `SolveResult` plus `seed` and
+  `differsFromFirst`), `solves`, `discarded` and a plain-language
+  `shortfall` (null when there are enough). Tested on tiny, EWU fall,
+  `impossible.json` (discards and re-ranking happen there) and two
+  one-section problems (exactly two schedules; only room changes
+  possible); same base seed => identical batch.
 - **`src/solver/limits.ts`:** `SEARCH_TARGET_SECONDS` and
   `REPAIR_TARGET_SECONDS` (5 each; `TARGET_SECONDS_PER_OPTION` = 10),
   `SEARCH_CHECK_BUDGET` (7,000,000: 1.79 million checks/s measured on
@@ -366,7 +400,9 @@ By folder. The pipeline runs top to bottom: raw input -> `validateInput`
   comment says how it was measured or chosen and how to re-measure;
   `RESTART_FIRST_ATTEMPT_CHECKS` (100,000: about twice a clean EWU pass),
   `RESTART_GROWTH` (1.5), `PRIORITY_WEIGHTS` (Off 0, Low 1, Medium 5,
-  High 20), `SOFT_COST_EPSILON` (1e-9).
+  High 20), `SOFT_COST_EPSILON` (1e-9); M4: `DIVERSITY_WEIGHT` (1, with
+  the measurement table), `OPTION_MIN_DIFFERENCE_PERCENT` (10),
+  `OPTION_SOLVES_PER_OPTION` (2).
 - **`src/checker/checkSchedule.ts`:** an `"unscheduled"` violation per
   unplaced section, then every hard constraint's `check()`, then every soft
   constraint's `check()` (unweighted; rules set to Off are skipped). Never
@@ -419,6 +455,13 @@ By folder. The pipeline runs top to bottom: raw input -> `validateInput`
   checking step costs about a thousand cheap checks, so under the same
   check budget it gets far fewer steps than plain backtracking. M7's
   experiment must compare time as well as checks.
+- **An option's repair trace shows the steered cost** (M4): with a
+  diversity penalty, each `repair` event's "cost a -> b" includes the
+  penalty, not only the real cost. Label or split it when the UI shows
+  traces (M5).
+- **Untested: `solve` keeps the run with the best real + penalty cost**
+  (M4), not the best real cost. No small case was found where the two
+  choices differ; the rule is in `solve`'s doc comment.
 
 ### Decisions Made
 
@@ -659,17 +702,49 @@ pipeline", "Transparency").
 - **`samples/impossible.json`:** tiny with 2 usable slots and ENG 101 at
   100 students; hand-worked minimum hard cost 3.
 
+#### Solver decisions (M4)
+
+The programmer's, 2026-12-08, all as the agent recommended; the design is
+written into PLAN.md ("Multiple results").
+- **A different section = a new slot or instructor** (or placed in only
+  one option); room-only changes don't count, because EWU's rooms are
+  interchangeable stand-ins and counting them made nearly every section
+  "differ". One function (`differs`) for the penalty, the 10% rule and
+  "Differs from #1".
+- **The penalty is 1 per repeated section** (`DIVERSITY_WEIGHT`), charged
+  once however many options a section repeats. PLAN's "always lower than
+  any Medium/High rule" holds per whole violation only (soft costs come in
+  fractions). Measured: it takes options near the most they can differ,
+  with real soft cost moving only within seed noise; 5 added about one
+  section more.
+- **The penalty steers, it is not a rule:** never in the checker, an
+  option's reported cost, ranking or Results table; inside a solve it is
+  part of what the search orders by, the repair minimizes, and the runs
+  are compared by.
+- **Seeds from a running counter:** a batch's solves use the base seed,
+  then base + 1, base + 2, ..., kept or discarded (PLAN's `s + k` skipped
+  `s + 1` and collided with retries).
+- **10% against every kept option**, rounded up, at least 1; discarded
+  results don't join the penalty. Kept at 10% (never binds on EWU).
+- **Budgets:** each solve keeps its own 5 s + 5 s; at most 2N solves per
+  batch.
+- **Ranking:** by real cost, ties in build order; "Differs from #1" against
+  the option ranked first; options with hard violations are kept.
+- **Progress reporting** waits for the worker (M5).
+- **Vitest `testTimeout: 30_000`** project-wide instead of per-test
+  timeouts.
+
 ### Open Decisions
 
 - **Unscheduled vs. a hard clash (M3, decision 3; revisit):** both cost 1
   for now, so repair may trade one for the other. Making an unscheduled
   section cost more may give better best-effort schedules; decide once
-  minConflicts has run on real and impossible data.
+  minConflicts has run on real and impossible data. M4 did not need it
+  (ranking uses total hard cost, the same way repair does).
 - **Spreadsheet library (M6):** SheetJS vs. ExcelJS; CSV is the fallback.
-- **Option difference threshold (M4):** 10% is a starting guess; tune it on
-  the department sample. Measured 2026-12-08 (PLAN.md, Open decisions):
-  plain reseeds are already 17-67% apart on EWU, so 10% never binds there;
-  it guards small or tight problems.
+- **Option difference threshold:** kept at 10% in M4; plain reseeds are
+  already 17-67% apart on EWU, so it guards small or tight problems
+  (`impossible.json` does discard). Revisit on `samples/department` (M6).
 
 ### Planned Features
 - See [../ROADMAP.md](../ROADMAP.md) for the full milestone breakdown
@@ -699,37 +774,43 @@ through tests until the UI exists (M5).
 
 ## Current Phase Goals
 
-**Milestone 3 (soft constraints and repair) is complete** (2026-12-07).
-Every M3 box in ROADMAP.md is checked: six soft rules, the agreement rule
-for all 17 constraints, `cost.ts`, `minConflicts.ts` with the walk and
-repair runs, tiny at eng-pathway's optimum (0 / 20) for every seed tried,
-and `impossible.json` at its minimum hard cost. The M3 decisions are under
-Decisions Made, "Solver decisions (M3)".
+**Milestone 4 (multiple results) is complete** (2026-12-08). Every M4 box
+in ROADMAP.md is checked: `diffSchedules`, the diversity penalty through
+search and repair, `solveMany` (distinct, ranked, checked, traced
+options; fewer with a reason when no more exist) and the deterministic
+batch. The M4 decisions are under Decisions Made, "Solver decisions (M4)".
 
-**Milestone 4 - Multiple results.** Full checklist in
-[../ROADMAP.md](../ROADMAP.md#m4-multiple-results-day-4-afternoon); design
-in PLAN.md, "Multiple results". **Start M4 with a planning step**
-(PROMPT-QUICK-REF, "Milestone Start").
+**Milestone 5 - User interface.** Full checklist in
+[../ROADMAP.md](../ROADMAP.md#m5-user-interface-days-5-6); design in
+PLAN.md, "User interface" and "Multiple results" (the Results table).
+**Start M5 with a planning step** (PROMPT-QUICK-REF, "Milestone Start").
+PLAN rates the UI the riskiest area (largest, and React is new to the
+programmer), so small pieces and walkthroughs matter most here.
 
-Already in place for M4:
-- `solve(problem, { seed, ... })` is one option, deterministic per seed,
-  with its cost (`compareCost` ranks options the way PLAN's table does:
-  hard first, then soft).
-- The soft-cost hooks a diversity penalty would join: `valueScore`
-  (value ordering) and `moveDelta` (repair), both in `cost.ts`.
-- A real-term option takes 3-8 s on the benchmark laptop on battery (5 s
-  search + 5 s repair budgets at worst); 3 options are about 10-25 s
-  typical, 30 s at worst (60 s if every option needs a retry).
+Already in place for M5:
+- `validateInput(raw)` -> `{ errors, notes, input }` with plain-language,
+  tab-and-row messages (the Review step's content), and
+  `takeTogetherPairs` with reasons (the derived pairs Review shows).
+- `solveMany(problem, { count, seed })` -> ranked options, each with
+  cost, violations, unplaceable sections, trace, seed and
+  `differsFromFirst`, plus `shortfall`.
+- A real-term option takes 3-8 s on the benchmark laptop on battery; 3
+  options about 10-25 s, a minute at worst. That is why it runs in a Web
+  Worker with progress.
 
-To settle in the M4 planning step:
-- **How the diversity penalty enters the cost:** a soft term in
-  `valueScore` and `moveDelta`, kept below any Medium or High rule (PLAN),
-  and how it shows in the checker (it is not a rule the admin set).
-- **The 10% difference threshold** (an Open Decision): what counts as a
-  "different section" (any of slot, room, instructor?), measured on EWU.
-- **Budgets for N options:** each option its own 10 s, or a total.
-- **The unscheduled-vs-clash question** (Open Decisions) may matter for
-  ranking options; revisit with real results.
+To settle in the M5 planning step:
+- **What Load accepts before M6:** reading `.xlsx` is M6, so M5's Load
+  step needs the JSON sample shape (or a stand-in) to have anything to
+  load.
+- **Progress from the worker:** `solveMany` has no progress callback yet
+  ("Building option 2 of 3..."); add one, or have the worker call `solve`
+  per option itself.
+- **The worker's wall-clock safety net:** its value (a new constant in
+  `limits.ts`) and what the admin sees when it fires.
+- **Component testing:** jsdom and React Testing Library arrive now (see
+  Known Issues: `App.tsx` at 0%); coverage must stay at or above 80%.
+- **Showing a trace:** the repair events' cost text includes the
+  diversity penalty (Known Issues).
 
 ## Common Pitfalls to Avoid
 

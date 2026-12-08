@@ -3,7 +3,7 @@
 Progress tracker for Course Correction. The design behind each
 item is in [docs/PLAN.md](docs/PLAN.md).
 
-**Status:** Milestones 0-3 done; Milestone 4 (multiple results) next. Target: core done in about a week.
+**Status:** Milestones 0-4 done; Milestone 5 (user interface) next. Target: core done in about a week.
 Day labels are a guide, not a contract. If a day slips, the next stretch
 item is what gets dropped, never a core one.
 
@@ -53,10 +53,10 @@ item is what gets dropped, never a core one.
 
 ## M4: Multiple results *(day 4, afternoon)*
 
-- [ ] `compare/diffSchedules.ts`: sections that differ between two schedules
-- [ ] `solver/diversity.ts`: penalty for repeating earlier options' assignments
-- [ ] `solver/solveMany.ts`: N distinct options (>=10% different), ranked, each checked and traced
-- [ ] Deterministic batch: same input + base seed => same options
+- [x] `compare/diffSchedules.ts`: sections that differ between two schedules (a new slot or instructor; rooms alone don't count)
+- [x] `solver/diversity.ts`: penalty for repeating earlier options' assignments
+- [x] `solver/solveMany.ts`: N distinct options (>=10% different), ranked, each checked and traced
+- [x] Deterministic batch: same input + base seed => same options
 
 ## M5: User interface *(days 5-6)*
 
