@@ -6,14 +6,14 @@ import { ewuReference, hardOnly, tinyProblem, tinyReference } from "../testing/p
 import { mustGet } from "../util/maps.ts";
 import { createRng } from "../util/rng.ts";
 import { backtrack, forwardCheck, type BacktrackOptions } from "./backtrack.ts";
-import { DEFAULT_CHECK_BUDGET } from "./limits.ts";
+import { SEARCH_CHECK_BUDGET } from "./limits.ts";
 import { prune } from "./prune.ts";
 
 /** Plain backtracking (seed 1, no score: a seeded shuffle, MRV on, no forward checking), any of them overridden. */
 function search(problem: Problem, overrides: Partial<BacktrackOptions> = {}) {
   return backtrack(problem, prune(problem), {
     rng: createRng(1),
-    checkBudget: DEFAULT_CHECK_BUDGET,
+    checkBudget: SEARCH_CHECK_BUDGET,
     mrv: true,
     forwardChecking: false,
     ...overrides,

@@ -3,7 +3,7 @@ import type { Problem, Schedule, SectionId, Value } from "../model/types.ts";
 import type { TraceEvent } from "../trace/trace.ts";
 import { mustGet } from "../util/maps.ts";
 import type { Rng } from "../util/rng.ts";
-import { compareCost, moveDelta, scheduleCost, valueScore, type Cost } from "./cost.ts";
+import { compareCost, isZeroCost, moveDelta, scheduleCost, valueScore, type Cost } from "./cost.ts";
 import type { PruneResult } from "./prune.ts";
 import { SOFT_COST_EPSILON } from "./limits.ts";
 
@@ -64,7 +64,7 @@ export function minConflicts(problem: Problem, pruned: PruneResult, start: Sched
   let sinceBest = 0;
   const patience = options.stallMovesPerSection * placeable.length;
 
-  while (!isZero(best.cost) && checks < options.checkBudget && sinceBest < patience) {
+  while (!isZeroCost(best.cost) && checks < options.checkBudget && sinceBest < patience) {
     sinceBest += 1;
     let candidates = placeable;
     if (options.rng.next() >= options.walkChance) {
@@ -113,10 +113,6 @@ function conflictedSections(placeable: SectionId[], schedule: Schedule, problem:
   });
   if (hard.length > 0) return hard;
   return placeable.filter((section) => valueScore(section, mustGet(schedule, section), schedule, problem) > SOFT_COST_EPSILON);
-}
-
-function isZero(cost: Cost): boolean {
-  return cost.hard === 0 && cost.soft <= SOFT_COST_EPSILON;
 }
 
 function sameValue(a: Value, b: Value): boolean {

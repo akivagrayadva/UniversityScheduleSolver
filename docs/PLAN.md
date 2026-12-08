@@ -405,9 +405,11 @@ Each step is its own file in `src/solver/`; `solve.ts` only orchestrates.
      an unplaced section's domain. Checks track running time at any
      problem size, where a step's cost grows with the number and size of
      the domains. (Steps, one per value tried, remain the trace's unit.)
-     The default comes from a target time measured on a budget laptop
-     (about 10 seconds per option); both numbers live in
-     `solver/limits.ts` with every other tunable solver limit. A
+     The default comes from a target time measured on a budget laptop:
+     about 10 seconds per option at worst, 5 for the search and 5 for the
+     repair, each with its own check budget, because a repair check (all
+     17 rules asked) costs about 27 times a search check. The numbers live
+     in `solver/limits.ts` with every other tunable solver limit. A
      wall-clock limit exists only as a safety net in the worker (M5).
    - **Out of budget, or nothing left to try:** return the partial
      schedule with the most sections placed, with a status (`complete`,
@@ -430,12 +432,17 @@ Each step is its own file in `src/solver/`; `solve.ts` only orchestrates.
      best, ties broken by the seed; moves that leave the cost unchanged
      are allowed, to cross flat stretches. Unplaceable sections stay
      unscheduled (only pruned domains are used).
-   - **Stops** at zero cost, when the option's budget is spent (search and
-     repair share one budget), or after `REPAIR_STALL_MOVES` moves
-     (`limits.ts`) without a new best. Returns the best schedule seen, and
-     one `repair` trace event per move.
-4. **Result** (`solve.ts`): the schedule, its status, the checks and steps used, the
-   unplaceable sections, the trace, and every remaining violation, each
+   - **Stops** at zero cost, when the repair budget is spent, or after
+     `REPAIR_STALL_MOVES_PER_SECTION` x sections moves without a new best.
+     Returns the best schedule seen, and one `repair` trace event per move.
+   - **Several runs (`solve.ts`):** one repair can end in a local minimum
+     that no single move escapes, so search-then-repair runs up to
+     `REPAIR_RUNS` times, each from its own seed, keeping the best; it
+     stops early at zero cost or when a budget is spent.
+4. **Result** (`solve.ts`): the schedule, its cost, the winning run's
+   search status, the checks, steps, attempts and runs used, the
+   unplaceable sections, the trace (pruning, then the winning run's search
+   and repair), and every remaining violation, each
    marked *needs admin review*. The violations come from
    `checkSchedule`, never from the solver's own bookkeeping, so what the
    admin sees is always the independent check. Zero violations is the

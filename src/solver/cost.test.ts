@@ -4,7 +4,7 @@ import type { Problem, Schedule, Settings, Value } from "../model/types.ts";
 import { ewuReference, randomSchedule, richTinyProblem, shaken, tinyProblem, tinyReference } from "../testing/problem.ts";
 import { mustGet } from "../util/maps.ts";
 import { createRng } from "../util/rng.ts";
-import { compareCost, moveDelta, priorityWeight, scheduleCost, valueScore, type Cost } from "./cost.ts";
+import { compareCost, isZeroCost, moveDelta, priorityWeight, scheduleCost, valueScore, type Cost } from "./cost.ts";
 
 // Tiny's Settings: takeTogetherOverlap High (20), everything else Off.
 const { problem, schedule: fiveSlots } = tinyReference("fiveSlots");
@@ -48,6 +48,13 @@ describe("compareCost", () => {
 
   it("treats soft costs within rounding noise as equal (0.1 + 0.2 vs 0.3)", () => {
     expect(compareCost({ hard: 0, soft: 0.1 + 0.2 }, { hard: 0, soft: 0.3 })).toBe(0);
+  });
+});
+
+describe("isZeroCost", () => {
+  it("is true only with no hard cost and soft cost at 0 (within rounding noise)", () => {
+    expect([isZeroCost({ hard: 0, soft: 0 }), isZeroCost({ hard: 0, soft: 1e-12 })]).toEqual([true, true]);
+    expect([isZeroCost({ hard: 1, soft: 0 }), isZeroCost({ hard: 0, soft: 0.25 })]).toEqual([false, false]);
   });
 });
 

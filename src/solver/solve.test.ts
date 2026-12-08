@@ -8,6 +8,8 @@ import { checkSchedule } from "../checker/checkSchedule.ts";
 import { buildProblem } from "../io/buildProblem.ts";
 import { validateInput } from "../io/validateInput.ts";
 import { hardOnly } from "../testing/problem.ts";
+import { scheduleCost } from "./cost.ts";
+import { REPAIR_RUNS } from "./limits.ts";
 import { prune } from "./prune.ts";
 import { solve, type SolveOptions } from "./solve.ts";
 
@@ -29,6 +31,13 @@ const twoSlots = {
   Instructors: tiny.Instructors.map((i) => (i.id === "FOX" ? { ...i, preferredSlots: "" } : i)),
 };
 
+/**
+ * A short repair, for tests about real terms that aren't about how far a
+ * full repair gets: a full one takes seconds per term by design (5 s of
+ * repair budget, REPAIR_TARGET_SECONDS), and repair never adds hard cost.
+ */
+const QUICK_REPAIR = { repairCheckBudget: 30_000 };
+
 describe("solve: input -> validateInput -> buildProblem -> solve", () => {
   it.each([
     ["tiny, 5 usable slots", tiny],
@@ -37,25 +46,57 @@ describe("solve: input -> validateInput -> buildProblem -> solve", () => {
     ["the real ewu-winter-2026 term", { ...ewuCatalog, ...ewuWinter2026 }],
     ["the real ewu-spring-2026 term (M2's acceptance case)", { ...ewuCatalog, ...ewuSpring2026 }],
   ] as const)("schedules every section of %s with zero hard violations", (_name, raw) => {
-    const { problem, result } = solveRaw(raw);
+    const { problem, result } = solveRaw(raw, { seed: 1, ...QUICK_REPAIR });
     expect(result.status).toBe("complete");
     expect(result.schedule.size).toBe(problem.input.sections.length);
     expect(hardOnly(result.violations)).toEqual([]);
   });
 
-  it("reports violations from the independent checker, not the solver's own bookkeeping", () => {
+  it.each([
+    ["5 usable slots", 0, tiny],
+    ["4 usable slots", 20, tinyWithout("15:00")],
+  ] as const)("reaches eng-pathway.md's optimum on tiny with %s (weighted soft cost %i), for every seed", (_name, optimum, raw) => {
+    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
+      expect(solveRaw(raw, { seed }).result.cost, `seed ${seed}`).toEqual({ hard: 0, soft: optimum });
+    }
+  });
+
+  it("stops at zero cost, or else keeps the best of REPAIR_RUNS search-and-repair runs", () => {
+    expect(solveRaw(tiny).result.runs).toBe(1); // cost 0 on the first run
+    expect(solveRaw(tinyWithout("15:00")).result.runs).toBe(REPAIR_RUNS); // 20 is the best there is, but it can't know that
+  });
+
+  it("lowers a real term's soft cost below what the search alone finds", () => {
+    const raw = { ...ewuCatalog, ...ewuFall2025 };
+    const searchOnly = solveRaw(raw, { seed: 1, repairCheckBudget: 0 }).result;
+    const repaired = solveRaw(raw, { seed: 1, ...QUICK_REPAIR }).result;
+    expect(repaired.cost.hard).toBe(0);
+    expect(repaired.cost.soft).toBeLessThan(searchOnly.cost.soft);
+  });
+
+  it("reports its cost as the checker scores it, and violations from the checker itself", () => {
+    const { problem, result } = solveRaw({ ...ewuCatalog, ...ewuWinter2026 }, { seed: 1, ...QUICK_REPAIR });
+    expect(result.violations).toEqual(checkSchedule(result.schedule, problem));
+    expect(result.cost.hard).toBe(scheduleCost(result.schedule, problem).hard);
+    expect(result.cost.soft).toBeCloseTo(scheduleCost(result.schedule, problem).soft, 6);
+  });
+
+  it("returns a best-effort schedule at the hard-cost minimum when nothing fits (tiny with 2 slots: 3)", () => {
+    // 6 places for 9 sections: 3 sections unscheduled or clashing, either way
+    // (both cost 1: PROJECT-CONTEXT, Open Decisions).
     const { problem, result } = solveRaw(twoSlots);
     expect(result.status).toBe("exhausted");
     expect(result.violations).toEqual(checkSchedule(result.schedule, problem));
-    expect(hardOnly(result.violations).map((v) => v.constraint)).toEqual(["unscheduled", "unscheduled", "unscheduled"]);
+    expect(hardOnly(result.violations).reduce((sum, v) => sum + v.cost, 0)).toBe(3);
   });
 
   it("gives the same result for the same seed", () => {
     const raw = { ...ewuCatalog, ...ewuWinter2026 };
-    const a = solveRaw(raw, { seed: 9 }).result;
-    const b = solveRaw(raw, { seed: 9 }).result;
+    const a = solveRaw(raw, { seed: 9, ...QUICK_REPAIR }).result;
+    const b = solveRaw(raw, { seed: 9, ...QUICK_REPAIR }).result;
     expect(JSON.stringify([...a.schedule])).toBe(JSON.stringify([...b.schedule]));
-    expect([a.checks, a.steps, a.attempts, a.trace.length]).toEqual([b.checks, b.steps, b.attempts, b.trace.length]);
+    const counts = (r: typeof a) => [r.searchChecks, r.repairChecks, r.steps, r.attempts, r.runs, r.repairMoves, r.trace.length];
+    expect(counts(a)).toEqual(counts(b));
   });
 
   it("reports an unplaceable section with its reasons, and schedules everything else", () => {
@@ -71,11 +112,13 @@ describe("solve: input -> validateInput -> buildProblem -> solve", () => {
     expect(hardOnly(result.violations).map((v) => `${v.constraint}: ${v.sections.join(", ")}`)).toEqual(["unscheduled: ENG 101-01"]);
   });
 
-  it("traces pruning first, then the search, with steps in order", () => {
-    const { problem, result } = solveRaw(tiny);
+  it("traces pruning first, then the search, then the repair, with steps in order", () => {
+    const { problem, result } = solveRaw(tinyWithout("15:00"));
     const pruneEvents = prune(problem).events;
     expect(result.trace.slice(0, pruneEvents.length)).toEqual(pruneEvents);
-    expect(result.trace.slice(pruneEvents.length).every((e) => e.phase === "backtrack")).toBe(true);
+    const phases = result.trace.slice(pruneEvents.length).map((e) => e.phase);
+    expect(phases).toEqual([...phases].sort((x, y) => ["backtrack", "repair"].indexOf(x) - ["backtrack", "repair"].indexOf(y)));
+    expect(phases).toContain("repair");
     const steps = result.trace.map((e) => e.step);
     expect(steps).toEqual([...steps].sort((x, y) => x - y));
   });
@@ -89,6 +132,6 @@ describe("solve: input -> validateInput -> buildProblem -> solve", () => {
     const plain = solveRaw(twoSlots, { seed: 1, forwardChecking: false, mrv: false }).result;
     expect(forwardChecked(plain)).toBe(false);
     expect(solveRaw(tiny, { seed: 1, forwardChecking: false, mrv: false }).result.status).toBe("complete");
-    expect(solveRaw(tiny, { seed: 1, checkBudget: 1 }).result.status).toBe("outOfBudget");
+    expect(solveRaw(tiny, { seed: 1, searchCheckBudget: 1 }).result.status).toBe("outOfBudget");
   });
 });

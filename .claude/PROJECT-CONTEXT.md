@@ -195,7 +195,7 @@ end
 
 ### What Works
 
-**Milestones 1 and 2 are complete** (M2 on 2026-12-01). 522 tests in 40 files pass;
+**Milestones 1 and 2 are complete** (M2 on 2026-12-01). 528 tests in 40 files pass;
 coverage 99.9% statements, 100% branches, 99.4% functions, 99.8% lines.
 `npm run test:coverage`, `npm run lint` and `npm run build` pass; all
 tracked files are ASCII-only.
@@ -314,12 +314,18 @@ By folder. The pipeline runs top to bottom: raw input -> `validateInput`
   keeps the returned attempt's events plus one `restart` event per other
   attempt. Every one of seeds 1-10 completes all three EWU terms, within
   4 attempts (median 0.055 s over fall and winter, on battery).
-- **`src/solver/solve.ts`** (M2): `solve(problem, { seed, checkBudget?,
-  mrv?, forwardChecking? })` -> schedule, status, checks, steps,
-  attempts, unplaceable sections, one trace (prune events, then search
-  events) and violations from `checkSchedule`. Only orchestrates: prune ->
-  restarts -> checker; score is 0 until M3. Tested end to end from raw
-  JSON: tiny (5 and 4 slots) and both EWU terms solve with zero violations.
+- **`src/solver/solve.ts`** (M2, M3): `solve(problem, { seed,
+  searchCheckBudget?, repairCheckBudget?, mrv?, forwardChecking? })`:
+  prune, then up to `REPAIR_RUNS` x (search with restarts, ordered by
+  `valueScore` -> minConflicts), keeping the best, stopping early at zero
+  cost or a spent budget; returns schedule, cost, the winning run's search
+  status, checks / steps / attempts / runs, unplaceable sections, one
+  trace (prune, then the winning run's search and repair events) and
+  violations from `checkSchedule`. Tested end to end from raw JSON: tiny
+  reaches eng-pathway's optimum (0 with 5 slots, 20 with 4) for seeds
+  1-10; all three EWU terms with zero hard violations; repair lowers EWU's
+  soft cost. A full real-term solve takes about 3 s; tests about real
+  terms use a short repair budget.
 - **`src/solver/cost.ts`** (M3): `Cost` = `{ hard, soft }`;
   `scheduleCost` (from the checker; soft x priority weight),
   `compareCost` (hard first, soft within `SOFT_COST_EPSILON` ties),
@@ -337,7 +343,7 @@ By folder. The pipeline runs top to bottom: raw input -> `validateInput`
   department's own timetables by our cost model (fall 2,114 vs 3,343;
   winter 2,360 vs 2,704; spring 2,934 vs 3,441), which does not see real
   preferences, enrollments or campus travel.
-- **`src/solver/minConflicts.ts`** (M3, in progress): repair from the
+- **`src/solver/minConflicts.ts`** (M3): repair from the
   search's schedule. A move picks a seeded-random section with a hard
   problem, else soft cost, or (chance `REPAIR_WALK_CHANCE`) any placeable
   section; tries its pruned values with `moveDelta`; takes the best, with
@@ -345,13 +351,15 @@ By folder. The pipeline runs top to bottom: raw input -> `validateInput`
   total (equals `scheduleCost`), one `repair` event per move, stops at
   zero cost, its budget, or `REPAIR_STALL_MOVES_PER_SECTION` x sections
   without a new best. A single run reaches tiny's 5-slot optimum for every
-  seed; the 4-slot optimum needs `REPAIR_RUNS` (next piece). A repair
-  check costs about 20 times a search check, so repair gets its own
-  budget (next piece).
-- **`src/solver/limits.ts`:** `TARGET_SECONDS_PER_OPTION` (10),
-  `DEFAULT_CHECK_BUDGET` (14,000,000: measured on battery 2026-12-01,
-  slowest trapped-attempt rate 1.79 million checks/s x 10 s x 0.8; the
-  comment says how to re-measure),
+  seed; the 4-slot optimum needs several runs (`solve.ts`). A repair
+  check costs about 27 times a search check, so repair has its own budget.
+- **`src/solver/limits.ts`:** `SEARCH_TARGET_SECONDS` and
+  `REPAIR_TARGET_SECONDS` (5 each; `TARGET_SECONDS_PER_OPTION` = 10),
+  `SEARCH_CHECK_BUDGET` (7,000,000: 1.79 million checks/s measured on
+  battery 2026-12-01 x 5 s x 0.8), `REPAIR_CHECK_BUDGET` (260,000: 66,000
+  checks/s measured on battery 2026-12-07 x 5 s x 0.8), `REPAIR_RUNS` (4),
+  `REPAIR_STALL_MOVES_PER_SECTION` (10), `REPAIR_WALK_CHANCE` (0.3); each
+  comment says how it was measured or chosen and how to re-measure;
   `RESTART_FIRST_ATTEMPT_CHECKS` (100,000: about twice a clean EWU pass),
   `RESTART_GROWTH` (1.5), `PRIORITY_WEIGHTS` (Off 0, Low 1, Medium 5,
   High 20), `SOFT_COST_EPSILON` (1e-9).
@@ -560,9 +568,9 @@ recommended; the design is written into PLAN.md, "Solver pipeline" and
   problem size. Steps stay the trace's unit. A wall-clock limit is only a
   safety net in the worker (M5).
 - **Target: about 10 seconds per option** on the benchmark machine (on
-  battery, worst case). The default check budget = target x measured
-  checks per second x a 0.8 safety margin = 14,000,000 (measured
-  2026-12-01; see `limits.ts`).
+  battery, worst case). M3 split it 5 s search + 5 s repair, each with
+  its own budget = target x measured checks per second x 0.8: search
+  7,000,000, repair 260,000 (see `limits.ts`).
 - **Tunable numbers live in `src/solver/limits.ts`** (created at build
   step 5): the check budget, the target time it comes from, and later the
   worker's safety-net time and M4's option-difference threshold. Each
@@ -597,8 +605,8 @@ recommended; the design is written into PLAN.md, "Solver pipeline" and
 development machine: Intel i5-1334U (2 performance + 8 efficiency cores,
 12 threads, 1.3 GHz base), 16 GB RAM, no GPU. Deliberately budget-class.
 The solver is single-threaded JavaScript, so one core's speed is what
-matters. The default check budget must leave a comfortable run time on this
-laptop; measured, not guessed (14,000,000 checks, 2026-12-01).
+matters. The check budgets must leave a comfortable run time on this
+laptop; measured, not guessed (search 2026-12-01, repair 2026-12-07).
 
 #### Solver decisions (M3)
 
@@ -627,10 +635,18 @@ pipeline", "Transparency").
   Scoring a value counts as a check.
 - **minConflicts:** seeded-random conflicted section (hard first), best
   value in its pruned domain by (hard, soft), sideways moves allowed; the
-  improvement phase never adds hard cost; stops at zero cost, the shared
-  budget, or `REPAIR_STALL_MOVES` without a new best; one `repair` event
-  per move; unplaceable sections stay unscheduled.
-- **One budget per option,** shared by search and repair.
+  improvement phase never adds hard cost; stops at zero cost, its budget,
+  or `REPAIR_STALL_MOVES_PER_SECTION` x sections without a new best (per
+  section, decided in piece 8); one `repair` event per move; unplaceable
+  sections stay unscheduled.
+- **Local minima (decided after measuring, piece 8):** a walk
+  (`REPAIR_WALK_CHANCE` 0.3: sometimes pick any section, not only
+  conflicted ones) and `REPAIR_RUNS` (4) search-then-repair runs in
+  `solve.ts`, keeping the best. Together: 0 of 100 tiny cases stuck
+  (without: 7/50 and 18/50).
+- **Two budgets, not one** (option a): 10 s per option = 5 s search + 5 s
+  repair, each with its own measured check budget, because a repair check
+  costs about 27 times a search check.
 - **`samples/impossible.json`:** tiny with 2 usable slots and ENG 101 at
   100 students; hand-worked minimum hard cost 3.
 

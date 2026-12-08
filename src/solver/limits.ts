@@ -7,35 +7,65 @@ import type { Priority } from "../model/types.ts";
  */
 
 /**
- * How long building one option may take on the benchmark laptop (Intel
- * i5-1334U, on battery: the slow case), in seconds. With the default 3
- * options that is about 30 seconds behind a progress bar. The check budget
- * below is derived from it.
+ * How long one option may take on the benchmark laptop (Intel i5-1334U, on
+ * battery: the slow case), in seconds, split between the search and the
+ * repair (decided 2026-12-07). With the default 3 options that is about 30
+ * seconds behind a progress bar, at worst; a typical real term takes well
+ * under a second. Each phase's check budget below comes from its share.
  */
-export const TARGET_SECONDS_PER_OPTION = 10;
+export const SEARCH_TARGET_SECONDS = 5;
+export const REPAIR_TARGET_SECONDS = 5;
+export const TARGET_SECONDS_PER_OPTION = SEARCH_TARGET_SECONDS + REPAIR_TARGET_SECONDS;
 
 /**
- * How many checks the search may make for one option. A check is one test
- * of one value: trying it for a section, or forward checking re-testing it.
- * Counted, never timed, so the same input and seed always stop at the same
- * point on any machine.
+ * How many checks the search (backtracking with restarts) may make for one
+ * option, over all repair runs. A check is one test of one value: trying
+ * it for a section, scoring it, or forward checking re-testing it. Counted,
+ * never timed, so the same input and seed always stop at the same point on
+ * any machine.
  *
  * Measured 2026-12-01 on the benchmark laptop, on battery, Balanced power
  * plan, after a warm-up run: single attempts that stay trapped (EWU winter,
- * forward checking, no restarts, with the fall + winter catalogue of that
- * day) ran 1.79-1.83 million checks per second. TARGET_SECONDS_PER_OPTION
- * x the slowest (1,785,334) x 0.8 safety margin = 14.3 million, rounded
- * down. Normal EWU solves with
- * restarts took a median of 0.055 s and at most 1.07 s, so this budget
- * mostly matters when every attempt is trapped.
+ * forward checking, no restarts) ran 1.79-1.83 million checks per second.
+ * SEARCH_TARGET_SECONDS x the slowest (1,785,334) x 0.8 safety margin =
+ * 7.1 million, rounded down. Normal EWU searches take well under a second,
+ * so this mostly matters when every attempt is trapped.
  *
  * To re-measure: on battery, after a warm-up run, time single attempts
  * (backtrack with forward checking, no restarts) at 10,000,000 checks for
  * EWU seeds 1-10, keep the ones that end out of budget (which seeds get
- * trapped depends on the data), and set this to TARGET_SECONDS_PER_OPTION x
- * the slowest of their checks per second x 0.8.
+ * trapped depends on the data), and set this to SEARCH_TARGET_SECONDS x the
+ * slowest of their checks per second x 0.8.
  */
-export const DEFAULT_CHECK_BUDGET = 14_000_000;
+export const SEARCH_CHECK_BUDGET = 7_000_000;
+
+/**
+ * How many checks the repair (minConflicts.ts) may make for one option,
+ * over all repair runs. A repair check (one candidate value scored with
+ * moveDelta, or one section checked for conflicts) asks every rule, so it
+ * costs about 27 times a search check: hence a budget of its own.
+ *
+ * Measured 2026-12-07 on the benchmark laptop, on battery, Balanced power
+ * plan, after a warm-up run: repairs of the three EWU terms held at 400,000
+ * checks (no stall) ran 66,000-71,000 checks per second.
+ * REPAIR_TARGET_SECONDS x the slowest (66,092) x 0.8 = 264,000, rounded
+ * down. A repair usually stalls well before this (about 86,000 checks for
+ * an EWU term).
+ *
+ * To re-measure: on battery, after a warm-up run, time minConflicts on EWU
+ * terms with a very large stallMovesPerSection and a 400,000-check budget,
+ * and set this to REPAIR_TARGET_SECONDS x the slowest checks per second x 0.8.
+ */
+export const REPAIR_CHECK_BUDGET = 260_000;
+
+/**
+ * How many times solve.ts runs search-then-repair, each from a fresh seed,
+ * keeping the best result (stopping early at zero cost or when a budget is
+ * spent). One repair run can end in a local minimum that no single move
+ * escapes; tiny with 4 slots did on 5 of 50 seeds even with the walk, and
+ * on none with 4 runs.
+ */
+export const REPAIR_RUNS = 4;
 
 /**
  * Restarts (restarts.ts): the first attempt's share of the check budget.
@@ -76,7 +106,7 @@ export const SOFT_COST_EPSILON = 1e-9;
  * without finding a better schedule. Per section rather than a fixed count,
  * so it scales from tiny (9 sections: 90 moves) to a real term (about 46:
  * about 460) to a whole department, without retuning. The repair also
- * stops at zero cost or when the option's check budget runs out.
+ * stops at zero cost or when the repair budget runs out.
  */
 export const REPAIR_STALL_MOVES_PER_SECTION = 10;
 

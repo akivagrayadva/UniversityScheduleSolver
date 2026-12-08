@@ -47,6 +47,11 @@ export function compareCost(a: Cost, b: Cost): number {
   return a.soft - b.soft;
 }
 
+/** Nothing wrong at all: no hard cost, and soft cost within SOFT_COST_EPSILON of 0. */
+export function isZeroCost(cost: Cost): boolean {
+  return cost.hard === 0 && cost.soft <= SOFT_COST_EPSILON;
+}
+
 /**
  * The weighted soft cost of placing `section` at `value`, given the rest of
  * `schedule` (its own entry ignored): the score value ordering sorts by

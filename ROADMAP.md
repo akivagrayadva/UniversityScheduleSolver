@@ -47,8 +47,8 @@ item is what gets dropped, never a core one.
 - [x] `constraints/soft/takeTogetherOverlap.ts`: weight x fractional section overlap per take-together pair
 - [x] Test: the `localCost` terms add up to the same total as `check()` for every constraint
 - [x] `solver/cost.ts`: weighted cost (Off/Low/Medium/High -> 0/1/5/20)
-- [ ] `solver/minConflicts.ts`: soft-cost improvement and over-constrained fallback, using `localCost`
-- [ ] On `samples/tiny`: cost 0 with 5 slots, cost 1 with 4 slots (matches `eng-pathway.md`)
+- [x] `solver/minConflicts.ts`: soft-cost improvement and over-constrained fallback, using `localCost`
+- [x] On `samples/tiny`: cost 0 with 5 slots, cost 1 with 4 slots (matches `eng-pathway.md`)
 - [ ] `samples/impossible.json`: returns a best-effort schedule with flagged violations, no crash
 
 ## M4: Multiple results *(day 4, afternoon)*

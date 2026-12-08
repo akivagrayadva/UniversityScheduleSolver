@@ -3,16 +3,27 @@ import type { Problem, Schedule, Violation } from "../model/types.ts";
 import type { TraceEvent } from "../trace/trace.ts";
 import { createRng } from "../util/rng.ts";
 import type { SearchStatus } from "./backtrack.ts";
-import { DEFAULT_CHECK_BUDGET, RESTART_FIRST_ATTEMPT_CHECKS, RESTART_GROWTH } from "./limits.ts";
-import { valueScore } from "./cost.ts";
+import { compareCost, isZeroCost, valueScore, type Cost } from "./cost.ts";
+import {
+  REPAIR_CHECK_BUDGET,
+  REPAIR_RUNS,
+  REPAIR_STALL_MOVES_PER_SECTION,
+  REPAIR_WALK_CHANCE,
+  RESTART_FIRST_ATTEMPT_CHECKS,
+  RESTART_GROWTH,
+  SEARCH_CHECK_BUDGET,
+} from "./limits.ts";
+import { minConflicts, type RepairResult } from "./minConflicts.ts";
 import { prune, type Unplaceable } from "./prune.ts";
-import { searchWithRestarts } from "./restarts.ts";
+import { searchWithRestarts, type RestartResult } from "./restarts.ts";
 
 export interface SolveOptions {
   /** Same problem and seed, same result. */
   seed: number;
-  /** Checks for the whole run; default DEFAULT_CHECK_BUDGET (limits.ts). */
-  checkBudget?: number;
+  /** Checks the search may make, over all runs; default SEARCH_CHECK_BUDGET (limits.ts). */
+  searchCheckBudget?: number;
+  /** Checks the repair may make, over all runs; default REPAIR_CHECK_BUDGET (limits.ts). 0 = no repair. */
+  repairCheckBudget?: number;
   /** Default on. Off only for M7's comparison. */
   mrv?: boolean;
   /** Default on. Off only for M7's comparison. */
@@ -20,44 +31,92 @@ export interface SolveOptions {
 }
 
 export interface SolveResult {
-  /** Complete, or the best partial schedule found. */
+  /** The best schedule found: complete, or the best partial. */
   schedule: Schedule;
+  /** How the winning run's search ended (complete, outOfBudget, exhausted), before repair. */
   status: SearchStatus;
-  checks: number;
+  /** The schedule's cost: hard first, then weighted soft (cost.ts). */
+  cost: Cost;
+  /** Search and repair checks, over all runs. */
+  searchChecks: number;
+  repairChecks: number;
+  /** Values the search tried, and search attempts, over all runs. */
   steps: number;
   attempts: number;
+  /** Search-and-repair runs made (at most REPAIR_RUNS). */
+  runs: number;
+  /** Moves the winning run's repair made. */
+  repairMoves: number;
   /** Sections no value could hold, with the reasons (from pruning). */
   unplaceable: Unplaceable[];
-  /** Pruning's events, then the search's, in order. */
+  /** Pruning's events, then the winning run's search and repair events, in order. */
   trace: TraceEvent[];
   /** Every remaining violation, from the independent checker (never the solver's own view). */
   violations: Violation[];
 }
 
 /**
- * One run of the solver (PLAN.md, Solver pipeline): prune, search with
- * restarts, then check the result from scratch. Only orchestrates; each
- * step is its own file.
+ * One option (PLAN.md, Solver pipeline): prune, then up to REPAIR_RUNS
+ * times search (backtracking with restarts) and repair (minConflicts),
+ * each run from its own seed, keeping the best; then check the result from
+ * scratch. Stops early at zero cost or when either budget is spent. Only
+ * orchestrates; each step is its own file.
+ *
+ * Several runs because one repair can end in a local minimum that no
+ * single move escapes (tiny with 4 slots, 5 seeds in 50); a fresh search
+ * gives the repair a different start.
  */
 export function solve(problem: Problem, options: SolveOptions): SolveResult {
   const pruned = prune(problem);
-  const search = searchWithRestarts(problem, pruned, {
-    rng: createRng(options.seed),
-    checkBudget: options.checkBudget ?? DEFAULT_CHECK_BUDGET,
-    firstAttemptChecks: RESTART_FIRST_ATTEMPT_CHECKS,
-    growth: RESTART_GROWTH,
-    score: (section, value, schedule) => valueScore(section, value, schedule, problem),
-    mrv: options.mrv ?? true,
-    forwardChecking: options.forwardChecking ?? true,
-  });
+  const rng = createRng(options.seed);
+  const searchBudget = options.searchCheckBudget ?? SEARCH_CHECK_BUDGET;
+  const repairBudget = options.repairCheckBudget ?? REPAIR_CHECK_BUDGET;
+  let searchChecks = 0;
+  let repairChecks = 0;
+  let steps = 0;
+  let attempts = 0;
+  let runs = 0;
+  let best: { search: RestartResult; repair: RepairResult } | undefined;
+
+  do {
+    runs += 1;
+    const search = searchWithRestarts(problem, pruned, {
+      rng: createRng(rng.int(2 ** 32)),
+      checkBudget: Math.max(0, searchBudget - searchChecks),
+      firstAttemptChecks: RESTART_FIRST_ATTEMPT_CHECKS,
+      growth: RESTART_GROWTH,
+      score: (section, value, schedule) => valueScore(section, value, schedule, problem),
+      mrv: options.mrv ?? true,
+      forwardChecking: options.forwardChecking ?? true,
+    });
+    searchChecks += search.checks;
+    steps += search.steps;
+    attempts += search.attempts;
+
+    const repair = minConflicts(problem, pruned, search.schedule, {
+      rng: createRng(rng.int(2 ** 32)),
+      checkBudget: Math.max(0, repairBudget - repairChecks),
+      stallMovesPerSection: REPAIR_STALL_MOVES_PER_SECTION,
+      walkChance: REPAIR_WALK_CHANCE,
+    });
+    repairChecks += repair.checks;
+    if (best === undefined || compareCost(repair.cost, best.repair.cost) < 0) best = { search, repair };
+  } while (runs < REPAIR_RUNS && !isZeroCost(best.repair.cost) && searchChecks < searchBudget && repairChecks < repairBudget);
+
+  const { search, repair } = best;
   return {
-    schedule: search.schedule,
+    schedule: repair.schedule,
     status: search.status,
-    checks: search.checks,
-    steps: search.steps,
-    attempts: search.attempts,
+    cost: repair.cost,
+    searchChecks,
+    repairChecks,
+    steps,
+    attempts,
+    runs,
+    repairMoves: repair.moves,
     unplaceable: pruned.unplaceable,
-    trace: [...pruned.events, ...search.events],
-    violations: checkSchedule(search.schedule, problem),
+    // Repair events are numbered from 1; they continue after the search's steps.
+    trace: [...pruned.events, ...search.events, ...repair.events.map((event) => ({ ...event, step: event.step + search.steps }))],
+    violations: checkSchedule(repair.schedule, problem),
   };
 }

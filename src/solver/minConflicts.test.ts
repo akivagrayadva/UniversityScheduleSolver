@@ -5,19 +5,19 @@ import { ewuReference, tinyProblem, tinyReference } from "../testing/problem.ts"
 import { createRng } from "../util/rng.ts";
 import { backtrack } from "./backtrack.ts";
 import { scheduleCost, type Cost } from "./cost.ts";
-import { DEFAULT_CHECK_BUDGET, REPAIR_STALL_MOVES_PER_SECTION, REPAIR_WALK_CHANCE } from "./limits.ts";
+import { REPAIR_CHECK_BUDGET, REPAIR_STALL_MOVES_PER_SECTION, REPAIR_WALK_CHANCE, SEARCH_CHECK_BUDGET } from "./limits.ts";
 import { minConflicts, type RepairOptions } from "./minConflicts.ts";
 import { prune } from "./prune.ts";
 
 /** A starting point the way solve.ts gets one: a schedule from the search (plain shuffle, so it has soft costs to repair). */
 function searched(problem: Problem, seed: number): Schedule {
-  return backtrack(problem, prune(problem), { rng: createRng(seed), checkBudget: DEFAULT_CHECK_BUDGET, mrv: true, forwardChecking: true }).schedule;
+  return backtrack(problem, prune(problem), { rng: createRng(seed), checkBudget: SEARCH_CHECK_BUDGET, mrv: true, forwardChecking: true }).schedule;
 }
 
 function repair(problem: Problem, start: Schedule, seed: number, overrides: Partial<RepairOptions> = {}) {
   return minConflicts(problem, prune(problem), start, {
     rng: createRng(seed),
-    checkBudget: DEFAULT_CHECK_BUDGET,
+    checkBudget: REPAIR_CHECK_BUDGET,
     stallMovesPerSection: REPAIR_STALL_MOVES_PER_SECTION,
     walkChance: REPAIR_WALK_CHANCE,
     ...overrides,
@@ -33,6 +33,9 @@ function costsOf(event: TraceEvent): [Cost, Cost] {
 }
 
 const SEEDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+
+/** A short repair budget for real terms, whose full repair takes seconds (tests here don't need it all). */
+const QUICK = { checkBudget: 30_000 };
 
 describe("minConflicts", () => {
   it("repairs tiny with 5 slots to eng-pathway.md's optimum, cost 0, for every seed", () => {
@@ -58,7 +61,7 @@ describe("minConflicts", () => {
       { problem: tinyReference("fourSlots").problem, start: searched(tinyReference("fourSlots").problem, 2) },
       { problem: ewuReference("fall-2025").problem, start: searched(ewuReference("fall-2025").problem, 1) },
     ]) {
-      const result = repair(problem, start, 1);
+      const result = repair(problem, start, 1, QUICK);
       expect(result.cost.hard).toBe(scheduleCost(result.schedule, problem).hard);
       expect(result.cost.soft).toBeCloseTo(scheduleCost(result.schedule, problem).soft, 6);
     }
@@ -79,7 +82,7 @@ describe("minConflicts", () => {
   it("lowers the soft cost of a real term's search result, keeping it valid", () => {
     const { problem } = ewuReference("fall-2025");
     const start = searched(problem, 1);
-    const result = repair(problem, start, 1);
+    const result = repair(problem, start, 1, QUICK);
     expect(result.cost.hard).toBe(0);
     expect(result.cost.soft).toBeLessThan(scheduleCost(start, problem).soft);
   });
