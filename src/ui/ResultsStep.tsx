@@ -1,5 +1,5 @@
-import { useState } from "react";
-import type { Day, Problem, SectionId, Violation } from "../model/types.ts";
+import { useMemo, useState } from "react";
+import type { Day, Problem, Schedule, SectionId, Violation } from "../model/types.ts";
 import { formatClock } from "../model/weeklyTime.ts";
 import { whyHere } from "../trace/whyHere.ts";
 import { formatNumber } from "../util/format.ts";
@@ -7,12 +7,14 @@ import { mustGet } from "../util/maps.ts";
 import {
   NO_FILTER,
   offeredCourses,
+  scoreSchedule,
   SUMMARY_COLUMNS,
   summaryRows,
   timetable,
   type GridFilter,
   type Placement,
   type Results,
+  type ShownSchedule,
   type SummaryRow,
 } from "./results.ts";
 
@@ -30,16 +32,23 @@ interface ResultsStepProps {
   /** The problem that was solved: the loaded input with the admin's priorities. */
   problem: Problem;
   result: Results;
+  /** The department's own timetable for this term (EWU samples), to compare the options with. */
+  published?: Schedule;
 }
 
 /**
  * Step 3 of the wizard (PLAN.md, User interface): the options summary,
  * then one option at a time as a timetable (with filters), "why here?"
- * for a clicked section, and its violations. Remembers which option is
- * shown, the filters, and the clicked section.
+ * for a clicked section, and its violations. With a published timetable,
+ * it gets a summary row of its own, can be shown like an option, and each
+ * option's timetable marks the sections it places differently. Remembers
+ * what is shown, the filters, and the clicked section.
  */
-export function ResultsStep({ problem, result }: ResultsStepProps) {
-  const [shown, setShown] = useState(0); // index into result.options
+export function ResultsStep({ problem, result, published }: ResultsStepProps) {
+  // Scored once, not on every redraw: pruning a real term takes a moment.
+  const scored = useMemo(() => published && scoreSchedule(published, problem), [published, problem]);
+  // Index into the summary's rows (the published row first, if any); starts at option 1.
+  const [shown, setShown] = useState(published ? 1 : 0);
   const [filter, setFilter] = useState<GridFilter>(NO_FILTER);
   const [picked, setPicked] = useState<SectionId | null>(null);
 
@@ -53,16 +62,27 @@ export function ResultsStep({ problem, result }: ResultsStepProps) {
     );
   }
 
-  const option = result.options[shown];
+  const rows = summaryRows(result, problem, scored);
+  const schedules: ShownSchedule[] = scored ? [scored, ...result.options] : result.options;
+  const row = rows[shown];
+  const option = schedules[shown];
+  // Changes are marked on an option's timetable, never on the published one itself.
+  const compareTo = row.rank === null ? undefined : published;
   return (
     <section>
       <h2>Step 3: Results</h2>
       {result.shortfall && <p>{result.shortfall}</p>}
-      <SummaryTable rows={summaryRows(result, problem)} onShow={setShown} />
+      <SummaryTable rows={rows} withPublished={scored !== undefined} onShow={setShown} />
 
-      <h3>Option {shown + 1}</h3>
+      <h3>{row.rank === null ? "Published timetable" : `Option ${row.rank}`}</h3>
       <Filters problem={problem} filter={filter} onChange={setFilter} />
-      <Timetable option={option} problem={problem} filter={filter} onPick={setPicked} />
+      {row.differsFromPublished !== null && (
+        <p>
+          * = a different time or instructor from the published timetable: {row.differsFromPublished} of{" "}
+          {problem.input.sections.length} sections.
+        </p>
+      )}
+      <Timetable option={option} problem={problem} filter={filter} compareTo={compareTo} onPick={setPicked} />
       {picked && (
         <>
           <h3>Why here? {picked}</h3>
@@ -76,7 +96,14 @@ export function ResultsStep({ problem, result }: ResultsStepProps) {
   );
 }
 
-function SummaryTable({ rows, onShow }: { rows: SummaryRow[]; onShow: (index: number) => void }) {
+interface SummaryTableProps {
+  rows: SummaryRow[];
+  /** Show the "Differs from published" column. */
+  withPublished: boolean;
+  onShow: (index: number) => void;
+}
+
+function SummaryTable({ rows, withPublished, onShow }: SummaryTableProps) {
   return (
     <table>
       <thead>
@@ -88,23 +115,25 @@ function SummaryTable({ rows, onShow }: { rows: SummaryRow[]; onShow: (index: nu
           ))}
           <th>Weighted soft total</th>
           <th>Differs from #1</th>
+          {withPublished && <th>Differs from published</th>}
           <th></th>
         </tr>
       </thead>
       <tbody>
         {rows.map((row, i) => (
-          <tr key={row.rank}>
-            <td>{row.rank}</td>
+          <tr key={row.rank ?? "published"}>
+            <td>{row.rank ?? "Published"}</td>
             <td>{row.hardViolations}</td>
             {SUMMARY_COLUMNS.map(({ id }) => {
               const cost = row.softCosts[id];
               return <td key={id}>{cost === null ? "off" : formatNumber(cost)}</td>;
             })}
             <td>{formatNumber(row.weightedSoft)}</td>
-            <td>{row.differsFromFirst === null ? "-" : sections(row.differsFromFirst)}</td>
+            <td>{differs(row.differsFromFirst)}</td>
+            {withPublished && <td>{differs(row.differsFromPublished)}</td>}
             <td>
               <button type="button" onClick={() => onShow(i)}>
-                Show option {row.rank}
+                {row.rank === null ? "Show published" : `Show option ${row.rank}`}
               </button>
             </td>
           </tr>
@@ -114,7 +143,8 @@ function SummaryTable({ rows, onShow }: { rows: SummaryRow[]; onShow: (index: nu
   );
 }
 
-const sections = (n: number) => `${n} section${n === 1 ? "" : "s"}`;
+/** "3 sections", "1 section", or "-" for a row compared with itself. */
+const differs = (n: number | null) => (n === null ? "-" : `${n} section${n === 1 ? "" : "s"}`);
 
 interface FiltersProps {
   problem: Problem;
@@ -160,17 +190,19 @@ function Filters({ problem, filter, onChange }: FiltersProps) {
 }
 
 interface TimetableProps {
-  option: Results["options"][number];
+  option: ShownSchedule;
   problem: Problem;
   filter: GridFilter;
+  /** The published timetable, to mark changed placements with "* ". */
+  compareTo?: Schedule;
   onPick: (section: SectionId) => void;
 }
 
 /** Days across, start times down; every placement is a button that asks "why here?". */
-function Timetable({ option, problem, filter, onPick }: TimetableProps) {
-  const grid = timetable(option.schedule, problem, filter);
-  const describe = ({ section, value }: Placement) =>
-    `${section}, ${value.room}, ${value.instructor}, to ${formatClock(mustGet(problem.slotById, value.slot).end)}`;
+function Timetable({ option, problem, filter, compareTo, onPick }: TimetableProps) {
+  const grid = timetable(option.schedule, problem, filter, compareTo);
+  const describe = ({ section, value, changed }: Placement) =>
+    `${changed ? "* " : ""}${section}, ${value.room}, ${value.instructor}, to ${formatClock(mustGet(problem.slotById, value.slot).end)}`;
   return (
     <>
       <table aria-label="Timetable">

@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import ewuCatalog from "../../samples/ewu-catalog.json";
 import ewuFall2025 from "../../samples/ewu-fall-2025.json";
 import tiny from "../../samples/tiny.json";
+import { ewuReference } from "../testing/problem.ts";
 import { TEMPLATE_FILE_NAME } from "./inputSources.ts";
 import { LoadStep } from "./LoadStep.tsx";
 
@@ -19,11 +20,15 @@ describe("LoadStep", () => {
     render(<LoadStep onLoad={onLoad} />);
 
     await user.click(screen.getByRole("button", { name: "Load sample" }));
-    expect(onLoad).toHaveBeenLastCalledWith(expect.stringContaining("Tiny"), tiny);
+    expect(onLoad).toHaveBeenLastCalledWith({ name: expect.stringContaining("Tiny"), raw: tiny });
 
     await user.selectOptions(screen.getByLabelText("Sample data"), "ewu-fall-2025");
     await user.click(screen.getByRole("button", { name: "Load sample" }));
-    expect(onLoad).toHaveBeenLastCalledWith(expect.stringContaining("fall 2025"), { ...ewuCatalog, ...ewuFall2025 });
+    expect(onLoad).toHaveBeenLastCalledWith({
+      name: expect.stringContaining("fall 2025"),
+      raw: { ...ewuCatalog, ...ewuFall2025 },
+      published: ewuReference("fall-2025").schedule,
+    });
   });
 
   it("loads an uploaded JSON file under its own name", async () => {
@@ -31,7 +36,9 @@ describe("LoadStep", () => {
     const onLoad = vi.fn();
     render(<LoadStep onLoad={onLoad} />);
     await user.upload(screen.getByLabelText("Your own file (.json)"), jsonFile("my-department.json", JSON.stringify(tiny)));
-    expect(onLoad).toHaveBeenCalledWith("my-department.json", tiny);
+    // An uploaded file has no published timetable to compare with.
+    expect(onLoad).toHaveBeenCalledWith({ name: "my-department.json", raw: tiny });
+    expect(onLoad.mock.calls[0][0].published).toBeUndefined();
   });
 
   it("explains a file that is not JSON, and loads nothing", async () => {

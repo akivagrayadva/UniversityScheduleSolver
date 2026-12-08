@@ -4,10 +4,12 @@ import type { Schedule } from "../model/types.ts";
 import { rankOptions } from "../solver/solveMany.ts";
 import { keptOption, tinyOptions } from "../testing/options.ts";
 import { tinyProblem, tinyReference } from "../testing/problem.ts";
+import { mustGet } from "../util/maps.ts";
 import {
   NO_FILTER,
   offeredCourses,
   progressText,
+  scoreSchedule,
   stoppedResults,
   SUMMARY_COLUMNS,
   summaryRows,
@@ -27,6 +29,7 @@ describe("summaryRows", () => {
         softCosts: { primeTime: OFF, blackoutAvoid: OFF, instructorPreference: OFF, roomFit: OFF, sectionSpread: OFF, takeTogetherOverlap: 0 },
         weightedSoft: 0,
         differsFromFirst: null,
+        differsFromPublished: null,
       },
       {
         rank: 2,
@@ -34,6 +37,7 @@ describe("summaryRows", () => {
         softCosts: { primeTime: OFF, blackoutAvoid: OFF, instructorPreference: OFF, roomFit: OFF, sectionSpread: OFF, takeTogetherOverlap: 1 },
         weightedSoft: 20,
         differsFromFirst: 3,
+        differsFromPublished: null,
       },
       {
         rank: 3,
@@ -41,6 +45,7 @@ describe("summaryRows", () => {
         softCosts: { primeTime: OFF, blackoutAvoid: OFF, instructorPreference: OFF, roomFit: OFF, sectionSpread: OFF, takeTogetherOverlap: 0 },
         weightedSoft: 0,
         differsFromFirst: 1,
+        differsFromPublished: null,
       },
     ]);
     expect(problem.input.settings.takeTogetherOverlap).toBe("High");
@@ -100,7 +105,7 @@ describe("timetable", () => {
       [840, [["ENG 350-01"], [], ["ENG 350-01"], [], ["ENG 350-01"]]],
       [900, [["ENG 401-01"], [], ["ENG 401-01"], [], ["ENG 401-01"]]],
     ]);
-    expect(grid.rows[0].cells[0][0]).toEqual({ section: "ENG 101-01", value: five.get("ENG 101-01") });
+    expect(grid.rows[0].cells[0][0]).toEqual({ section: "ENG 101-01", value: five.get("ENG 101-01"), changed: false });
     expect(grid.unscheduled).toEqual([]);
   });
 
@@ -137,6 +142,60 @@ describe("offeredCourses", () => {
   it("lists the courses with sections this term, in catalog order", () => {
     const problem = tinyProblem((input) => ({ ...input, sections: input.sections.filter((s) => s.course !== "ENG 150") }));
     expect(offeredCourses(problem)).toEqual(["ENG 101", "ENG 110", "ENG 201", "ENG 202", "ENG 301", "ENG 302", "ENG 350", "ENG 401"]);
+  });
+});
+
+describe("with a published timetable to compare", () => {
+  // fourSlots stands in for a department's own timetable: valid, but with
+  // ENG 150 and ENG 302 overlapping (cost 1, 20 weighted at High).
+  const published = () => {
+    const { problem } = tinyOptions();
+    return scoreSchedule(tinyReference("fourSlots").schedule, problem);
+  };
+
+  it("scores it with the same checker and priorities as the options", () => {
+    const { problem } = tinyOptions();
+    const scored = published();
+    expect(scored.cost).toEqual({ hard: 0, soft: 20 });
+    expect(scored.violations).toHaveLength(1);
+    expect(scored.violations[0].sections).toEqual(["ENG 150-01", "ENG 302-01"]);
+    // Pruning's events, so why here? works for it too.
+    expect(scored.trace.every((event) => event.event === "prune")).toBe(true);
+    expect(scored.trace.length).toBeGreaterThan(0);
+    expect(scored.schedule).toEqual(tinyReference("fourSlots").schedule);
+    expect(problem.input.settings.takeTogetherOverlap).toBe("High");
+  });
+
+  it("puts it first in the summary, and says how far each option is from it", () => {
+    // fourSlots against option 1 (fiveSlots): ENG 302, 350 and 401 differ.
+    // Option 2 is fourSlots itself: 0. Option 3 (fiveSlots without ENG
+    // 401-01): ENG 302 and 350, and ENG 401-01, placed in only one: 3.
+    const { problem, result } = tinyOptions();
+    const rows = summaryRows(result, problem, published());
+    expect(rows.map((row) => [row.rank, row.weightedSoft, row.differsFromFirst, row.differsFromPublished])).toEqual([
+      [null, 20, 3, null],
+      [1, 0, null, 3],
+      [2, 20, 3, 0],
+      [3, 0, 1, 3],
+    ]);
+    expect(rows[0].softCosts.takeTogetherOverlap).toBe(1);
+  });
+
+  it("still has its row when no option was finished, with nothing to differ from", () => {
+    const { problem } = tinyOptions();
+    const rows = summaryRows({ options: [], shortfall: "Stopped." }, problem, published());
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ rank: null, differsFromFirst: null, differsFromPublished: null });
+  });
+
+  it("marks each placement whose time or instructor differs from it (a room alone is not a change)", () => {
+    const five = tinyReference("fiveSlots").schedule;
+    const four = new Map(tinyReference("fourSlots").schedule);
+    // Same time and instructor, another room: not marked.
+    four.set("ENG 101-01", { ...mustGet(five, "ENG 101-01"), room: "Hall B" });
+    const grid = timetable(five, tinyProblem(), NO_FILTER, four);
+    const changed = new Set(grid.rows.flatMap((row) => row.cells[0]).filter((p) => p.changed).map((p) => p.section));
+    expect(changed).toEqual(new Set(["ENG 302-01", "ENG 350-01", "ENG 401-01"]));
   });
 });
 

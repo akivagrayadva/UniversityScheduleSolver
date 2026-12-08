@@ -7,11 +7,15 @@
  * workbook reader will produce: one key per tab, each a list of rows.
  */
 import ewuCatalog from "../../samples/ewu-catalog.json";
+import ewuFall2025Expected from "../../samples/ewu-fall-2025.expected.json";
 import ewuFall2025 from "../../samples/ewu-fall-2025.json";
+import ewuSpring2026Expected from "../../samples/ewu-spring-2026.expected.json";
 import ewuSpring2026 from "../../samples/ewu-spring-2026.json";
+import ewuWinter2026Expected from "../../samples/ewu-winter-2026.expected.json";
 import ewuWinter2026 from "../../samples/ewu-winter-2026.json";
 import impossible from "../../samples/impossible.json";
 import tiny from "../../samples/tiny.json";
+import type { Schedule } from "../model/types.ts";
 
 export interface BundledSample {
   id: string;
@@ -19,6 +23,24 @@ export interface BundledSample {
   label: string;
   /** The input, as a file would give it (validateInput checks it like any other). */
   raw: unknown;
+  /**
+   * The timetable the department actually published for this term, if
+   * the sample has one (the EWU terms), so Results can compare the
+   * solver's options with it.
+   */
+  published?: Schedule;
+}
+
+/** What the Load step hands on: a name to show, the raw input, and a published timetable if there is one. */
+export interface LoadedInput {
+  name: string;
+  raw: unknown;
+  published?: Schedule;
+}
+
+/** An expected file's assignments (samples/ewu-*.expected.json) as a Schedule. */
+function publishedSchedule(expected: { assignments: { section: string; slot: string; room: string; instructor: string }[] }): Schedule {
+  return new Map(expected.assignments.map(({ section, slot, room, instructor }) => [section, { slot, room, instructor }]));
 }
 
 /**
@@ -28,9 +50,24 @@ export interface BundledSample {
  */
 export const BUNDLED_SAMPLES: readonly BundledSample[] = [
   { id: "tiny", label: "Tiny example: an English pathway (9 sections)", raw: tiny },
-  { id: "ewu-fall-2025", label: "Real department: EWU computer science, fall 2025 (46 sections)", raw: { ...ewuCatalog, ...ewuFall2025 } },
-  { id: "ewu-winter-2026", label: "Real department: EWU computer science, winter 2026 (44 sections)", raw: { ...ewuCatalog, ...ewuWinter2026 } },
-  { id: "ewu-spring-2026", label: "Real department: EWU computer science, spring 2026 (48 sections)", raw: { ...ewuCatalog, ...ewuSpring2026 } },
+  {
+    id: "ewu-fall-2025",
+    label: "Real department: EWU computer science, fall 2025 (46 sections, with its published timetable)",
+    raw: { ...ewuCatalog, ...ewuFall2025 },
+    published: publishedSchedule(ewuFall2025Expected),
+  },
+  {
+    id: "ewu-winter-2026",
+    label: "Real department: EWU computer science, winter 2026 (44 sections, with its published timetable)",
+    raw: { ...ewuCatalog, ...ewuWinter2026 },
+    published: publishedSchedule(ewuWinter2026Expected),
+  },
+  {
+    id: "ewu-spring-2026",
+    label: "Real department: EWU computer science, spring 2026 (48 sections, with its published timetable)",
+    raw: { ...ewuCatalog, ...ewuSpring2026 },
+    published: publishedSchedule(ewuSpring2026Expected),
+  },
   { id: "impossible", label: "Over-constrained example: tiny with too few slots (9 sections)", raw: impossible },
 ];
 

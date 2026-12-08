@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { BUNDLED_SAMPLES, parseInputFile, TEMPLATE_FILE_NAME, templateHref } from "./inputSources.ts";
+import { BUNDLED_SAMPLES, parseInputFile, TEMPLATE_FILE_NAME, templateHref, type LoadedInput } from "./inputSources.ts";
 
 interface LoadStepProps {
-  /** Called with a name to show (the sample's label or the file's name) and the raw input. */
-  onLoad: (name: string, raw: unknown) => void;
+  /** Called with a name to show (the sample's label or the file's name), the raw input, and a sample's published timetable. */
+  onLoad: (loaded: LoadedInput) => void;
 }
 
 /**
@@ -23,13 +23,13 @@ export function LoadStep({ onLoad }: LoadStepProps) {
       setFileError(parsed.error);
     } else {
       setFileError(null);
-      onLoad(file.name, parsed.raw);
+      onLoad({ name: file.name, raw: parsed.raw });
     }
   }
 
   function loadSample() {
     const sample = BUNDLED_SAMPLES[sampleIndex];
-    onLoad(sample.label, sample.raw);
+    onLoad({ name: sample.label, raw: sample.raw, published: sample.published });
   }
 
   return (

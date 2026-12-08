@@ -22,26 +22,20 @@ interface ReviewStepProps {
   solving: boolean;
   /** Called when the admin clicks Solve with everything filled in correctly. */
   onSolve: (request: BatchRequest) => void;
-  onBack: () => void;
 }
 
 /**
  * Step 2 of the wizard (PLAN.md, User interface): what validation found,
  * the derived course pairs, and the admin's choices for the solve. Errors
  * block solving: with any error there is no input to solve, so no Solve
- * button.
+ * button. To load something else, the admin goes back a step.
  */
-export function ReviewStep({ name, validation, solving, onSolve, onBack }: ReviewStepProps) {
+export function ReviewStep({ name, validation, solving, onSolve }: ReviewStepProps) {
   const { errors, notes, input } = validation;
   return (
     <section>
       <h2>Step 2: Review</h2>
-      <p>
-        Loaded: {name}{" "}
-        <button type="button" onClick={onBack}>
-          Load a different file
-        </button>
-      </p>
+      <p>Loaded: {name}</p>
       {errors.length === 0 ? (
         <p>No problems found.</p>
       ) : (

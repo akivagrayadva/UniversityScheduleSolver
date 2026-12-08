@@ -179,19 +179,19 @@ src/
 |   `-- solverClient.test.ts     (exists) with a stand-in Worker class
 |
 `-- ui/                          M5  React components for the wizard (logic in plain .ts files, tested in Node)
-    |-- App.tsx                  (exists) the wizard: remembers the step; validates what was loaded; runs batches through a SolverClient (progress, Stop)
+    |-- App.tsx                  (exists) the wizard: one pane per step under a Previous/Next bar; validates what was loaded; runs batches through a SolverClient (progress, Stop)
     |-- App.test.tsx             (exists)
     |-- LoadStep.tsx             (exists) step 1: bundled sample, JSON upload, template download
     |-- LoadStep.test.tsx        (exists)
-    |-- inputSources.ts          (exists) BUNDLED_SAMPLES, parseInputFile, templateHref
+    |-- inputSources.ts          (exists) BUNDLED_SAMPLES (EWU terms with their published timetables), LoadedInput, parseInputFile, templateHref
     |-- inputSources.test.ts     (exists)
     |-- ReviewStep.tsx           (exists) step 2: messages, priority menus, options and seed, Solve, course pairs
     |-- ReviewStep.test.tsx      (exists)
     |-- review.ts                (exists) reviewPairs, PRIORITY_ROWS, readWholeNumber, batchRequest
     |-- review.test.ts           (exists)
-    |-- ResultsStep.tsx          (exists) step 3: summary table, option picker, timetable + filters, why here?, violations
+    |-- ResultsStep.tsx          (exists) step 3: summary table, option picker, timetable + filters, why here?, violations; published row and changed marks
     |-- ResultsStep.test.tsx     (exists)
-    |-- results.ts               (exists) summaryRows, SUMMARY_COLUMNS, timetable, offeredCourses, progressText, stoppedResults
+    |-- results.ts               (exists) summaryRows, SUMMARY_COLUMNS, timetable, offeredCourses, progressText, stoppedResults, scoreSchedule
     `-- results.test.ts          (exists)
 ```
 

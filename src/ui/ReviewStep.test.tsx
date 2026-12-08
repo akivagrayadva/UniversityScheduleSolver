@@ -13,12 +13,11 @@ afterEach(cleanup);
 /** Shows the Review step for raw input (tiny unless given), with fake callbacks to watch. */
 function renderReview(raw: unknown = tiny, solving = false) {
   const onSolve = vi.fn();
-  const onBack = vi.fn();
   const user = userEvent.setup();
   render(
-    <ReviewStep name="tiny.json" validation={validateInput(raw)} solving={solving} onSolve={onSolve} onBack={onBack} />,
+    <ReviewStep name="tiny.json" validation={validateInput(raw)} solving={solving} onSolve={onSolve} />,
   );
-  return { user, onSolve, onBack };
+  return { user, onSolve };
 }
 
 /** The value a labelled menu or box shows right now. */
@@ -118,11 +117,5 @@ describe("ReviewStep", () => {
     expect(solve.disabled).toBe(true);
     await user.click(solve);
     expect(onSolve).not.toHaveBeenCalled();
-  });
-
-  it("goes back to Load when asked", async () => {
-    const { user, onBack } = renderReview();
-    await user.click(screen.getByRole("button", { name: "Load a different file" }));
-    expect(onBack).toHaveBeenCalledOnce();
   });
 });

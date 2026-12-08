@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import tiny from "../../samples/tiny.json";
+import { checkSchedule } from "../checker/checkSchedule.ts";
+import { buildProblem } from "../io/buildProblem.ts";
 import { validateInput } from "../io/validateInput.ts";
+import { ewuReference, hardOnly } from "../testing/problem.ts";
 import { BUNDLED_SAMPLES, parseInputFile, TEMPLATE_FILE_NAME, templateHref } from "./inputSources.ts";
 
 describe("BUNDLED_SAMPLES", () => {
@@ -17,6 +20,29 @@ describe("BUNDLED_SAMPLES", () => {
       ["ewu-spring-2026", 48],
       ["impossible", 9],
     ]);
+  });
+});
+
+describe("BUNDLED_SAMPLES' published timetables", () => {
+  it("come with the EWU terms only: the timetable the department actually published", () => {
+    expect(BUNDLED_SAMPLES.filter((sample) => sample.published).map((sample) => sample.id)).toEqual([
+      "ewu-fall-2025",
+      "ewu-winter-2026",
+      "ewu-spring-2026",
+    ]);
+    for (const term of ["fall-2025", "winter-2026", "spring-2026"] as const) {
+      const sample = BUNDLED_SAMPLES.find((s) => s.id === `ewu-${term}`);
+      expect(sample?.published).toEqual(ewuReference(term).schedule);
+    }
+  });
+
+  it("place every section without breaking a hard rule, so they can be scored like any option", () => {
+    for (const sample of BUNDLED_SAMPLES.filter((s) => s.published)) {
+      const { input } = validateInput(sample.raw);
+      if (input === null || sample.published === undefined) throw new Error(`${sample.id} should validate`);
+      expect(sample.published.size, sample.id).toBe(input.sections.length);
+      expect(hardOnly(checkSchedule(sample.published, buildProblem(input))), sample.id).toEqual([]);
+    }
   });
 });
 

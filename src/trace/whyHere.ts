@@ -22,7 +22,8 @@ const REMOVED_BECAUSE: Record<HardConstraintId, string> = {
 
 /**
  * "Why here?" for one section of one option (PLAN.md, Transparency), as
- * sentences for the admin:
+ * sentences for the admin. Works for any scored schedule, e.g. a
+ * department's published timetable (ui/results.ts scoreSchedule):
  *
  *   1. How many (slot, room, instructor) combinations there were, how many
  *      passed the fixed rules, and how many each rule removed. From the
@@ -32,7 +33,11 @@ const REMOVED_BECAUSE: Record<HardConstraintId, string> = {
  *      priorities; or that it was not placed, and why.
  *   3. Every violation that names the section, from the checker.
  */
-export function whyHere(section: SectionId, option: SolveResult, problem: Problem): string[] {
+export function whyHere(
+  section: SectionId,
+  option: Pick<SolveResult, "schedule" | "trace" | "violations">,
+  problem: Problem,
+): string[] {
   const { timeSlots, rooms, instructors } = problem.input;
   const combinations = timeSlots.length * rooms.length * instructors.length;
   // Pruning's events for this section: each names the rule (its reason) and a count.
