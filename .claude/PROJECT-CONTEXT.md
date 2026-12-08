@@ -195,7 +195,7 @@ end
 
 ### What Works
 
-**Milestones 1 and 2 are complete** (M2 on 2026-12-01). 419 tests in 30 files pass;
+**Milestones 1 and 2 are complete** (M2 on 2026-12-01). 416 tests in 30 files pass;
 coverage 99.9% statements, 100% branches, 99.4% functions, 99.8% lines.
 `npm run test:coverage`, `npm run lint` and `npm run build` pass; all
 tracked files are ASCII-only.
@@ -244,8 +244,9 @@ By folder. The pipeline runs top to bottom: raw input -> `validateInput`
   - `validateInput.ts`: `validateInput(raw)` -> `{ errors, notes, input }`,
     with `input` null on any error. One typo gives one message, across tabs.
   - `buildProblem.ts`: `buildProblem(input)` -> `Problem`: the input, id
-    lookups, and the tables `qualified`, `blockedBy`, `overlapping`,
-    `conflictGroupsOf`, `depthOf` (course depth, for M2's ordering).
+    lookups, and the tables `overlapping`, `conflictGroupsOf`, `depthOf`
+    (course depth, for M2's ordering). `qualified` and `blockedBy` were
+    removed at the start of M3 (never used).
     Can't fail.
 - **`src/constraints/`:**
   - `constraint.ts`: the `Constraint` interface (localCost contract in its
@@ -339,12 +340,6 @@ By folder. The pipeline runs top to bottom: raw input -> `validateInput`
   `buildPrereqGraph` throws on a loop. Both are alarms for bugs, not user
   errors: validation catches unknown ids and loops first, and schedules
   are trusted to use known ids.
-- **`problem.qualified` and `problem.blockedBy` have no users yet.** Under
-  the check() data rule the unary constraints read the Qualifications and
-  Blackouts tabs directly, and the unary factory has localCost ask the
-  same question. M2's `prune.ts` goes the plain way (every combination
-  against every unary constraint), so it will not use them either; if
-  nothing uses them by the end of M2, remove them.
 - **Whether one solver attempt finishes depends on the seed and the data.**
   Adding spring to the shared catalogue changed which fall and winter seeds
   get trapped. Tests therefore promise completion on real data only with
@@ -426,12 +421,12 @@ By folder. The pipeline runs top to bottom: raw input -> `validateInput`
 - **`check()` vs `localCost()` data rule:** `check()` uses only
   `problem.input` and the id lookups, computing anything else the obvious
   way (e.g. `weeklyTimesOverlap` on the two slots); `localCost()` may use
-  the precomputed tables (`overlapping`, `blockedBy`, ...). A table built
+  the precomputed tables (`overlapping`, `conflictGroupsOf`, ...). A table built
   wrong then makes the two disagree, which the M3 agreement test catches,
   instead of hiding in both.
-- **Problem tables have every id as a key** (`qualified`, `overlapping`,
-  `conflictGroupsOf`), possibly with an empty value, so lookups need no
-  "missing" check. Exception: `blockedBy`, where absent means not blocked.
+- **Problem tables have every id as a key** (`overlapping`,
+  `conflictGroupsOf`, `depthOf`), possibly with an empty value, so lookups
+  need no "missing" check.
 - **Generic Map helpers live in `src/util/maps.ts`** (`mustGet`, `addTo`),
   not in any domain file, since model, io and constraint code all use them.
 - **Constraints:**
@@ -554,8 +549,43 @@ The solver is single-threaded JavaScript, so one core's speed is what
 matters. The default check budget must leave a comfortable run time on this
 laptop; measured, not guessed (14,000,000 checks, 2026-12-01).
 
+#### Solver decisions (M3)
+
+The programmer's, 2026-12-07, all as the agent recommended; the design is
+written into PLAN.md ("Soft constraints", the interface notes, "Solver
+pipeline", "Transparency").
+- **Remove `problem.qualified` and `problem.blockedBy`** (unused; soft
+  unary rules go through the factory too).
+- **Schedules compare in order:** total hard cost first, weighted soft
+  cost only on a tie. No big multiplier; M4 ranks options the same way.
+- **What each soft rule counts:** PLAN's table (primeTime, blackoutAvoid
+  and sectionSpread cost 1; instructorPreference by exact slot, never for
+  an instructor with no preferences; roomFit the empty-seat fraction;
+  takeTogetherOverlap one violation per overlapping section pair, cost
+  weight / (|A| x |B|)).
+- **The checker reports soft violations,** unweighted, skipping `Off`
+  rules. Tests that said "zero violations" on schedules with soft costs
+  become "zero hard violations".
+- **Factories generalized** (kind, and a cost other than 1 for soft
+  rules); the hard factories become one-line wrappers.
+- **Value order:** only a restart run's first attempt orders by soft cost;
+  later attempts shuffle, so restarts still escape traps. Confirm by
+  measuring trap rates on the EWU terms. Scoring a value counts as a check.
+- **minConflicts:** seeded-random conflicted section (hard first), best
+  value in its pruned domain by (hard, soft), sideways moves allowed; the
+  improvement phase never adds hard cost; stops at zero cost, the shared
+  budget, or `REPAIR_STALL_MOVES` without a new best; one `repair` event
+  per move; unplaceable sections stay unscheduled.
+- **One budget per option,** shared by search and repair.
+- **`samples/impossible.json`:** tiny with 2 usable slots and ENG 101 at
+  100 students; hand-worked minimum hard cost 3.
+
 ### Open Decisions
 
+- **Unscheduled vs. a hard clash (M3, decision 3; revisit):** both cost 1
+  for now, so repair may trade one for the other. Making an unscheduled
+  section cost more may give better best-effort schedules; decide once
+  minConflicts has run on real and impossible data.
 - **Spreadsheet library (M6):** SheetJS vs. ExcelJS; CSV is the fallback.
 - **Option difference threshold (M4):** 10% is a starting guess; tune it on
   the department sample.
@@ -596,33 +626,41 @@ result. The M2 decisions are under Decisions Made, "Solver decisions (M2)".
 
 **Milestone 3 - Soft constraints and repair.** Full checklist in
 [../ROADMAP.md](../ROADMAP.md#m3-soft-constraints-and-repair-day-4-morning);
-design in PLAN.md (soft constraint table, cost, `minConflicts.ts`).
-**Start M3 with a planning step** (PROMPT-QUICK-REF, "Milestone Start").
+design in PLAN.md. Planned 2026-12-07; decisions under Decisions Made,
+"Solver decisions (M3)".
 
-Already in place for M3:
-- The soft-cost hooks: `orderValues(values, score, rng)` takes a score,
-  and `solve.ts` passes `NO_SOFT_COST`; M3 replaces it with `cost.ts`.
-- `Violation.cost` is unweighted; Settings priorities are validated with
-  defaults (`DEFAULT_SETTINGS`).
-- Oracles: eng-pathway.md expectation 4 (tiny: cost 0 with 5 slots, cost
-  1 with 4; weighted 0 and 20), `tiny.expected.json`'s pairs and reference
-  schedules, and the three EWU terms for scale.
+Build order (each step leans on the one before it):
+0. Cleanup: remove `qualified` and `blockedBy`; fix the stale "about half"
+   in ROADMAP's naked-pairs note
+1. `Problem` gains take-together pair weights and section counts per
+   course (prerequisite graph built once, for depths and pairs)
+2. Factories generalized for soft rules (hard wrappers unchanged)
+3. The six soft constraints, one file each, and `softConstraints.ts`:
+   primeTime, blackoutAvoid, instructorPreference, roomFit, sectionSpread,
+   takeTogetherOverlap
+4. The agreement test over all 17 constraints (seeded random schedules
+   and the three real EWU timetables)
+5. The checker reports soft violations (skipping `Off`)
+6. `solver/cost.ts`: weights, schedule cost, move cost
+7. Value ordering by soft cost (first attempt only), then measure trap
+   rates on the EWU terms
+8. `solver/minConflicts.ts`
+9. `solve.ts`: prune -> restarts -> minConflicts -> checker
+10. `samples/impossible.json` and its expected file
+11. Docs and ROADMAP
 
-To settle in the M3 planning step:
-- **`problem.qualified` and `problem.blockedBy`:** nothing used them by the
-  end of M2 (the Known Issue said to remove them then). Remove now, or does
-  an M3 piece need them?
-- **Course pairs in `Problem`:** `takeTogetherOverlap` needs the pairs;
-  build the prerequisite graph once in `buildProblem` for both depths and
-  pairs.
-- **How hard costs dwarf soft ones** in `cost.ts` (PLAN: "weighted far
-  above any possible soft total").
-- **minConflicts' move and stopping rule**, its budget (in `limits.ts`),
-  and how it uses restarts' best partial when the search ran out.
-- **Whether soft-cost value ordering changes how often attempts get
-  trapped** (measure on the EWU terms; restarts stay either way).
-- **`samples/impossible.json`:** what it contains, so "best effort with
-  flagged violations, no crash" has a concrete oracle.
+Oracles: eng-pathway.md expectation 3 (the 5-, 4- and 3-slot layouts
+score 0, 1 and 3.5 pathway cost) and 4 (tiny solves to weighted cost 0
+with 5 slots, 20 with 4); `tiny.expected.json`'s pairs (total weight
+29.5) and reference schedules; the agreement invariant; the
+impossible sample's hand-worked minimum; the EWU terms for scale.
+Worth recording, not asserting: the solver's take-together cost against
+the department's own published timetables (an M7 number).
+
+**M3 done when:** every ROADMAP M3 box is checked: the six soft rules,
+the agreement test over every constraint, `cost.ts`, `minConflicts.ts`,
+tiny at cost 0 / 1 (weighted 0 / 20), and the impossible sample returning
+a best-effort schedule with every violation listed and no crash.
 
 ## Common Pitfalls to Avoid
 

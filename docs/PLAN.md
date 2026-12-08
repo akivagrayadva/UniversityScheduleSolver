@@ -157,10 +157,24 @@ Consequences:
 | `sectionSpread.ts`        | Multiple sections of one course at the same time         |
 | `takeTogetherOverlap.ts`  | Overlap between courses a student could take in the same term (see "Student pathways") |
 
+What each soft rule counts (unweighted `Violation.cost`):
+
+| Rule | Scope | One violation per... | Cost |
+|---|---|---|---|
+| `primeTime` | unary | section in a slot not marked prime time | 1 |
+| `blackoutAvoid` | unary | section touching any `Avoid` window (the message names the first) | 1 |
+| `instructorPreference` | unary | section whose slot is not one of its instructor's preferred slots (exact slot, unlike unavailability's time overlap; an instructor with no preferences is never penalized) | 1 |
+| `roomFit` | unary | section in a room with empty seats | the empty fraction, (capacity - enrollment) / capacity, 0-1 |
+| `sectionSpread` | binary | pair of sections of one course whose slots overlap | 1 |
+| `takeTogetherOverlap` | binary | overlapping pair of sections of a take-together course pair A, B | weight(A, B) / (\|A\| x \|B\|), with \|A\| = A's sections this term; summed over a course pair, the formula in "Student pathways" |
+
 Priority -> weight: `Off = 0`, `Low = 1`, `Medium = 5`, `High = 20`.
 Take-together overlap and blackout-avoid default to `High`; the others
-default to `Medium`. Hard-constraint violations are weighted far above any
-possible soft total, so one weighted cost function ranks every schedule.
+default to `Medium`. An `Off` rule is skipped entirely (the checker does
+not report it). **Schedules are compared in order, not with a big
+multiplier:** total hard cost first, and weighted soft cost only to break a
+tie. So no soft total, however large, outweighs one hard violation, without
+needing an upper bound on soft cost; M4 ranks options the same way.
 
 All constraints share one interface (roughly):
 
@@ -190,13 +204,20 @@ whole schedule for each one is O(n^2) per move, which is far too slow.
   fast path can never silently disagree with the straightforward one.
 - **`Problem`** (built once by `io/buildProblem.ts` from the validated
   input) holds the input, lookups by id, and a few precomputed tables
-  (which slots overlap, which slots a Never blackout blocks, ...).
+  (which slots overlap, each section's conflict groups, course depths, the
+  take-together pair weights and each course's section count).
   `check()` uses only the input and the id lookups, working anything else
   out the obvious way; `localCost()` may use the tables for speed. A table
   built wrong then makes the two disagree instead of hiding in both.
 - **Cost units:** each hard violation costs 1, except `instructorMaxLoad`,
-  which costs the number of sections over the limit. Hard costs are
-  weighted far above soft ones (above).
+  which costs the number of sections over the limit; an unscheduled
+  section (reported by the checker) also costs 1, so repair may trade one
+  for a clash. *(Revisit after M3 runs on real data: making unscheduled
+  cost more may give better best-effort schedules.)* Soft costs are in the
+  table above, weighted by Settings, and compared only after hard costs.
+- **Factories:** a unary and a pair factory build every rule from one
+  question (`problemWith`), hard or soft; a soft rule's answer may carry a
+  cost other than 1. The hard factories are thin wrappers.
 
 ## Student pathways: take-together spread
 
@@ -366,9 +387,14 @@ Each step is its own file in `src/solver/`; `solve.ts` only orchestrates.
      random tie-breaks so different options explore different schedules.
      Good schedules appear early. `ordering.ts` takes the scoring function
      as a parameter: in M2 (no soft constraints yet) every score is 0, so
-     the order is a seeded shuffle; M3 passes `cost.ts`. (Full LCV, "the
-     value that removes the fewest neighbour options", is a stretch goal:
-     with thousands of values per section it is expensive.)
+     the order is a seeded shuffle; M3 passes `cost.ts`. Only a restart
+     run's **first** attempt orders by soft cost: distinct scores would
+     otherwise give every attempt the same order and the same trap, so
+     later attempts use the plain seeded shuffle and leave soft quality to
+     `minConflicts.ts` (to be confirmed by measuring trap rates on the EWU
+     terms). Scoring a value counts as a check. (Full LCV, "the value that
+     removes the fewest neighbour options", is a stretch goal: with
+     thousands of values per section it is expensive.)
    - **Budget:** counted in **checks**, never in time, so the same input
      and seed always stop at the same point. A check is one test of one
      value: trying it for a section, or forward checking re-testing it in
@@ -386,9 +412,21 @@ Each step is its own file in `src/solver/`; `solve.ts` only orchestrates.
      `minConflicts.ts` (M3) repairs that.
 3. **`minConflicts.ts`: local search.**
    - If backtracking found a full schedule: improve the soft cost while
-     keeping all hard constraints satisfied.
-   - If backtracking ran out of budget: start from its best partial
-     schedule and minimize the total weighted cost (hard + soft).
+     keeping all hard constraints satisfied (never accept a move that adds
+     hard cost).
+   - If backtracking ran out of budget or was exhausted: start from its
+     best partial schedule and minimize the cost (hard first, then soft);
+     unscheduled sections count as conflicted, so placing them is a move.
+   - **A move:** pick a seeded-random section involved in a violation (hard
+     ones first, then soft), try every value in its pruned domain (one
+     check each, scored with `localCost` through `cost.ts`), and take the
+     best, ties broken by the seed; moves that leave the cost unchanged
+     are allowed, to cross flat stretches. Unplaceable sections stay
+     unscheduled (only pruned domains are used).
+   - **Stops** at zero cost, when the option's budget is spent (search and
+     repair share one budget), or after `REPAIR_STALL_MOVES` moves
+     (`limits.ts`) without a new best. Returns the best schedule seen, and
+     one `repair` trace event per move.
 4. **Result** (`solve.ts`): the schedule, its status, the checks and steps used, the
    unplaceable sections, the trace, and every remaining violation, each
    marked *needs admin review*. The violations come from
@@ -466,8 +504,9 @@ two options.)*
   constraint's plain `check()`, never the solver's fast `localCost` path or
   any solver state. It also reports every section left without a value as
   *unscheduled* (the constraints only judge placed sections), so a partial
-  schedule never looks clean. It is both the user-facing proof and the main
-  testing tool. **Built before the solver.**
+  schedule never looks clean. Soft violations are reported too, unweighted,
+  except for rules set to `Off`. It is both the user-facing proof and the
+  main testing tool. **Built before the solver.**
 
 ## User interface (3-step wizard)
 

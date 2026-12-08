@@ -198,14 +198,6 @@ export interface Problem {
   slotById: Map<TimeSlotId, TimeSlot>;
   roomById: Map<RoomId, Room>;
   instructorById: Map<InstructorId, Instructor>;
-  /**
-   * Every course -> the instructors the Qualifications tab lists for it
-   * (possibly none). Pinned instructors are not added: instructorQualified
-   * accepts the pin itself.
-   */
-  qualified: Map<CourseId, Set<InstructorId>>;
-  /** Slot -> the first Never blackout it touches. A slot that touches none is absent. */
-  blockedBy: Map<TimeSlotId, Blackout>;
   /** Every slot -> every slot that overlaps it, itself included. */
   overlapping: Map<TimeSlotId, Set<TimeSlotId>>;
   /** Every section -> the conflict groups that list it (possibly none). */
