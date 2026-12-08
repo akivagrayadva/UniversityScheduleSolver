@@ -3,6 +3,8 @@ import ewuCatalog from "../../samples/ewu-catalog.json";
 import ewuFall2025 from "../../samples/ewu-fall-2025.json";
 import ewuSpring2026 from "../../samples/ewu-spring-2026.json";
 import ewuWinter2026 from "../../samples/ewu-winter-2026.json";
+import impossible from "../../samples/impossible.json";
+import impossibleExpected from "../../samples/impossible.expected.json";
 import tiny from "../../samples/tiny.json";
 import { checkSchedule } from "../checker/checkSchedule.ts";
 import { buildProblem } from "../io/buildProblem.ts";
@@ -133,5 +135,26 @@ describe("solve: input -> validateInput -> buildProblem -> solve", () => {
     expect(forwardChecked(plain)).toBe(false);
     expect(solveRaw(tiny, { seed: 1, forwardChecking: false, mrv: false }).result.status).toBe("complete");
     expect(solveRaw(tiny, { seed: 1, searchCheckBudget: 1 }).result.status).toBe("outOfBudget");
+  });
+
+  describe("samples/impossible.json: over-constrained, not invalid", () => {
+    it("passes validation with no errors", () => {
+      expect(validateInput(impossible).errors).toEqual([]);
+    });
+
+    it.each([1, 2, 3])("returns a best-effort schedule at the hand-worked minimum hard cost, without crashing (seed %i)", (seed) => {
+      const { problem, result } = solveRaw(impossible, { seed });
+      const hard = hardOnly(result.violations);
+      expect(hard.reduce((sum, v) => sum + v.cost, 0)).toBe(impossibleExpected.minimumHardCost);
+      expect(result.violations).toEqual(checkSchedule(result.schedule, problem)); // every problem listed
+      expect(result.unplaceable.map((u) => u.section)).toEqual(impossibleExpected.unplaceable);
+      expect(hard.map((v) => v.message)).toContain("ENG 101-01 has no time, room or instructor yet");
+    });
+
+    it("explains why ENG 101 can't be placed", () => {
+      expect(solveRaw(impossible).result.unplaceable[0].reasons).toEqual([
+        { rule: "roomCapacity", count: impossibleExpected.unplaceableCombinations, example: "ENG 101-01 has 100 students, but Hall A seats 80" },
+      ]);
+    });
   });
 });

@@ -3,7 +3,7 @@
 Progress tracker for Course Correction. The design behind each
 item is in [docs/PLAN.md](docs/PLAN.md).
 
-**Status:** Milestones 0, 1 and 2 done; Milestone 3 (soft constraints and repair) next. Target: core done in about a week.
+**Status:** Milestones 0-3 done; Milestone 4 (multiple results) next. Target: core done in about a week.
 Day labels are a guide, not a contract. If a day slips, the next stretch
 item is what gets dropped, never a core one.
 
@@ -49,7 +49,7 @@ item is what gets dropped, never a core one.
 - [x] `solver/cost.ts`: weighted cost (Off/Low/Medium/High -> 0/1/5/20)
 - [x] `solver/minConflicts.ts`: soft-cost improvement and over-constrained fallback, using `localCost`
 - [x] On `samples/tiny`: cost 0 with 5 slots, cost 1 with 4 slots (matches `eng-pathway.md`)
-- [ ] `samples/impossible.json`: returns a best-effort schedule with flagged violations, no crash
+- [x] `samples/impossible.json`: returns a best-effort schedule with flagged violations, no crash
 
 ## M4: Multiple results *(day 4, afternoon)*
 

@@ -12,10 +12,13 @@ report explaining every decision. No machine learning, no server, no stored
 data.
 **Language:** TypeScript. React + Vite for the UI; the solver core is plain
 TypeScript.
-**Current Phase:** Milestones 1 (data model and checker) and 2 (core
-solver, hard constraints only) are complete (2026-12-01): the solver
-schedules tiny and all three real EWU terms with zero hard violations.
-Milestone 3 (soft constraints and repair) is next; plan it first.
+**Current Phase:** Milestones 1 (data model and checker), 2 (core solver,
+hard constraints only) and 3 (soft constraints and repair) are complete
+(M3 on 2026-12-07): the solver reaches eng-pathway's optimum on tiny,
+schedules all three real EWU terms with zero hard violations and a lower
+soft cost than the department's own timetables (by our cost model), and
+returns a best-effort schedule for over-constrained input. Milestone 4
+(multiple results) is next; plan it first.
 
 **Where the truth lives:**
 - [../docs/PLAN.md](../docs/PLAN.md) - **How it works** (design, constraints, algorithms, layout)
@@ -195,7 +198,7 @@ end
 
 ### What Works
 
-**Milestones 1 and 2 are complete** (M2 on 2026-12-01). 528 tests in 40 files pass;
+**Milestones 1-3 are complete** (M3 on 2026-12-07). 533 tests in 40 files pass;
 coverage 99.9% statements, 100% branches, 99.4% functions, 99.8% lines.
 `npm run test:coverage`, `npm run lint` and `npm run build` pass; all
 tracked files are ASCII-only.
@@ -378,7 +381,10 @@ By folder. The pipeline runs top to bottom: raw input -> `validateInput`
   course order, all 36 pairs, two reference schedules with time-based slot
   ids); `samples/ewu-catalog.json` plus `ewu-fall-2025` and
   `ewu-winter-2026` and `ewu-spring-2026` (a real department: shared catalogue, each term's tabs,
-  and the timetable it published); `docs/PLAN.md`;
+  and the timetable it published); `samples/impossible.json` and
+  `impossible.expected.json` (tiny over-constrained: 2 usable slots and
+  ENG 101 at 100 students; hand-worked minimum hard cost 3);
+  `docs/PLAN.md`;
   `docs/examples/eng-pathway.md`; `docs/examples/ewu-2025-26.md`.
 - **End-to-end checks:** validateInput -> buildPrereqGraph ->
   takeTogetherPairs reproduces `tiny.expected.json`; broken copies of
@@ -387,7 +393,9 @@ By folder. The pipeline runs top to bottom: raw input -> `validateInput`
   catalogue validates and gives hand-worked depths; its own source
   mistakes, put back, give one message each; the checker finds zero
   violations in the department's published fall, winter and spring timetables, and
-  catches a deliberately broken copy.
+  catches a deliberately broken copy. Over-constrained input
+  (`impossible.json`) validates cleanly and solves, without crashing, to
+  exactly its minimum hard cost, with every problem listed.
 
 ### Known Issues
 
@@ -688,49 +696,37 @@ through tests until the UI exists (M5).
 
 ## Current Phase Goals
 
-**Milestone 2 (core solver, hard constraints only) is complete**
-(2026-12-01). Every M2 box in ROADMAP.md is checked: tiny (5 and 4 slots)
-and all three real EWU terms solve with zero hard violations, the section
-order matches `courseOrderWhenTied`, and the same seed gives the same
-result. The M2 decisions are under Decisions Made, "Solver decisions (M2)".
+**Milestone 3 (soft constraints and repair) is complete** (2026-12-07).
+Every M3 box in ROADMAP.md is checked: six soft rules, the agreement rule
+for all 17 constraints, `cost.ts`, `minConflicts.ts` with the walk and
+repair runs, tiny at eng-pathway's optimum (0 / 20) for every seed tried,
+and `impossible.json` at its minimum hard cost. The M3 decisions are under
+Decisions Made, "Solver decisions (M3)".
 
-**Milestone 3 - Soft constraints and repair.** Full checklist in
-[../ROADMAP.md](../ROADMAP.md#m3-soft-constraints-and-repair-day-4-morning);
-design in PLAN.md. Planned 2026-12-07; decisions under Decisions Made,
-"Solver decisions (M3)".
+**Milestone 4 - Multiple results.** Full checklist in
+[../ROADMAP.md](../ROADMAP.md#m4-multiple-results-day-4-afternoon); design
+in PLAN.md, "Multiple results". **Start M4 with a planning step**
+(PROMPT-QUICK-REF, "Milestone Start").
 
-Build order (each step leans on the one before it):
-0. Cleanup: remove `qualified` and `blockedBy`; fix the stale "about half"
-   in ROADMAP's naked-pairs note
-1. `Problem` gains take-together pair weights and section counts per
-   course (prerequisite graph built once, for depths and pairs)
-2. Factories generalized for soft rules (hard wrappers unchanged)
-3. The six soft constraints, one file each, and `softConstraints.ts`:
-   primeTime, blackoutAvoid, instructorPreference, roomFit, sectionSpread,
-   takeTogetherOverlap
-4. The agreement test over all 17 constraints (seeded random schedules
-   and the three real EWU timetables)
-5. The checker reports soft violations (skipping `Off`)
-6. `solver/cost.ts`: weights, schedule cost, move cost
-7. Value ordering by soft cost (first attempt only), then measure trap
-   rates on the EWU terms
-8. `solver/minConflicts.ts`
-9. `solve.ts`: prune -> restarts -> minConflicts -> checker
-10. `samples/impossible.json` and its expected file
-11. Docs and ROADMAP
+Already in place for M4:
+- `solve(problem, { seed, ... })` is one option, deterministic per seed,
+  with its cost (`compareCost` ranks options the way PLAN's table does:
+  hard first, then soft).
+- The soft-cost hooks a diversity penalty would join: `valueScore`
+  (value ordering) and `moveDelta` (repair), both in `cost.ts`.
+- A real-term option takes about 3 s on the benchmark laptop (5 s search
+  + 5 s repair budgets at worst); 3 options are about 10 s typical, 30 s
+  at worst.
 
-Oracles: eng-pathway.md expectation 3 (the 5-, 4- and 3-slot layouts
-score 0, 1 and 3.5 pathway cost) and 4 (tiny solves to weighted cost 0
-with 5 slots, 20 with 4); `tiny.expected.json`'s pairs (total weight
-29.5) and reference schedules; the agreement invariant; the
-impossible sample's hand-worked minimum; the EWU terms for scale.
-Worth recording, not asserting: the solver's take-together cost against
-the department's own published timetables (an M7 number).
-
-**M3 done when:** every ROADMAP M3 box is checked: the six soft rules,
-the agreement test over every constraint, `cost.ts`, `minConflicts.ts`,
-tiny at cost 0 / 1 (weighted 0 / 20), and the impossible sample returning
-a best-effort schedule with every violation listed and no crash.
+To settle in the M4 planning step:
+- **How the diversity penalty enters the cost:** a soft term in
+  `valueScore` and `moveDelta`, kept below any Medium or High rule (PLAN),
+  and how it shows in the checker (it is not a rule the admin set).
+- **The 10% difference threshold** (an Open Decision): what counts as a
+  "different section" (any of slot, room, instructor?), measured on EWU.
+- **Budgets for N options:** each option its own 10 s, or a total.
+- **The unscheduled-vs-clash question** (Open Decisions) may matter for
+  ranking options; revisit with real results.
 
 ## Common Pitfalls to Avoid
 

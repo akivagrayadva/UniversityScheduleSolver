@@ -11,6 +11,8 @@ code exists. Column meanings are in [docs/PLAN.md](../docs/PLAN.md#input-one-spr
 |---|---|
 | `tiny.json` | The 9-course ENG pathway from [docs/examples/eng-pathway.md](../docs/examples/eng-pathway.md), one section each |
 | `tiny.expected.json` | Its expected results: blocked slots, depths, the course order when MRV and degree tie (deepest first, then id; for `ordering.ts`), all 36 course pairs, and two complete reference schedules (each with zero hard violations) |
+| `impossible.json` | `tiny.json` over-constrained, not invalid: only MWF 09:00 and 10:00 usable, and ENG 101 at 100 students. The solver must return a best-effort schedule with every problem listed, not crash |
+| `impossible.expected.json` | Its hand-worked answer: ENG 101 unplaceable (54 combinations, all rooms too small) and a minimum hard cost of 3 |
 | `ewu-catalog.json` | A real department's catalogue (EWU computer science, 2025-26): 165 courses with prerequisites and lab coreqs, and the rooms, time slots, instructors (as codes) and qualifications of all three terms. Catalog tabs only; each `ewu-<term>.json` adds a term. See [docs/examples/ewu-2025-26.md](../docs/examples/ewu-2025-26.md) |
 | `ewu-fall-2025.json` | Fall 2025's term tabs: 46 sections, lecture/lab conflict pairs, default Settings |
 | `ewu-fall-2025.expected.json` | The timetable the department published for fall 2025 (zero hard violations) |
@@ -51,3 +53,19 @@ Note: some layouts in the worked example put 4 courses in one slot. Those
 are fine for checking pathway cost alone, but `tiny.json` has only 3 rooms,
 so they would also produce room violations here. Use the reference schedules
 in `tiny.expected.json` for full-checker tests.
+
+## `impossible.json` at a glance
+
+`tiny.json` with three edits, so a diff against it shows exactly what
+changed: TimeSlots keep only MWF 09:00, 10:00 and 12:00 (Common Hour still
+blocks 12:00); Dr. Fox's preferred slots drop the MWF 11:00 that no longer
+exists (or validation rightly reports it); ENG 101 has 100 students.
+
+Worked by hand:
+- **ENG 101 is unplaceable:** no room seats 100. All 54 combinations
+  (3 slots x 3 rooms x 6 instructors) fail `roomCapacity` first.
+- **The other 8 sections have 6 places** (3 rooms x MWF 09:00 and 10:00).
+  Six fit, e.g. 401, 202, 110 at 09:00 and 301, 201, 150 at 10:00 (Dr.
+  Chen teaches one at each time), so exactly 2 cannot.
+- **Minimum hard cost: 3**, ENG 101 plus two more, each unscheduled or
+  clashing (both cost 1; see PROJECT-CONTEXT, Open Decisions).

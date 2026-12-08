@@ -1,0 +1,13 @@
+{
+  "about": "Expected results for samples/impossible.json: samples/tiny.json over-constrained two ways (only MWF 09:00 and 10:00 usable, and ENG 101 at 100 students). Worked by hand in samples/README.md.",
+  "unplaceable": [
+    "ENG 101-01"
+  ],
+  "unplaceableCombinations": 54,
+  "minimumHardCost": 3,
+  "why": [
+    "ENG 101-01 is unplaceable: no room seats 100 (54 combinations, all too small).",
+    "The other 8 sections have 6 places (3 rooms x MWF 09:00 and 10:00; MWF 12:00 is Common Hour). Six fit, e.g. 401, 202, 110 at 09:00 and 301, 201, 150 at 10:00, so exactly 2 cannot.",
+    "Minimum hard cost: ENG 101 plus 2 more, unscheduled or clashing (both cost 1) = 3."
+  ]
+}
