@@ -2,9 +2,11 @@ import { useState } from "react";
 import { buildProblem } from "../io/buildProblem.ts";
 import { validateInput, type ValidationResult } from "../io/validateInput.ts";
 import type { Problem } from "../model/types.ts";
-import { solveMany, type SolveManyResult } from "../solver/solveMany.ts";
+import type { KeptOption } from "../solver/solveMany.ts";
 import type { BatchRequest } from "../worker/runBatch.ts";
+import { workerSolver, type SolverClient } from "../worker/solverClient.ts";
 import { LoadStep } from "./LoadStep.tsx";
+import { progressText, stoppedResults, type Results } from "./results.ts";
 import { ResultsStep } from "./ResultsStep.tsx";
 import { ReviewStep } from "./ReviewStep.tsx";
 
@@ -14,13 +16,15 @@ interface Loaded {
   validation: ValidationResult;
 }
 
-/** The last solve: the problem as solved (with the admin's priorities) and its options. */
-interface Solved {
-  problem: Problem;
-  result: SolveManyResult;
-  /** Counts solves, so each new set of results starts fresh (see the key below). */
-  run: number;
-}
+/**
+ * Where the last Solve is. The problem is the one solved (the loaded
+ * input with the admin's priorities), built here too, to rank the options
+ * kept if the admin stops.
+ */
+type Batch =
+  | { status: "running"; problem: Problem; count: number; stop: () => void }
+  | { status: "finished"; problem: Problem; results: Results }
+  | { status: "failed"; message: string };
 
 /**
  * The 3-step wizard (PLAN.md, User interface): Load -> Review -> Results.
@@ -28,22 +32,37 @@ interface Solved {
  * component. Results appear under Review, so the admin can change a
  * priority and solve again without going back. Nothing is uploaded or
  * stored anywhere: the input lives in this tab's memory only.
+ *
+ * `solver` runs each batch; the real one is a Web Worker, so the page
+ * stays responsive. Tests pass a fake.
  */
-export default function App() {
+export default function App({ solver = workerSolver }: { solver?: SolverClient }) {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
-  const [solved, setSolved] = useState<Solved | null>(null);
+  const [batch, setBatch] = useState<Batch | null>(null);
+  // The options the running batch has finished so far, in the order it finished them.
+  const [kept, setKept] = useState<KeptOption[]>([]);
 
-  // Stand-in until the worker is connected (M5 step 6): solves right here,
-  // so the page freezes until it is done (seconds for a real term).
   function solve(request: BatchRequest) {
     const problem = buildProblem(request.input);
-    const result = solveMany(problem, { count: request.count, seed: request.seed });
-    setSolved({ problem, result, run: (solved?.run ?? 0) + 1 });
+    setKept([]);
+    const stop = solver.start(request, (message) => {
+      // The client sends nothing after a stop, so every message is for this batch.
+      if (message.type === "option") setKept((earlier) => [...earlier, message.option]);
+      else if (message.type === "done") setBatch({ status: "finished", problem, results: message.result });
+      else setBatch({ status: "failed", message: message.message });
+    });
+    setBatch({ status: "running", problem, count: request.count, stop });
+  }
+
+  function stopBatch(running: Extract<Batch, { status: "running" }>) {
+    running.stop();
+    setBatch({ status: "finished", problem: running.problem, results: stoppedResults(kept, running.count, running.problem) });
   }
 
   function loadAnother() {
+    if (batch?.status === "running") batch.stop();
     setLoaded(null);
-    setSolved(null);
+    setBatch(null);
   }
 
   return (
@@ -57,9 +76,32 @@ export default function App() {
         <LoadStep onLoad={(name, raw) => setLoaded({ name, validation: validateInput(raw) })} />
       ) : (
         <>
-          <ReviewStep name={loaded.name} validation={loaded.validation} onSolve={solve} onBack={loadAnother} />
-          {/* A new key per solve: React then starts ResultsStep afresh (option 1, no filters). */}
-          {solved && <ResultsStep key={solved.run} problem={solved.problem} result={solved.result} />}
+          <ReviewStep
+            name={loaded.name}
+            validation={loaded.validation}
+            solving={batch?.status === "running"}
+            onSolve={solve}
+            onBack={loadAnother}
+          />
+          {batch?.status === "running" && (
+            <section>
+              <h2>Step 3: Results</h2>
+              <p>
+                {progressText(kept.length, batch.count)}{" "}
+                <button type="button" onClick={() => stopBatch(batch)}>
+                  Stop
+                </button>
+              </p>
+            </section>
+          )}
+          {/* Mounted afresh after every run (the running view replaces it), so it starts at option 1, unfiltered. */}
+          {batch?.status === "finished" && <ResultsStep problem={batch.problem} result={batch.results} />}
+          {batch?.status === "failed" && (
+            <section>
+              <h2>Step 3: Results</h2>
+              <p role="alert">The solver stopped with an error: {batch.message}</p>
+            </section>
+          )}
         </>
       )}
     </main>

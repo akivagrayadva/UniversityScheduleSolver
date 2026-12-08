@@ -174,10 +174,12 @@ src/
 |   |-- runBatch.ts              (exists) one batch: buildProblem + solveMany, posting each option then done (Node-tested)
 |   |-- runBatch.test.ts         (exists)
 |   |-- solver.worker.ts         (exists) the Web Worker hookup only: message in -> runBatch -> messages out
-|   `-- solver.worker.test.ts    (exists) loads the worker in Node with a stand-in `self`
+|   |-- solver.worker.test.ts    (exists) loads the worker in Node with a stand-in `self`
+|   |-- solverClient.ts          (exists) SolverClient; workerSolver: one module worker per batch, stop = terminate, failures reported
+|   `-- solverClient.test.ts     (exists) with a stand-in Worker class
 |
 `-- ui/                          M5  React components for the wizard (logic in plain .ts files, tested in Node)
-    |-- App.tsx                  (exists) the wizard: remembers the step; validates what was loaded; solves (stand-in until step 6)
+    |-- App.tsx                  (exists) the wizard: remembers the step; validates what was loaded; runs batches through a SolverClient (progress, Stop)
     |-- App.test.tsx             (exists)
     |-- LoadStep.tsx             (exists) step 1: bundled sample, JSON upload, template download
     |-- LoadStep.test.tsx        (exists)
@@ -189,7 +191,7 @@ src/
     |-- review.test.ts           (exists)
     |-- ResultsStep.tsx          (exists) step 3: summary table, option picker, timetable + filters, why here?, violations
     |-- ResultsStep.test.tsx     (exists)
-    |-- results.ts               (exists) summaryRows, SUMMARY_COLUMNS, timetable, offeredCourses
+    |-- results.ts               (exists) summaryRows, SUMMARY_COLUMNS, timetable, offeredCourses, progressText, stoppedResults
     `-- results.test.ts          (exists)
 ```
 

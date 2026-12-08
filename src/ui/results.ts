@@ -12,13 +12,36 @@ import type {
   SoftConstraintId,
   Value,
 } from "../model/types.ts";
-import type { SolveManyResult } from "../solver/solveMany.ts";
+import { rankOptions, type KeptOption, type SolveManyResult } from "../solver/solveMany.ts";
 import { mustGet } from "../util/maps.ts";
 
 /**
  * The Results step's logic (PLAN.md, User interface and Multiple
  * results), kept out of the component so it is tested in plain Node.
  */
+
+/** What the Results step shows: the options, best first, and why there are fewer than asked for, if there are. */
+export type Results = Pick<SolveManyResult, "options" | "shortfall">;
+
+// ---- While solving ---------------------------------------------------------
+
+/** The progress line while a batch runs. Stays on the last option until the batch is done. */
+export function progressText(kept: number, count: number): string {
+  return `Building option ${Math.min(kept + 1, count)} of ${count}...`;
+}
+
+/**
+ * What Stop leaves (PLAN.md, Stopping early): the options finished so
+ * far, ranked exactly as a finished batch ranks them, and a message
+ * saying the batch was stopped and where.
+ */
+export function stoppedResults(kept: readonly KeptOption[], count: number, problem: Problem): Results {
+  const shortfall =
+    kept.length === 0
+      ? `Stopped before the first of the ${count} options asked for was finished.`
+      : `Stopped after ${kept.length} of the ${count} options asked for. These are the ones finished, best first.`;
+  return { options: rankOptions(kept, problem), shortfall };
+}
 
 // ---- Summary table ---------------------------------------------------------
 
@@ -52,7 +75,7 @@ export interface SummaryRow {
 }
 
 /** The summary row of every option, best first. Off rules come from the problem's settings. */
-export function summaryRows(result: SolveManyResult, problem: Problem): SummaryRow[] {
+export function summaryRows(result: Results, problem: Problem): SummaryRow[] {
   return result.options.map((option, i) => {
     let hardViolations = 0;
     const raw = new Map<string, number>(); // soft rule id -> its summed cost

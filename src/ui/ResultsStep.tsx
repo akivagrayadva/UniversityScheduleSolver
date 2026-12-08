@@ -1,7 +1,6 @@
 import { useState } from "react";
 import type { Day, Problem, SectionId, Violation } from "../model/types.ts";
 import { formatClock } from "../model/weeklyTime.ts";
-import type { SolveManyResult } from "../solver/solveMany.ts";
 import { whyHere } from "../trace/whyHere.ts";
 import { formatNumber } from "../util/format.ts";
 import { mustGet } from "../util/maps.ts";
@@ -13,6 +12,7 @@ import {
   timetable,
   type GridFilter,
   type Placement,
+  type Results,
   type SummaryRow,
 } from "./results.ts";
 
@@ -29,7 +29,7 @@ const DAY_NAMES: Record<Day, string> = {
 interface ResultsStepProps {
   /** The problem that was solved: the loaded input with the admin's priorities. */
   problem: Problem;
-  result: SolveManyResult;
+  result: Results;
 }
 
 /**
@@ -42,8 +42,18 @@ export function ResultsStep({ problem, result }: ResultsStepProps) {
   const [shown, setShown] = useState(0); // index into result.options
   const [filter, setFilter] = useState<GridFilter>(NO_FILTER);
   const [picked, setPicked] = useState<SectionId | null>(null);
-  const option = result.options[shown];
 
+  // No options only when Stop came before the first was finished: the message is all there is.
+  if (result.options.length === 0) {
+    return (
+      <section>
+        <h2>Step 3: Results</h2>
+        <p>{result.shortfall}</p>
+      </section>
+    );
+  }
+
+  const option = result.options[shown];
   return (
     <section>
       <h2>Step 3: Results</h2>
@@ -150,7 +160,7 @@ function Filters({ problem, filter, onChange }: FiltersProps) {
 }
 
 interface TimetableProps {
-  option: SolveManyResult["options"][number];
+  option: Results["options"][number];
   problem: Problem;
   filter: GridFilter;
   onPick: (section: SectionId) => void;

@@ -4,7 +4,16 @@ import type { Schedule } from "../model/types.ts";
 import { rankOptions } from "../solver/solveMany.ts";
 import { keptOption, tinyOptions } from "../testing/options.ts";
 import { tinyProblem, tinyReference } from "../testing/problem.ts";
-import { NO_FILTER, offeredCourses, SUMMARY_COLUMNS, summaryRows, timetable, type GridFilter } from "./results.ts";
+import {
+  NO_FILTER,
+  offeredCourses,
+  progressText,
+  stoppedResults,
+  SUMMARY_COLUMNS,
+  summaryRows,
+  timetable,
+  type GridFilter,
+} from "./results.ts";
 
 const OFF = null; // a rule set to Off: the checker does not look at it
 
@@ -51,7 +60,7 @@ describe("summaryRows", () => {
       settings: { ...input.settings, primeTime: "Low", roomFit: "Medium" },
     }));
     const option = keptOption(tinyReference("fiveSlots").schedule, problem, 1);
-    const [row] = summaryRows({ options: rankOptions([option], problem), solves: 1, discarded: 0, shortfall: null }, problem);
+    const [row] = summaryRows({ options: rankOptions([option], problem), shortfall: null }, problem);
     const roomFit = 0.25 + 1 / 6 + 0.625 + 0.5625 + 0.375 + 0.375 + 0.4 + 0.75 + 0.8125;
     expect(row.softCosts.primeTime).toBe(1);
     expect(row.softCosts.roomFit).toBeCloseTo(roomFit);
@@ -128,5 +137,38 @@ describe("offeredCourses", () => {
   it("lists the courses with sections this term, in catalog order", () => {
     const problem = tinyProblem((input) => ({ ...input, sections: input.sections.filter((s) => s.course !== "ENG 150") }));
     expect(offeredCourses(problem)).toEqual(["ENG 101", "ENG 110", "ENG 201", "ENG 202", "ENG 301", "ENG 302", "ENG 350", "ENG 401"]);
+  });
+});
+
+describe("progressText", () => {
+  it.each([
+    [0, 3, "Building option 1 of 3..."],
+    [2, 3, "Building option 3 of 3..."],
+    // All kept, the batch's done message not yet in: still the last one.
+    [3, 3, "Building option 3 of 3..."],
+    [0, 1, "Building option 1 of 1..."],
+  ])("with %i kept of %i: %s", (kept, count, text) => {
+    expect(progressText(kept, count)).toBe(text);
+  });
+});
+
+describe("stoppedResults", () => {
+  it("ranks the options finished before Stop, as a finished batch would, and says it was stopped", () => {
+    const problem = tinyProblem();
+    const five = tinyReference("fiveSlots").schedule;
+    const unplaced = new Map(five);
+    unplaced.delete("ENG 401-01");
+    const kept = [keptOption(unplaced, problem, 1), keptOption(five, problem, 2)];
+    const stopped = stoppedResults(kept, 3, problem);
+    expect(stopped.options).toEqual(rankOptions(kept, problem));
+    expect(stopped.options.map((option) => option.seed)).toEqual([2, 1]);
+    expect(stopped.shortfall).toBe("Stopped after 2 of the 3 options asked for. These are the ones finished, best first.");
+  });
+
+  it("says so when Stop came before the first option was finished", () => {
+    expect(stoppedResults([], 3, tinyProblem())).toEqual({
+      options: [],
+      shortfall: "Stopped before the first of the 3 options asked for was finished.",
+    });
   });
 });

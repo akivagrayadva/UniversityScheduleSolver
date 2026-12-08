@@ -18,6 +18,8 @@ interface ReviewStepProps {
   /** What was loaded, as the Load step named it. */
   name: string;
   validation: ValidationResult;
+  /** A batch is running: Solve is off until it is done or stopped. */
+  solving: boolean;
   /** Called when the admin clicks Solve with everything filled in correctly. */
   onSolve: (request: BatchRequest) => void;
   onBack: () => void;
@@ -29,7 +31,7 @@ interface ReviewStepProps {
  * block solving: with any error there is no input to solve, so no Solve
  * button.
  */
-export function ReviewStep({ name, validation, onSolve, onBack }: ReviewStepProps) {
+export function ReviewStep({ name, validation, solving, onSolve, onBack }: ReviewStepProps) {
   const { errors, notes, input } = validation;
   return (
     <section>
@@ -54,7 +56,7 @@ export function ReviewStep({ name, validation, onSolve, onBack }: ReviewStepProp
           <MessageList messages={notes} />
         </>
       )}
-      {input && <SolveForm input={input} onSolve={onSolve} />}
+      {input && <SolveForm input={input} solving={solving} onSolve={onSolve} />}
       {input && <PairsTable input={input} />}
     </section>
   );
@@ -71,7 +73,13 @@ function MessageList({ messages }: { messages: InputMessage[] }) {
 }
 
 /** The priority menus, number of options and seed, and the Solve button. */
-function SolveForm({ input, onSolve }: { input: ValidInput; onSolve: (request: BatchRequest) => void }) {
+interface SolveFormProps {
+  input: ValidInput;
+  solving: boolean;
+  onSolve: (request: BatchRequest) => void;
+}
+
+function SolveForm({ input, solving, onSolve }: SolveFormProps) {
   // Starts from the file's priorities; changes here never touch the file.
   const [settings, setSettings] = useState(input.settings);
   // The boxes' text as typed; read as numbers only on Solve.
@@ -124,7 +132,9 @@ function SolveForm({ input, onSolve }: { input: ValidInput; onSolve: (request: B
         (the same file, priorities and seed always give the same options)
       </p>
       {formError && <p role="alert">{formError}</p>}
-      <button type="submit">Solve</button>
+      <button type="submit" disabled={solving}>
+        Solve
+      </button>
     </form>
   );
 }

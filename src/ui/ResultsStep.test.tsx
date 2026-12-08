@@ -91,6 +91,14 @@ describe("ResultsStep", () => {
     expect(screen.getByText("Chosen: MWF 09:00-09:50, Hall A, Dr. Baker (BAKER).")).toBeDefined();
   });
 
+  it("shows only the message when Stop came before any option was finished", () => {
+    const { problem } = tinyOptions();
+    render(<ResultsStep problem={problem} result={{ options: [], shortfall: "Stopped before the first one." }} />);
+    expect(screen.getByText("Stopped before the first one.")).toBeDefined();
+    expect(screen.queryByRole("table")).toBeNull();
+    expect(screen.queryByRole("heading", { name: /^Option/ })).toBeNull();
+  });
+
   it("says plainly when fewer options than asked for could be found", () => {
     renderResults("Only 3 of the 4 options asked for could be found.");
     expect(screen.getByText("Only 3 of the 4 options asked for could be found.")).toBeDefined();

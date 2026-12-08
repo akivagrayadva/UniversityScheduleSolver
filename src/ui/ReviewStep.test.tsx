@@ -11,11 +11,13 @@ import { ReviewStep } from "./ReviewStep.tsx";
 afterEach(cleanup);
 
 /** Shows the Review step for raw input (tiny unless given), with fake callbacks to watch. */
-function renderReview(raw: unknown = tiny) {
+function renderReview(raw: unknown = tiny, solving = false) {
   const onSolve = vi.fn();
   const onBack = vi.fn();
   const user = userEvent.setup();
-  render(<ReviewStep name="tiny.json" validation={validateInput(raw)} onSolve={onSolve} onBack={onBack} />);
+  render(
+    <ReviewStep name="tiny.json" validation={validateInput(raw)} solving={solving} onSolve={onSolve} onBack={onBack} />,
+  );
   return { user, onSolve, onBack };
 }
 
@@ -108,6 +110,14 @@ describe("ReviewStep", () => {
       "none: may share a time",
       "ENG 301 requires ENG 101 via ENG 201",
     ]);
+  });
+
+  it("offers no second Solve while one is running", async () => {
+    const { user, onSolve } = renderReview(tiny, true);
+    const solve = screen.getByRole("button", { name: "Solve" }) as HTMLButtonElement;
+    expect(solve.disabled).toBe(true);
+    await user.click(solve);
+    expect(onSolve).not.toHaveBeenCalled();
   });
 
   it("goes back to Load when asked", async () => {
