@@ -393,8 +393,10 @@ Each step is its own file in `src/solver/`; `solve.ts` only orchestrates.
      run's **first** attempt orders by soft cost: distinct scores would
      otherwise give every attempt the same order and the same trap, so
      later attempts use the plain seeded shuffle and leave soft quality to
-     `minConflicts.ts` (to be confirmed by measuring trap rates on the EWU
-     terms). Scoring a value counts as a check. (Full LCV, "the value that
+     `minConflicts.ts`. Measured on the EWU terms (20 seeds): soft ordering
+     does not trap more attempts (slightly fewer), costs about 3% more
+     checks, and cuts the soft cost of a finished attempt by a quarter to
+     two-fifths. Scoring a value counts as a check. (Full LCV, "the value that
      removes the fewest neighbour options", is a stretch goal: with
      thousands of values per section it is expensive.)
    - **Budget:** counted in **checks**, never in time, so the same input

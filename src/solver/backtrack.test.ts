@@ -9,12 +9,11 @@ import { backtrack, forwardCheck, type BacktrackOptions } from "./backtrack.ts";
 import { DEFAULT_CHECK_BUDGET } from "./limits.ts";
 import { prune } from "./prune.ts";
 
-/** Plain backtracking (seed 1, no soft cost, MRV on, no forward checking), any of them overridden. */
+/** Plain backtracking (seed 1, no score: a seeded shuffle, MRV on, no forward checking), any of them overridden. */
 function search(problem: Problem, overrides: Partial<BacktrackOptions> = {}) {
   return backtrack(problem, prune(problem), {
     rng: createRng(1),
     checkBudget: DEFAULT_CHECK_BUDGET,
-    score: () => 0,
     mrv: true,
     forwardChecking: false,
     ...overrides,
@@ -114,6 +113,26 @@ describe("backtrack (plain: no forward checking yet)", () => {
     const stepsSeen = events.map((e) => e.step);
     expect(stepsSeen).toEqual([...stepsSeen].sort((a, b) => a - b));
     expect(stepsSeen.at(-1)).toBeLessThanOrEqual(steps);
+  });
+});
+
+describe("value order by score", () => {
+  it("tries each section's lowest-scoring value first", () => {
+    const at15 = (_section: string, value: Value) => (value.slot === "MWF 15:00-15:50" ? 0 : 1);
+    const { events } = search(tinyProblem(), { score: at15 });
+    expect(events[0]).toMatchObject({ event: "assign", section: "ENG 110-01" }); // first in the order (fewest values)
+    expect(events[0].value?.slot).toBe("MWF 15:00-15:50");
+  });
+
+  it("counts one check for every value it scores, on top of one per value tried", () => {
+    let scored = 0;
+    const counting = () => {
+      scored += 1;
+      return 0;
+    };
+    const result = search(tinyProblem(), { score: counting });
+    expect(scored).toBeGreaterThan(0);
+    expect(result.checks).toBe(result.steps + scored);
   });
 });
 

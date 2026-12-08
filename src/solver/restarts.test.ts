@@ -5,16 +5,15 @@ import { ewuReference, hardOnly, tinyProblem, type EwuTerm } from "../testing/pr
 import { createRng } from "../util/rng.ts";
 import { RESTART_FIRST_ATTEMPT_CHECKS, RESTART_GROWTH } from "./limits.ts";
 import { prune } from "./prune.ts";
-import { searchWithRestarts, type RestartOptions, type RestartResult } from "./restarts.ts";
+import { scoreFor, searchWithRestarts, type RestartOptions, type RestartResult } from "./restarts.ts";
 
-/** Restarts with M2's settings (forward checking and MRV on, no soft cost), any overridden. */
+/** Restarts with forward checking and MRV on and no score (a seeded shuffle), any overridden. */
 function solveWith(problem: Problem, seed: number, overrides: Partial<RestartOptions> = {}) {
   return searchWithRestarts(problem, prune(problem), {
     rng: createRng(seed),
     checkBudget: 10_000_000,
     firstAttemptChecks: RESTART_FIRST_ATTEMPT_CHECKS,
     growth: RESTART_GROWTH,
-    score: () => 0,
     mrv: true,
     forwardChecking: true,
     ...overrides,
@@ -35,6 +34,14 @@ function runs(term: EwuTerm): RestartResult[] {
   }
   return results;
 }
+
+describe("scoreFor", () => {
+  it("gives the score to the first attempt only; later attempts shuffle, so they don't all fall into the same trap", () => {
+    const score = () => 1;
+    expect([scoreFor(1, score), scoreFor(2, score), scoreFor(7, score)]).toEqual([score, undefined, undefined]);
+    expect(scoreFor(1, undefined)).toBeUndefined();
+  });
+});
 
 describe("searchWithRestarts", () => {
   it.each(["fall-2025", "winter-2026", "spring-2026"] as const)(

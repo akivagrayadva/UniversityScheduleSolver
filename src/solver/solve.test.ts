@@ -21,6 +21,14 @@ function solveRaw(raw: unknown, options: SolveOptions = { seed: 1 }) {
 
 const tinyWithout = (...starts: string[]) => ({ ...tiny, TimeSlots: tiny.TimeSlots.filter((slot) => !starts.includes(slot.start)) });
 
+// 2 usable slots: 6 places for 9 sections, so the search backs up a lot.
+// Fox's preferred MWF 11:00 goes too, or validation rightly reports a slot
+// that no longer exists.
+const twoSlots = {
+  ...tinyWithout("11:00", "14:00", "15:00"),
+  Instructors: tiny.Instructors.map((i) => (i.id === "FOX" ? { ...i, preferredSlots: "" } : i)),
+};
+
 describe("solve: input -> validateInput -> buildProblem -> solve", () => {
   it.each([
     ["tiny, 5 usable slots", tiny],
@@ -36,12 +44,6 @@ describe("solve: input -> validateInput -> buildProblem -> solve", () => {
   });
 
   it("reports violations from the independent checker, not the solver's own bookkeeping", () => {
-    // 2 usable slots: 6 places for 9 sections. Fox's preferred MWF 11:00
-    // goes too, or validation rightly reports a slot that no longer exists.
-    const twoSlots = {
-      ...tinyWithout("11:00", "14:00", "15:00"),
-      Instructors: tiny.Instructors.map((i) => (i.id === "FOX" ? { ...i, preferredSlots: "" } : i)),
-    };
     const { problem, result } = solveRaw(twoSlots);
     expect(result.status).toBe("exhausted");
     expect(result.violations).toEqual(checkSchedule(result.schedule, problem));
@@ -79,11 +81,14 @@ describe("solve: input -> validateInput -> buildProblem -> solve", () => {
   });
 
   it("uses forward checking, MRV and the default budget unless told otherwise (M7 turns them off)", () => {
-    const withDefaults = solveRaw(tiny).result;
-    expect(withDefaults.checks).toBeGreaterThan(withDefaults.steps); // forward checking re-tests count as checks
-    const plain = solveRaw(tiny, { seed: 1, forwardChecking: false, mrv: false }).result;
-    expect(plain.status).toBe("complete");
-    expect(plain.checks).toBe(plain.steps); // no forward checking: one check per value tried
+    // Only forward checking rejects a value because another section *would*
+    // be left with nothing; plain backtracking only finds out when it gets there.
+    const forwardChecked = (result: { trace: { reason: string }[] }) =>
+      result.trace.some((event) => event.reason.endsWith("would have no value left"));
+    expect(forwardChecked(solveRaw(twoSlots).result)).toBe(true);
+    const plain = solveRaw(twoSlots, { seed: 1, forwardChecking: false, mrv: false }).result;
+    expect(forwardChecked(plain)).toBe(false);
+    expect(solveRaw(tiny, { seed: 1, forwardChecking: false, mrv: false }).result.status).toBe("complete");
     expect(solveRaw(tiny, { seed: 1, checkBudget: 1 }).result.status).toBe("outOfBudget");
   });
 });

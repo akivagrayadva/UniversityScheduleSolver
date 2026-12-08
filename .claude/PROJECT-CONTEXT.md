@@ -195,7 +195,7 @@ end
 
 ### What Works
 
-**Milestones 1 and 2 are complete** (M2 on 2026-12-01). 510 tests in 39 files pass;
+**Milestones 1 and 2 are complete** (M2 on 2026-12-01). 513 tests in 39 files pass;
 coverage 99.9% statements, 100% branches, 99.4% functions, 99.8% lines.
 `npm run test:coverage`, `npm run lint` and `npm run build` pass; all
 tracked files are ASCII-only.
@@ -328,6 +328,15 @@ By folder. The pipeline runs top to bottom: raw input -> `validateInput`
   localCost differences for unary and pair rules, check() before and after
   for `instructorMaxLoad`, whose localCost difference is not a true
   change). Exactness is tested on random and real moves.
+- **Value ordering by soft cost** (M3): `backtrack`'s `score` is optional
+  (left out: a plain seeded shuffle, nothing scored; given: one check per
+  value scored); `restarts.ts` `scoreFor` gives it to the first attempt
+  only; `solve.ts` passes `valueScore`. After search alone, tiny's soft
+  cost is 0 or 30 with 5 slots and 30 or 60 with 4 (the optimum 20 needs
+  minConflicts). On EWU the median search result scores below the
+  department's own timetables by our cost model (fall 2,114 vs 3,343;
+  winter 2,360 vs 2,704; spring 2,934 vs 3,441), which does not see real
+  preferences, enrollments or campus travel.
 - **`src/solver/limits.ts`:** `TARGET_SECONDS_PER_OPTION` (10),
   `DEFAULT_CHECK_BUDGET` (14,000,000: measured on battery 2026-12-01,
   slowest trapped-attempt rate 1.79 million checks/s x 10 s x 0.8; the
@@ -600,8 +609,11 @@ pipeline", "Transparency").
 - **Factories generalized** (kind, and a cost other than 1 for soft
   rules); the hard factories become one-line wrappers.
 - **Value order:** only a restart run's first attempt orders by soft cost;
-  later attempts shuffle, so restarts still escape traps. Confirm by
-  measuring trap rates on the EWU terms. Scoring a value counts as a check.
+  later attempts shuffle, so restarts still escape traps. Confirmed by
+  measurement (EWU, 20 seeds per term, single attempts): soft ordering
+  finishes as often or slightly more (winter 11 vs 9, spring 8 vs 6), costs
+  about 3% more checks, and lowers the median soft cost by 26-41%.
+  Scoring a value counts as a check.
 - **minConflicts:** seeded-random conflicted section (hard first), best
   value in its pruned domain by (hard, soft), sideways moves allowed; the
   improvement phase never adds hard cost; stops at zero cost, the shared

@@ -4,6 +4,7 @@ import type { TraceEvent } from "../trace/trace.ts";
 import { createRng } from "../util/rng.ts";
 import type { SearchStatus } from "./backtrack.ts";
 import { DEFAULT_CHECK_BUDGET, RESTART_FIRST_ATTEMPT_CHECKS, RESTART_GROWTH } from "./limits.ts";
+import { valueScore } from "./cost.ts";
 import { prune, type Unplaceable } from "./prune.ts";
 import { searchWithRestarts } from "./restarts.ts";
 
@@ -33,9 +34,6 @@ export interface SolveResult {
   violations: Violation[];
 }
 
-/** M2 has no soft constraints, so every value scores the same; M3 passes the soft cost here. */
-const NO_SOFT_COST = () => 0;
-
 /**
  * One run of the solver (PLAN.md, Solver pipeline): prune, search with
  * restarts, then check the result from scratch. Only orchestrates; each
@@ -48,7 +46,7 @@ export function solve(problem: Problem, options: SolveOptions): SolveResult {
     checkBudget: options.checkBudget ?? DEFAULT_CHECK_BUDGET,
     firstAttemptChecks: RESTART_FIRST_ATTEMPT_CHECKS,
     growth: RESTART_GROWTH,
-    score: NO_SOFT_COST,
+    score: (section, value, schedule) => valueScore(section, value, schedule, problem),
     mrv: options.mrv ?? true,
     forwardChecking: options.forwardChecking ?? true,
   });

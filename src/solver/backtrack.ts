@@ -11,6 +11,9 @@ const SEARCH_RULES = HARD_CONSTRAINTS.filter((rule) => rule.scope !== "unary");
 const PAIR_RULES = SEARCH_RULES.filter((rule) => rule.scope === "binary");
 const WHOLE_SCHEDULE_RULES = SEARCH_RULES.filter((rule) => rule.scope === "global");
 
+/** Every value the same score: orderValues then gives the seeded shuffle alone. */
+const NOT_SCORED = () => 0;
+
 export interface BacktrackOptions {
   /** The run's seeded RNG: the only source of randomness (value tie-breaks). */
   rng: Rng;
@@ -20,8 +23,12 @@ export interface BacktrackOptions {
    * most one forward-checking pass (one re-test per live value elsewhere).
    */
   checkBudget: number;
-  /** Lower scores are tried first. M2 passes () => 0 (no soft constraints yet); M3 passes the soft cost. */
-  score: (section: SectionId, value: Value, schedule: Schedule) => number;
+  /**
+   * Lower scores are tried first (solve.ts passes the weighted soft cost,
+   * cost.ts valueScore); each value scored counts as one check. Left out,
+   * the order is a plain seeded shuffle and nothing is scored.
+   */
+  score?: (section: SectionId, value: Value, schedule: Schedule) => number;
   /** Pick the section with the fewest values left first. Off only for M7's comparison. */
   mrv: boolean;
   /** After each placement, remove the values it rules out from every unplaced section. Off only for M7's comparison. */
@@ -76,7 +83,15 @@ export function backtrack(problem: Problem, pruned: PruneResult, options: Backtr
     if (section === undefined) return null;
     const rest = unassigned.filter((id) => id !== section);
     const values = mustGet(pruned.domains, section);
-    const order = orderValues(mustGet(live, section), (p) => options.score(section, values[p], schedule), options.rng);
+    const { score } = options;
+    const scored =
+      score === undefined
+        ? NOT_SCORED
+        : (p: number) => {
+            checks++; // scoring a value is a test of one value
+            return score(section, values[p], schedule);
+          };
+    const order = orderValues(mustGet(live, section), scored, options.rng);
 
     for (const position of order) {
       if (checks >= options.checkBudget) {
