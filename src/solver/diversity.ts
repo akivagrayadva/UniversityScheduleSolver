@@ -9,6 +9,9 @@ import type { Schedule, SectionId, Value } from "../model/types.ts";
  */
 export type DiversityPenalty = (section: SectionId, value: Value) => number;
 
+/** No penalty (option 1, or a lone solve): what is minimized is the schedule's real cost. */
+export const NO_PENALTY: DiversityPenalty = () => 0;
+
 /**
  * The penalty that pushes option k away from the options before it
  * (PLAN.md, Multiple results): `weight` for a section placed where some

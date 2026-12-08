@@ -7,11 +7,14 @@ import impossible from "../../samples/impossible.json";
 import impossibleExpected from "../../samples/impossible.expected.json";
 import tiny from "../../samples/tiny.json";
 import { checkSchedule } from "../checker/checkSchedule.ts";
+import { diffSchedules } from "../compare/diffSchedules.ts";
 import { buildProblem } from "../io/buildProblem.ts";
 import { validateInput } from "../io/validateInput.ts";
+import type { Problem, Schedule } from "../model/types.ts";
 import { hardOnly } from "../testing/problem.ts";
 import { scheduleCost } from "./cost.ts";
-import { REPAIR_RUNS } from "./limits.ts";
+import { diversityPenalty, type DiversityPenalty } from "./diversity.ts";
+import { DIVERSITY_WEIGHT, REPAIR_RUNS } from "./limits.ts";
 import { prune } from "./prune.ts";
 import { solve, type SolveOptions } from "./solve.ts";
 
@@ -79,8 +82,7 @@ describe("solve: input -> validateInput -> buildProblem -> solve", () => {
   it("reports its cost as the checker scores it, and violations from the checker itself", () => {
     const { problem, result } = solveRaw({ ...ewuCatalog, ...ewuWinter2026 }, { seed: 1, ...QUICK_REPAIR });
     expect(result.violations).toEqual(checkSchedule(result.schedule, problem));
-    expect(result.cost.hard).toBe(scheduleCost(result.schedule, problem).hard);
-    expect(result.cost.soft).toBeCloseTo(scheduleCost(result.schedule, problem).soft, 6);
+    expect(result.cost).toEqual(scheduleCost(result.schedule, problem));
   });
 
   it("returns a best-effort schedule at the hard-cost minimum when nothing fits (tiny with 2 slots: 3)", () => {
@@ -135,6 +137,56 @@ describe("solve: input -> validateInput -> buildProblem -> solve", () => {
     expect(forwardChecked(plain)).toBe(false);
     expect(solveRaw(tiny, { seed: 1, forwardChecking: false, mrv: false }).result.status).toBe("complete");
     expect(solveRaw(tiny, { seed: 1, searchCheckBudget: 1 }).result.status).toBe("outOfBudget");
+  });
+
+  describe("with a diversity penalty (option 2 and later)", () => {
+    const SEEDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+    const differentFrom = (problem: Problem, earlier: Schedule, later: Schedule) => diffSchedules(earlier, later, problem).different;
+
+    it("changes nothing when the penalty is zero everywhere (option 1)", () => {
+      for (const [raw, extra] of [
+        [tinyWithout("15:00"), {}],
+        [{ ...ewuCatalog, ...ewuFall2025 }, QUICK_REPAIR],
+      ] as const) {
+        const plain = solveRaw(raw, { seed: 3, ...extra }).result;
+        const zero = solveRaw(raw, { seed: 3, ...extra, penalty: diversityPenalty([], DIVERSITY_WEIGHT) }).result;
+        expect(zero).toEqual(plain);
+      }
+    });
+
+    it.each([
+      ["5 usable slots", 0, tiny],
+      ["4 usable slots", 20, tinyWithout("15:00")],
+    ] as const)("moves every section of tiny with %s away from option 1, at the same real cost (%i), which it reports without the penalty", (_name, optimum, raw) => {
+      // A plain reseed already differs in 5-9 of the 9 sections (measured
+      // 2026-12-08); with the penalty, every seed tried gives all 9, and the
+      // optimum is kept: a take-together overlap costs at least 10 on tiny,
+      // far more than a penalty of 1 per section.
+      for (const seed of SEEDS) {
+        const { problem, result: first } = solveRaw(raw, { seed });
+        const { result: second } = solveRaw(raw, { seed: seed + 1, penalty: diversityPenalty([first.schedule], DIVERSITY_WEIGHT) });
+        expect(differentFrom(problem, first.schedule, second.schedule), `seed ${seed}`).toBe(9);
+        expect(second.cost, `seed ${seed}`).toEqual({ hard: 0, soft: optimum });
+      }
+    });
+
+    it("reports the real cost, never the penalty (a penalty of 1 on every value: what it minimized is 9 more)", () => {
+      const { problem, result } = solveRaw(tiny, { seed: 1, penalty: () => 1 });
+      expect(result.cost).toEqual({ hard: 0, soft: 0 });
+      expect(result.cost).toEqual(scheduleCost(result.schedule, problem));
+    });
+
+    it("orders the search's values by the penalty too (search alone, no repair)", () => {
+      const searchOnly = (seed: number, penalty?: DiversityPenalty) => solveRaw(tiny, { seed, repairCheckBudget: 0, penalty });
+      const plain: number[] = [];
+      for (const seed of SEEDS) {
+        const { problem, result: first } = searchOnly(seed);
+        const penalized = searchOnly(seed + 1, diversityPenalty([first.schedule], DIVERSITY_WEIGHT)).result;
+        expect(differentFrom(problem, first.schedule, penalized.schedule), `seed ${seed}`).toBe(9);
+        plain.push(differentFrom(problem, first.schedule, searchOnly(seed + 1).result.schedule));
+      }
+      expect(Math.min(...plain)).toBeLessThan(9); // without it, some seeds repeat sections
+    });
   });
 
   describe("samples/impossible.json: over-constrained, not invalid", () => {

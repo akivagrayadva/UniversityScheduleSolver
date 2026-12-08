@@ -135,41 +135,30 @@ describe("minConflicts with a diversity penalty", () => {
   const penaltyTotal = (penalty: DiversityPenalty, schedule: Schedule) =>
     [...schedule].reduce((sum, [section, value]) => sum + penalty(section, value), 0);
 
-  // The tests below that repair a real term take a few seconds, longer under coverage measurement.
-  const REAL_TERM_TIMEOUT = 30_000;
+  it("changes nothing when the penalty is zero everywhere (option 1)", () => {
+    for (const { problem, start, budget } of [
+      { problem: tinyReference("fourSlots").problem, start: searched(tinyReference("fourSlots").problem, 2), budget: {} },
+      // Equality needs no long repair.
+      { problem: ewuReference("fall-2025").problem, start: searched(ewuReference("fall-2025").problem, 1), budget: { checkBudget: 10_000 } },
+    ]) {
+      const plain = repair(problem, start, 4, budget);
+      const zero = repair(problem, start, 4, { ...budget, penalty: diversityPenalty([], 1) });
+      expect(zero).toEqual(plain);
+    }
+  });
 
-  it(
-    "changes nothing when the penalty is zero everywhere (option 1)",
-    () => {
-      for (const { problem, start, budget } of [
-        { problem: tinyReference("fourSlots").problem, start: searched(tinyReference("fourSlots").problem, 2), budget: {} },
-        // Equality needs no long repair.
-        { problem: ewuReference("fall-2025").problem, start: searched(ewuReference("fall-2025").problem, 1), budget: { checkBudget: 10_000 } },
-      ]) {
-        const plain = repair(problem, start, 4, budget);
-        const zero = repair(problem, start, 4, { ...budget, penalty: diversityPenalty([], 1) });
-        expect(zero).toEqual(plain);
-      }
-    },
-    REAL_TERM_TIMEOUT,
-  );
-
-  it(
-    "keeps an exact running total: its cost equals scheduleCost plus the penalty of what it returns",
-    () => {
-      for (const { problem, earlier, start } of [
-        { problem: tinyReference("fourSlots").problem, earlier: searched(tinyReference("fourSlots").problem, 1), start: searched(tinyReference("fourSlots").problem, 2) },
-        { problem: ewuReference("fall-2025").problem, earlier: searched(ewuReference("fall-2025").problem, 2), start: searched(ewuReference("fall-2025").problem, 1) },
-      ]) {
-        const penalty = diversityPenalty([earlier], 1);
-        const result = repair(problem, start, 1, { ...QUICK, penalty });
-        const real = scheduleCost(result.schedule, problem);
-        expect(result.cost.hard).toBe(real.hard);
-        expect(result.cost.soft).toBeCloseTo(real.soft + penaltyTotal(penalty, result.schedule), 6);
-      }
-    },
-    REAL_TERM_TIMEOUT,
-  );
+  it("keeps an exact running total: its cost equals scheduleCost plus the penalty of what it returns", () => {
+    for (const { problem, earlier, start } of [
+      { problem: tinyReference("fourSlots").problem, earlier: searched(tinyReference("fourSlots").problem, 1), start: searched(tinyReference("fourSlots").problem, 2) },
+      { problem: ewuReference("fall-2025").problem, earlier: searched(ewuReference("fall-2025").problem, 2), start: searched(ewuReference("fall-2025").problem, 1) },
+    ]) {
+      const penalty = diversityPenalty([earlier], 1);
+      const result = repair(problem, start, 1, { ...QUICK, penalty });
+      const real = scheduleCost(result.schedule, problem);
+      expect(result.cost.hard).toBe(real.hard);
+      expect(result.cost.soft).toBeCloseTo(real.soft + penaltyTotal(penalty, result.schedule), 6);
+    }
+  });
 
   it("moves sections away from an earlier option, even from a schedule with no real cost, without giving up quality (tiny, 5 slots)", () => {
     // Starting from the earlier option itself (cost 0), nothing is in a real

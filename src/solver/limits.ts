@@ -130,8 +130,20 @@ export const REPAIR_WALK_CHANCE = 0.3;
  * for novelty. It can trade fractions of one: a roomFit cost of 0.2 at
  * Medium is also 1. 0 turns the penalty off.
  *
- * A starting value (2026-12-08). Without any penalty, different seeds
- * already give EWU schedules 17-67% apart (PLAN.md, Open decisions); M4
- * step 4 measures what the penalty adds, and what it costs in soft cost.
+ * Measured 2026-12-08 on battery (option 2 = the next seed, compared with
+ * option 1 by diffSchedules; EWU 3 seeds per term, tiny 10):
+ *
+ *                 sections different from option 1 (median)
+ *                 plain reseed   penalty 1   penalty 5   can differ at most
+ *   tiny (both)      7-8 of 9       9           9             9
+ *   EWU fall        24 of 46       31          32            35
+ *   EWU winter      19 of 44       25          26            33
+ *   EWU spring      24 of 48       35          36            39
+ *
+ * Real soft cost moved only within the seed-to-seed noise (EWU medians
+ * -8 to +9; tiny's optimum kept every time), and run time not at all. So 1
+ * takes the options near the most they can differ; 5 adds about one more
+ * section and risks trading more quality. To re-measure: solve option 1,
+ * then the next seed with and without the penalty, and compare.
  */
 export const DIVERSITY_WEIGHT = 1;

@@ -54,7 +54,6 @@ describe("searchWithRestarts", () => {
         expect(hardOnly(checkSchedule(result.schedule, problem))).toEqual([]);
       }
     },
-    30_000, // ten real solves: a few seconds normally, longer under coverage measurement
   );
 
   it("needed restarts on real data: some of those runs were trapped at first", () => {
@@ -62,7 +61,7 @@ describe("searchWithRestarts", () => {
     // reason restarts exist. Checked over all three terms together.
     const all = (["fall-2025", "winter-2026", "spring-2026"] as const).flatMap((term) => runs(term));
     expect(all.some((result) => result.attempts > 1)).toBe(true);
-  }, 30_000);
+  });
 
   it("gives the same schedule, after the same attempts, for the same seed", () => {
     const { problem } = ewuReference("winter-2026");

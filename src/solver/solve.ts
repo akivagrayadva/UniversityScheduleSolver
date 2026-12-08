@@ -3,7 +3,8 @@ import type { Problem, Schedule, Violation } from "../model/types.ts";
 import type { TraceEvent } from "../trace/trace.ts";
 import { createRng } from "../util/rng.ts";
 import type { SearchStatus } from "./backtrack.ts";
-import { compareCost, isZeroCost, valueScore, type Cost } from "./cost.ts";
+import { compareCost, isZeroCost, scheduleCost, valueScore, type Cost } from "./cost.ts";
+import { NO_PENALTY, type DiversityPenalty } from "./diversity.ts";
 import {
   REPAIR_CHECK_BUDGET,
   REPAIR_RUNS,
@@ -28,6 +29,13 @@ export interface SolveOptions {
   mrv?: boolean;
   /** Default on. Off only for M7's comparison. */
   forwardChecking?: boolean;
+  /**
+   * The diversity penalty that pushes this option away from earlier ones
+   * (diversity.ts; solveMany.ts passes it for options after the first). It
+   * joins the soft cost the search orders values by and the repair
+   * minimizes, but never the cost this returns. Left out: none.
+   */
+  penalty?: DiversityPenalty;
 }
 
 export interface SolveResult {
@@ -35,7 +43,11 @@ export interface SolveResult {
   schedule: Schedule;
   /** How the winning run's search ended (complete, outOfBudget, exhausted), before repair. */
   status: SearchStatus;
-  /** The schedule's cost: hard first, then weighted soft (cost.ts). */
+  /**
+   * The schedule's real cost, as the checker scores it (cost.ts
+   * scheduleCost): hard first, then weighted soft. Never includes the
+   * diversity penalty.
+   */
   cost: Cost;
   /** Search and repair checks, over all runs. */
   searchChecks: number;
@@ -65,8 +77,13 @@ export interface SolveResult {
  * Several runs because one repair can end in a local minimum that no
  * single move escapes (tiny with 4 slots, 5 seeds in 50); a fresh search
  * gives the repair a different start.
+ *
+ * With a penalty, the runs are compared (and stop at zero) by real cost
+ * plus penalty, the cost they were asked to minimize; the result still
+ * reports the real cost.
  */
 export function solve(problem: Problem, options: SolveOptions): SolveResult {
+  const penalty = options.penalty ?? NO_PENALTY;
   const pruned = prune(problem);
   const rng = createRng(options.seed);
   const searchBudget = options.searchCheckBudget ?? SEARCH_CHECK_BUDGET;
@@ -85,7 +102,7 @@ export function solve(problem: Problem, options: SolveOptions): SolveResult {
       checkBudget: Math.max(0, searchBudget - searchChecks),
       firstAttemptChecks: RESTART_FIRST_ATTEMPT_CHECKS,
       growth: RESTART_GROWTH,
-      score: (section, value, schedule) => valueScore(section, value, schedule, problem),
+      score: (section, value, schedule) => valueScore(section, value, schedule, problem) + penalty(section, value),
       mrv: options.mrv ?? true,
       forwardChecking: options.forwardChecking ?? true,
     });
@@ -98,6 +115,7 @@ export function solve(problem: Problem, options: SolveOptions): SolveResult {
       checkBudget: Math.max(0, repairBudget - repairChecks),
       stallMovesPerSection: REPAIR_STALL_MOVES_PER_SECTION,
       walkChance: REPAIR_WALK_CHANCE,
+      penalty,
     });
     repairChecks += repair.checks;
     if (best === undefined || compareCost(repair.cost, best.repair.cost) < 0) best = { search, repair };
@@ -107,7 +125,7 @@ export function solve(problem: Problem, options: SolveOptions): SolveResult {
   return {
     schedule: repair.schedule,
     status: search.status,
-    cost: repair.cost,
+    cost: scheduleCost(repair.schedule, problem), // repair.cost may include the penalty
     searchChecks,
     repairChecks,
     steps,

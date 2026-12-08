@@ -4,7 +4,7 @@ import type { TraceEvent } from "../trace/trace.ts";
 import { mustGet } from "../util/maps.ts";
 import type { Rng } from "../util/rng.ts";
 import { compareCost, isZeroCost, moveDelta, scheduleCost, valueScore, type Cost } from "./cost.ts";
-import type { DiversityPenalty } from "./diversity.ts";
+import { NO_PENALTY, type DiversityPenalty } from "./diversity.ts";
 import type { PruneResult } from "./prune.ts";
 import { SOFT_COST_EPSILON } from "./limits.ts";
 
@@ -137,9 +137,6 @@ function conflictedSections(placeable: SectionId[], schedule: Schedule, problem:
     return valueScore(section, value, schedule, problem) + penalty(section, value) > SOFT_COST_EPSILON;
   });
 }
-
-/** No penalty: what the repair minimizes is the schedule's real cost. */
-const NO_PENALTY: DiversityPenalty = () => 0;
 
 /** The penalty over a whole schedule: summed over its placed sections. */
 function penaltyTotal(schedule: Schedule, penalty: DiversityPenalty): number {
