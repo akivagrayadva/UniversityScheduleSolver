@@ -10,12 +10,22 @@ export interface SolveManyOptions extends Omit<SolveOptions, "penalty"> {
   count: number;
   /** The base seed: the batch's solves use seed, seed + 1, seed + 2, ... in order. */
   seed: number;
+  /**
+   * Called with each option as soon as it is kept, in the order they are
+   * built (not ranked), and how many are kept so far. For the worker: it
+   * shows progress and lets Stop keep the options finished so far.
+   */
+  onOption?: (option: KeptOption, kept: number) => void;
 }
 
-/** One option: a full single solve (its own trace and checked violations), plus where it came from. */
-export interface OptionResult extends SolveResult {
+/** One kept option before ranking: a full single solve (its own trace and checked violations), plus its seed. */
+export interface KeptOption extends SolveResult {
   /** The seed it was built with. Rebuilding it alone needs the earlier options too: its penalty depends on them. */
   seed: number;
+}
+
+/** One option of a ranked batch. */
+export interface OptionResult extends KeptOption {
   /** Sections different from the option ranked first (diffSchedules' count); 0 for that option itself. */
   differsFromFirst: number;
 }
@@ -56,9 +66,9 @@ export function minimumDifferent(sections: number): number {
  * options in the same order.
  */
 export function solveMany(problem: Problem, options: SolveManyOptions): SolveManyResult {
-  const { count, seed: baseSeed, ...solveOptions } = options;
+  const { count, seed: baseSeed, onOption, ...solveOptions } = options;
   const needed = minimumDifferent(problem.input.sections.length);
-  const kept: (SolveResult & { seed: number })[] = [];
+  const kept: KeptOption[] = [];
   let solves = 0;
   let discarded = 0;
 
@@ -74,13 +84,13 @@ export function solveMany(problem: Problem, options: SolveManyOptions): SolveMan
       discarded += 1;
       continue;
     }
-    kept.push({ ...result, seed });
+    const option = { ...result, seed };
+    kept.push(option);
+    onOption?.(option, kept.length);
   }
 
-  // Array sort is stable, so options that tie keep the order they were built in.
-  const ranked = [...kept].sort((a, b) => compareCost(a.cost, b.cost));
   return {
-    options: ranked.map((option) => ({ ...option, differsFromFirst: diffSchedules(ranked[0].schedule, option.schedule, problem).different })),
+    options: rankOptions(kept, problem),
     solves,
     discarded,
     shortfall:
@@ -90,4 +100,15 @@ export function solveMany(problem: Problem, options: SolveManyOptions): SolveMan
           `schedules the solver found did not. This problem may not have ${count} schedules that different.`
         : null,
   };
+}
+
+/**
+ * Options best first, by real cost (hard, then soft); ties keep the order
+ * they were built in (array sort is stable). Each gets its difference from
+ * the option ranked first. solveMany ranks its batch with this, and Stop
+ * ranks the options finished so far with it, so the two always agree.
+ */
+export function rankOptions(kept: readonly KeptOption[], problem: Problem): OptionResult[] {
+  const ranked = [...kept].sort((a, b) => compareCost(a.cost, b.cost));
+  return ranked.map((option) => ({ ...option, differsFromFirst: diffSchedules(ranked[0].schedule, option.schedule, problem).different }));
 }

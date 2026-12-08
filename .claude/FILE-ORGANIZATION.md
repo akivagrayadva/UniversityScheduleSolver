@@ -146,7 +146,7 @@ src/
 |   |-- minConflicts.test.ts     (exists)
 |   |-- diversity.ts             (exists) M4  diversityPenalty: weight per section repeating an earlier option
 |   |-- diversity.test.ts        (exists)
-|   |-- solveMany.ts             (exists) M4  N distinct options: seeds in order, penalty, 10% rule, 2N solves at most, ranked
+|   |-- solveMany.ts             (exists) M4  N distinct options: seeds in order, penalty, 10% rule, 2N solves at most, ranked (rankOptions); onOption streams each kept option (M5)
 |   `-- solveMany.test.ts        (exists)
 |
 |-- compare/                     M4
@@ -166,7 +166,10 @@ src/
 |                                         richTinyProblem, randomSchedule, shaken
 |
 |-- worker/                      M5
-|   `-- solver.worker.ts
+|   |-- runBatch.ts              (exists) one batch: buildProblem + solveMany, posting each option then done (Node-tested)
+|   |-- runBatch.test.ts         (exists)
+|   |-- solver.worker.ts         (exists) the Web Worker hookup only: message in -> runBatch -> messages out
+|   `-- solver.worker.test.ts    (exists) loads the worker in Node with a stand-in `self`
 |
 `-- ui/                          M5  React components for the wizard
     `-- App.tsx                  (exists) Placeholder shell
