@@ -3,7 +3,7 @@
 Progress tracker for Course Correction. The design behind each
 item is in [docs/PLAN.md](docs/PLAN.md).
 
-**Status:** Milestones 0-4 done; Milestone 5 (user interface) built, its live end-to-end check in progress; Milestone 6 (spreadsheet I/O) next. Target: core done in about a week.
+**Status:** Milestones 0-5 done; Milestone 6 (spreadsheet I/O) next. Target: core done in about a week.
 Day labels are a guide, not a contract. If a day slips, the next stretch
 item is what gets dropped, never a core one.
 
@@ -65,7 +65,7 @@ item is what gets dropped, never a core one.
 - [x] Step 2: Review (validation messages, derived course pairs, priority toggles, number of options, seed)
 - [x] Step 3: Results (options summary table, one timetable grid with room/instructor/course filter, violations, "why here?")
 - [x] Added for the demo: one pane per step with Previous/Next; the EWU samples compared with the department's published timetable (its own summary row, "Differs from published", changed sections marked in each option's grid)
-- [ ] End-to-end check by the programmer: EWU spring, 3 options, locally and on the live site
+- [x] End-to-end check by the programmer: EWU spring, 3 options, locally and on the live site (passed 2026-12-09, after one fix: Next on Load now loads the sample shown)
 
 ## M6: Spreadsheet I/O and release *(day 6)*
 

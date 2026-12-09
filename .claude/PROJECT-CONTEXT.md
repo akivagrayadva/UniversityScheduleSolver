@@ -20,10 +20,10 @@ zero hard violations and a lower soft cost than the department's own
 timetables (by our cost model), returns a best-effort schedule for
 over-constrained input, and builds N distinct, ranked, independently
 checked options per problem, deterministically. Milestone 5 (user
-interface) is built (2026-12-08): the whole solver runs in the browser,
+interface) is complete (2026-12-09): the whole solver runs in the browser,
 in a Web Worker, as a Load / Review / Results wizard, live on GitHub
-Pages. It is done once the programmer's end-to-end check (locally and
-live) passes. Milestone 6 (spreadsheet I/O) is next.
+Pages, and the programmer's end-to-end check passed locally and live.
+Milestone 6 (spreadsheet I/O) is next.
 
 **Where the truth lives:**
 - [../docs/PLAN.md](../docs/PLAN.md) - **How it works** (design, constraints, algorithms, layout)
@@ -203,7 +203,7 @@ end
 
 ### What Works
 
-**Milestones 1-4 are complete, and M5 is built** (all on 2026-12-08). 687
+**Milestones 1-5 are complete** (M5 on 2026-12-09). 687
 tests in 55 files pass; coverage 100% statements, branches, functions and
 lines.
 `npm run test:coverage`, `npm run lint` and `npm run build` pass; all
@@ -871,10 +871,11 @@ https://akivagrayadva.github.io/UniversityScheduleSolver/).
 
 ## Current Phase Goals
 
-**Milestone 5 (user interface) is built** (2026-12-08). Every built M5
-box in ROADMAP.md is checked; the last box is the programmer's end-to-end
-check (EWU spring, 3 options, locally and on the live site). If it finds
-a problem, fix that first. The M5 decisions are under Decisions Made,
+**Milestone 5 (user interface) is complete** (2026-12-09). Every M5 box
+in ROADMAP.md is checked, including the programmer's end-to-end check
+(EWU spring, 3 options, locally and on the live site), which found one
+problem, now fixed (Next on Load loads the sample shown). The M5
+decisions are under Decisions Made,
 "UI decisions (M5)"; what was built is under What Works (`src/worker/`,
 `src/ui/`, `src/trace/whyHere.ts`).
 
