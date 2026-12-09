@@ -20,7 +20,10 @@ zero hard violations and a lower soft cost than the department's own
 timetables (by our cost model), returns a best-effort schedule for
 over-constrained input, and builds N distinct, ranked, independently
 checked options per problem, deterministically. Milestone 5 (user
-interface) is next; plan it first.
+interface) is complete (2026-12-09): the whole solver runs in the browser,
+in a Web Worker, as a Load / Review / Results wizard, live on GitHub
+Pages, and the programmer's end-to-end check passed locally and live.
+Milestone 6 (spreadsheet I/O) is next.
 
 **Where the truth lives:**
 - [../docs/PLAN.md](../docs/PLAN.md) - **How it works** (design, constraints, algorithms, layout)
@@ -200,8 +203,9 @@ end
 
 ### What Works
 
-**Milestones 1-4 are complete** (M4 on 2026-12-08). 579 tests in 43 files pass;
-coverage 99.9% statements, 100% branches, 99.6% functions, 99.9% lines.
+**Milestones 1-5 are complete** (M5 on 2026-12-09). 687
+tests in 55 files pass; coverage 100% statements, branches, functions and
+lines.
 `npm run test:coverage`, `npm run lint` and `npm run build` pass; all
 tracked files are ASCII-only.
 
@@ -215,9 +219,16 @@ By folder. The pipeline runs top to bottom: raw input -> `validateInput`
   `vite.config.ts` sets `testTimeout: 30_000` (M4): real-term solves take
   seconds by design, and on battery under coverage the 5 s default failed
   a different test each run; no test sets its own timeout.
-  `src/ui/App.tsx` is a placeholder page.
-- **`src/util/`:** `rng.ts` (seeded mulberry32: `next`, `int`, `pick`, `shuffle`) and `maps.ts` (`mustGet`,
-  `addTo`).
+  UI tests (M5) run in jsdom with
+  React Testing Library and user-event (dev-only): a test file opts in
+  with a `// @vitest-environment jsdom` first line and calls
+  `afterEach(cleanup)`; every other test runs in plain Node. Deployed by
+  `.github/workflows/deploy.yml` to GitHub Pages on a push to `main`
+  (live since 2026-12-08); `vite.config.ts` sets `base` to the repo's
+  subpath.
+- **`src/util/`:** `rng.ts` (seeded mulberry32: `next`, `int`, `pick`, `shuffle`), `maps.ts` (`mustGet`,
+  `addTo`) and `format.ts` (M5: `formatNumber`, at most 2 decimals, for
+  costs the admin reads).
 - **`src/model/`:**
   - `types.ts`: every shared type: the validated input shapes,
     `ValidInput`, `Problem`, `Value`, `Schedule` (a Map), `Violation`, and
@@ -288,8 +299,14 @@ By folder. The pipeline runs top to bottom: raw input -> `validateInput`
     shaken. Every rule also reports a violation somewhere, so no agreement
     is empty; a planted localCost bug fails it on the first schedule.
 - **`src/trace/trace.ts`:** the `TraceEvent` type (PLAN's shape; a trace
-  is a plain list). Prune events so far; search events come with
-  backtracking.
+  is a plain list of prune, search and repair events).
+- **`src/trace/whyHere.ts`** (M5): `whyHere(section, scored, problem)` ->
+  sentences: how many (slot, room, instructor) combinations, how many
+  passed the fixed rules and what each rule removed (from the trace's
+  prune events), where it went and its weighted soft cost there (or why
+  it was not placed), and every violation naming it. Works for any scored
+  schedule, the published timetable included. Hand-worked on tiny: ENG
+  101-01 has 108 combinations, 10 left.
 - **`src/solver/prune.ts`** (M2): `prune(problem)` -> `domains` (every
   combination that breaks no unary rule, by slot, room, instructor in tab
   order), `events` (one per section and rule, counting each removed value
@@ -390,7 +407,43 @@ By folder. The pipeline runs top to bottom: raw input -> `validateInput`
   `shortfall` (null when there are enough). Tested on tiny, EWU fall,
   `impossible.json` (discards and re-ranking happen there) and two
   one-section problems (exactly two schedules; only room changes
-  possible); same base seed => identical batch.
+  possible); same base seed => identical batch. M5: an `onOption`
+  callback hears each kept option as it is finished, and `rankOptions`
+  ranks any list of kept options (used when the admin stops).
+- **`src/worker/`** (M5): `runBatch.ts` (`BatchRequest` = validated input
+  with the admin's priorities, count, seed; posts an `option` message per
+  kept option, then `done`; Node-tested), `solver.worker.ts` (the Web
+  Worker hookup only) and `solverClient.ts` (`SolverClient`; the real
+  `workerSolver` starts one module worker per batch, ends it when the
+  batch is done, fails or is stopped, drops messages that arrive after a
+  stop, and turns a worker error into a `failed` message). Vite bundles
+  the worker as its own file under the site's base path.
+- **`src/ui/`** (M5): logic in plain `.ts` files tested in Node,
+  components kept thin and tested in jsdom.
+  - `App.tsx`: the wizard. One pane per step under a sticky
+    Previous/Next bar; loading moves on to Review, Solve to Results; Next
+    on Load always loads the sample shown, like Load sample (it keeps
+    the sample choice for this; the programmer asked for it after the
+    live check, for flipping between samples in a demo); all
+    panes stay mounted (hidden), so going back keeps everything; a new
+    file stops a running batch and gets a fresh Review (`key`). Takes the
+    `SolverClient` as a prop (tests pass a fake). Shows progress, Stop and
+    failures.
+  - `LoadStep.tsx` + `inputSources.ts`: `BUNDLED_SAMPLES` (tiny, the
+    three EWU terms with their published timetables, impossible),
+    `parseInputFile` (never throws), `templateHref` (tiny.json as a
+    download).
+  - `ReviewStep.tsx` + `review.ts`: errors (block Solve) and notes,
+    `PRIORITY_ROWS` (plain names for the six soft rules), number of
+    options (1-10) and seed (0-999999) via `readWholeNumber`,
+    `batchRequest`, and `reviewPairs` (pairs of courses offered this
+    term, heaviest first; EWU fall: 903 of 13,530).
+  - `ResultsStep.tsx` + `results.ts`: `summaryRows` (hard violations,
+    each rule's raw cost or off, weighted total, "Differs from #1" and
+    "Differs from published"), `timetable` (days x start times, filters,
+    changed marks against a published timetable), `offeredCourses`,
+    `progressText`, `stoppedResults` and `scoreSchedule` (a schedule the
+    solver did not make, scored like an option).
 - **`src/solver/limits.ts`:** `SEARCH_TARGET_SECONDS` and
   `REPAIR_TARGET_SECONDS` (5 each; `TARGET_SECONDS_PER_OPTION` = 10),
   `SEARCH_CHECK_BUDGET` (7,000,000: 1.79 million checks/s measured on
@@ -412,7 +465,10 @@ By folder. The pipeline runs top to bottom: raw input -> `validateInput`
   (`emptyLog`, `run`, `ids`), `problem.ts` (`tinyInput`,
   `tinyProblem(edit?)`, `tinyReference(name)`, `changed`, `hardOnly`, and
   for the real department `ewuInput(term)`, `ewuReference(term)`; for
-  invariant tests `richTinyProblem()`, `randomSchedule`, `shaken`).
+  invariant tests `richTinyProblem()`, `randomSchedule`, `shaken`),
+  `options.ts` (M5: `keptOption`, and `tinyOptions`: three hand-made
+  options from tiny's reference schedules, so every number in the
+  Results tests can be checked on paper).
 - **Samples and docs:** `samples/tiny.json` (the ENG pathway dataset) and
   `samples/tiny.expected.json` (blocked slots, depths, the tie-break
   course order, all 36 pairs, two reference schedules with time-based slot
@@ -436,10 +492,6 @@ By folder. The pipeline runs top to bottom: raw input -> `validateInput`
 
 ### Known Issues
 
-- **`src/ui/App.tsx` is at 0% coverage.** It is a placeholder. Component
-  tests need a DOM environment (jsdom) and React Testing Library, which
-  arrive with the real UI in M5. Its weight in the totals shrinks as M1-M4
-  code lands, but it still counts until then.
 - **`findCycle` reports only the first loop.** An admin with two separate
   loops sees the second after fixing the first. Revisit if real catalogs
   make that painful.
@@ -457,8 +509,19 @@ By folder. The pipeline runs top to bottom: raw input -> `validateInput`
   experiment must compare time as well as checks.
 - **An option's repair trace shows the steered cost** (M4): with a
   diversity penalty, each `repair` event's "cost a -> b" includes the
-  penalty, not only the real cost. Label or split it when the UI shows
-  traces (M5).
+  penalty, not only the real cost. The M5 UI shows only pruning's
+  summary (in "why here?"); label or split it when the trace CSV is
+  written (M6).
+- **The real Web Worker is not run by any test** (M5): Node and jsdom
+  have no Worker, so `solverClient.test.ts` uses a stand-in class and
+  the App tests a fake client. The programmer's end-to-end check, locally
+  and live, is the proof; repeat it after changing the worker hookup.
+- **Stop loses the option being built** (M5): a worker cannot pause, so
+  Stop keeps only the options already finished.
+- **A test run can fail in every file at once** with "Cannot read
+  properties of undefined (reading 'config')", even in untouched files;
+  seen 2026-12-08, likely another Vitest process (e.g. the editor's)
+  running while files changed. Rerunning passes.
 - **Untested: `solve` keeps the run with the best real + penalty cost**
   (M4), not the best real cost. No small case was found where the two
   choices differ; the rule is in `solve`'s doc comment.
@@ -618,15 +681,16 @@ recommended; the design is written into PLAN.md, "Solver pipeline" and
   the same day). A check is one test of one value: trying it, or forward
   checking re-testing it. Unlike steps, checks track running time at any
   problem size. Steps stay the trace's unit. A wall-clock limit is only a
-  safety net in the worker (M5). (Amended 2026-12-08: no hard stop at
-  all; a check-in prompt instead, see Current Phase Goals.)
+  safety net in the worker (M5). (Amended 2026-12-08: no time limit at
+  all; the admin stops the worker (M5), and a check-in banner is a
+  stretch item.)
 - **Target: about 10 seconds per option** on the benchmark machine (on
   battery, worst case). M3 split it 5 s search + 5 s repair, each with
   its own budget = target x measured checks per second x 0.8: search
   7,000,000, repair 260,000 (see `limits.ts`).
 - **Tunable numbers live in `src/solver/limits.ts`** (created at build
   step 5): the check budget, the target time it comes from, and later the
-  worker's check-in threshold (was: safety-net time) and M4's
+  check-in banner's threshold, if built (was: safety-net time), and M4's
   option-difference threshold. Each
   with a comment on what it controls and how it was chosen. No magic
   numbers inside solver code.
@@ -732,9 +796,39 @@ written into PLAN.md ("Multiple results").
   batch.
 - **Ranking:** by real cost, ties in build order; "Differs from #1" against
   the option ranked first; options with hard violations are kept.
-- **Progress reporting** waits for the worker (M5).
+- **Progress reporting** waits for the worker (done in M5: `onOption`).
 - **Vitest `testTimeout: 30_000`** project-wide instead of per-test
   timeouts.
+
+#### UI decisions (M5)
+
+The programmer's, 2026-12-08, all as the agent recommended unless noted.
+- **MVP scope:** enough to use and demo the whole solver end to end; tidy
+  formatting deferred (the programmer: "it can look like crap"), but
+  anything the admin adjusts (priorities, number of options, seed) is
+  core.
+- **Hosting:** GitHub Pages via Actions (`deploy.yml`, on a push to
+  `main`); the programmer's own domain later, by a CNAME subdomain (then
+  `base` becomes `/`).
+- **No router or state library:** `App` holds the loaded file, the batch
+  (running, finished or failed) and the options kept so far.
+- **Load before M6:** JSON in the samples' shape, bundled samples, and
+  tiny.json as the template; no drag-and-drop.
+- **Review:** errors remove the Solve button; course pairs only for
+  courses offered this term, heaviest first, in a collapsed section;
+  options 1-10 (default 3), seed 0-999999 (default 1); Solve off while a
+  batch runs.
+- **Results:** grid rows are start times, not slots; why-here comes from
+  the option's own trace; violations hard in full, soft collapsed.
+- **Stop, not the check-in banner:** the banner moved to stretch to keep
+  the UI minimal; Stop keeps the finished options, ranked.
+- **One worker per batch**, ended on done, failure or Stop; messages
+  after a stop are dropped by the client.
+- **Added for the demo** (the programmer's request after the MVP worked,
+  options chosen by the programmer): one pane per step with Previous/Next,
+  auto-advancing on load and Solve; the EWU samples' published timetables
+  scored like options, with a summary row, "Differs from published" and
+  `*` marks on changed sections.
 
 ### Open Decisions
 
@@ -771,67 +865,42 @@ npm run test:coverage && npm run lint && npm run build
 npm run preview          # Serve the production build locally
 ```
 
-There is no CLI. The app runs in the browser; the solver core is exercised
-through tests until the UI exists (M5).
+There is no CLI. The app runs in the browser (`npm run dev`, then
+http://localhost:5173/UniversityScheduleSolver/; live at
+https://akivagrayadva.github.io/UniversityScheduleSolver/).
 
 ## Current Phase Goals
 
-**Milestone 4 (multiple results) is complete** (2026-12-08). Every M4 box
-in ROADMAP.md is checked: `diffSchedules`, the diversity penalty through
-search and repair, `solveMany` (distinct, ranked, checked, traced
-options; fewer with a reason when no more exist) and the deterministic
-batch. The M4 decisions are under Decisions Made, "Solver decisions (M4)".
+**Milestone 5 (user interface) is complete** (2026-12-09). Every M5 box
+in ROADMAP.md is checked, including the programmer's end-to-end check
+(EWU spring, 3 options, locally and on the live site), which found one
+problem, now fixed (Next on Load loads the sample shown). The M5
+decisions are under Decisions Made,
+"UI decisions (M5)"; what was built is under What Works (`src/worker/`,
+`src/ui/`, `src/trace/whyHere.ts`).
 
-**Milestone 5 - User interface.** Full checklist in
-[../ROADMAP.md](../ROADMAP.md#m5-user-interface-days-5-6); design in
-PLAN.md, "User interface" and "Multiple results" (the Results table).
-**Start M5 with a planning step** (PROMPT-QUICK-REF, "Milestone Start").
-PLAN rates the UI the riskiest area (largest, and React is new to the
-programmer), so small pieces and walkthroughs matter most here.
+**Milestone 6 - Spreadsheet I/O and release.** Full checklist in
+[../ROADMAP.md](../ROADMAP.md#m6-spreadsheet-io-and-release-day-6).
+**Start M6 with a planning step** (PROMPT-QUICK-REF, "Milestone Start").
 
-Already in place for M5:
-- `validateInput(raw)` -> `{ errors, notes, input }` with plain-language,
-  tab-and-row messages (the Review step's content), and
-  `takeTogetherPairs` with reasons (the derived pairs Review shows).
-- `solveMany(problem, { count, seed })` -> ranked options, each with
-  cost, violations, unplaceable sections, trace, seed and
-  `differsFromFirst`, plus `shortfall`.
-- A real-term option takes 3-8 s on the benchmark laptop on battery; 3
-  options about 10-25 s, a minute at worst. That is why it runs in a Web
-  Worker with progress.
+Already in place for M6:
+- The JSON samples have the shape the workbook reader must produce (one
+  key per tab, each a list of rows), and `validateInput` takes it as is;
+  the Load step already reads JSON through `parseInputFile`, so a
+  workbook reader slots in beside it.
+- Each Results option carries its schedule, violations and full trace,
+  ready for the workbook and CSV downloads.
 
-To settle in the M5 planning step:
-- **What Load accepts before M6:** reading `.xlsx` is M6, so M5's Load
-  step needs the JSON sample shape (or a stand-in) to have anything to
-  load.
-- **Progress from the worker:** `solveMany` has no progress callback yet
-  ("Building option 2 of 3..."); add one, or have the worker call `solve`
-  per option itself.
-- **The check-in prompt, instead of a hard wall-clock stop** (the
-  programmer's idea, 2026-12-08; agreed as M5 core): after a threshold (a
-  new constant in `limits.ts`), a non-modal banner, with the progress
-  still visible ("Option 2 of 3, best so far: 0 conflicts"), offers "see
-  the results so far", "keep improving for up to another 60 seconds" and
-  "keep going until it finishes". The solver keeps running while it is on
-  screen, so the time spent deciding is free solve time. It comes back
-  after each extension and says so ("you'll see this again in 60
-  seconds"); a Stop button is always visible besides. Wording stays
-  honest: "up to another 60 seconds", never "it needs 60 more". How: the
-  worker cannot read messages during a synchronous solve, but can send
-  them, so it posts each finished option and the best so far as it goes;
-  "see results" keeps the latest posted results and terminates the
-  worker; "keep going" does nothing. (A shared stop flag would need
-  `SharedArrayBuffer`, which needs headers GitHub Pages cannot send.)
-  Results are posted only at run boundaries and the stopping point is
-  recorded (e.g. "option 2 stopped after 3 of 4 runs"), so same input,
-  seed and stopping point still give the same result. With today's
-  budgets the batch finishes on its own (EWU in 10-25 s), so the prompt
-  matters for large problems and slow machines; extra time that buys
-  more than the budgeted work is a stretch item (ROADMAP).
-- **Component testing:** jsdom and React Testing Library arrive now (see
-  Known Issues: `App.tsx` at 0%); coverage must stay at or above 80%.
-- **Showing a trace:** the repair events' cost text includes the
-  diversity penalty (Known Issues).
+To settle in the M6 planning step:
+- **Spreadsheet library:** SheetJS vs. ExcelJS (Open Decisions); CSV is
+  the fallback.
+- **The trace CSV's repair costs** include the diversity penalty (Known
+  Issues): label or split them.
+- **A published-timetable tab** in the workbook format, so uploaded
+  files can be compared like the EWU samples (optional; M5 added the
+  comparison for the bundled samples only).
+- **`samples/department`** (~200 sections, generated): also the place to
+  revisit the 10% option-difference rule and the solve time per option.
 
 ## Common Pitfalls to Avoid
 
