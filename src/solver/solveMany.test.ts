@@ -8,7 +8,7 @@ import { validateInput } from "../io/validateInput.ts";
 import type { Problem } from "../model/types.ts";
 import { ewuReference, hardOnly, tinyProblem, tinyReference } from "../testing/problem.ts";
 import { compareCost, scheduleCost } from "./cost.ts";
-import { minimumDifferent, solveMany, type SolveManyResult } from "./solveMany.ts";
+import { minimumDifferent, rankOptions, solveMany, type KeptOption, type SolveManyResult } from "./solveMany.ts";
 
 /** What every batch must satisfy, whatever the problem (PLAN.md, Multiple results). */
 function expectSoundBatch(batch: SolveManyResult, problem: Problem) {
@@ -27,6 +27,13 @@ function expectSoundBatch(batch: SolveManyResult, problem: Problem) {
       expect(diffSchedules(option.schedule, other.schedule, problem).different).toBeGreaterThanOrEqual(needed);
     }
   });
+}
+
+/** samples/impossible.json as a Problem (tiny over-constrained: 2 usable slots, ENG 101 too big for any room). */
+function impossibleProblem(): Problem {
+  const { input } = validateInput(impossible);
+  if (input === null) throw new Error("impossible.json should validate");
+  return buildProblem(input);
 }
 
 /** Tiny cut down to ENG 401-01 alone (pinned to EVANS), with only the given slots. */
@@ -79,9 +86,7 @@ describe("solveMany", () => {
   });
 
   it("gives over-constrained input best-effort options, each at the hand-worked minimum hard cost (impossible.json)", () => {
-    const { input } = validateInput(impossible);
-    if (input === null) throw new Error("impossible.json should validate");
-    const problem = buildProblem(input);
+    const problem = impossibleProblem();
     const batch = solveMany(problem, { seed: 1, count: 3 });
     expectSoundBatch(batch, problem);
     expect(batch.options).toHaveLength(3);
@@ -100,13 +105,37 @@ describe("solveMany", () => {
     expect([batch.solves, batch.discarded]).toEqual([2, 0]);
   });
 
-  describe("deterministic batch: same input + base seed => same options", () => {
-    const impossibleProblem = () => {
-      const { input } = validateInput(impossible);
-      if (input === null) throw new Error("impossible.json should validate");
-      return buildProblem(input);
-    };
+  describe("streaming options as they are built (for the worker's progress and Stop)", () => {
+    it("reports each kept option in build order, without changing the batch", () => {
+      // impossible.json from base seed 2 keeps seeds 2, 3 and 6 (4 and 5 are
+      // discarded) and ranks seed 6 first: build order and rank differ.
+      const problem = impossibleProblem();
+      const streamed: { seed: number; kept: number }[] = [];
+      const batch = solveMany(problem, { seed: 2, count: 3, onOption: (option, kept) => streamed.push({ seed: option.seed, kept }) });
+      expect(streamed).toEqual([
+        { seed: 2, kept: 1 },
+        { seed: 3, kept: 2 },
+        { seed: 6, kept: 3 },
+      ]);
+      expect(batch.options.map((o) => o.seed)).toEqual([6, 2, 3]);
+      expect(batch).toEqual(solveMany(problem, { seed: 2, count: 3 }));
+    });
 
+    it("rankOptions ranks the streamed options exactly as the batch does, and any part of them soundly", () => {
+      const problem = impossibleProblem();
+      const streamed: KeptOption[] = [];
+      const batch = solveMany(problem, { seed: 2, count: 3, onOption: (option) => streamed.push(option) });
+      expect(rankOptions(streamed, problem)).toEqual(batch.options);
+      // Stopped after two options: those two, best first, compared with the better one.
+      const firstTwo = rankOptions(streamed.slice(0, 2), problem);
+      expect(firstTwo.map((o) => o.seed).sort()).toEqual([2, 3]);
+      expect(compareCost(firstTwo[0].cost, firstTwo[1].cost)).toBeLessThanOrEqual(0);
+      expect(firstTwo[0].differsFromFirst).toBe(0);
+      expect(firstTwo[1].differsFromFirst).toBe(diffSchedules(firstTwo[0].schedule, firstTwo[1].schedule, problem).different);
+    });
+  });
+
+  describe("deterministic batch: same input + base seed => same options", () => {
     it.each([
       ["tiny with 4 slots", () => tinyReference("fourSlots").problem, { seed: 1, count: 3 }, 0],
       // Base seed 2 discards 2 results along the way, so retries are covered too.

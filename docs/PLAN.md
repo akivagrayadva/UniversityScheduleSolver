@@ -410,9 +410,8 @@ Each step is its own file in `src/solver/`; `solve.ts` only orchestrates.
      repair, each with its own check budget, because a repair check (all
      17 rules asked) costs about 27 times a search check. The numbers live
      in `solver/limits.ts` with every other tunable solver limit. Time
-     enters only in the worker (M5), and never as a hard stop: after a
-     threshold the admin is asked whether to keep going or see the
-     results so far ("Multiple results", Stopping early).
+     never stops a solve: the admin can stop the worker and keep the
+     options finished so far ("Multiple results", Stopping early).
    - **Out of budget, or nothing left to try:** return the partial
      schedule with the most sections placed, with a status (`complete`,
      `outOfBudget` or `exhausted`). Backtracking never skips a section, so
@@ -522,17 +521,25 @@ repair budgets. The whole batch is deterministic: same input + same base
 seed => same set of options, in the same order (tested, including a batch
 with discards).
 
-**Stopping early (M5):** there is no hard time limit. After a threshold, a
-check-in banner (not a pop-up, so the progress stays visible) offers to
-show the results so far, keep improving for up to another 60 seconds, or
-keep going until the batch finishes; the solver keeps running while the
-admin decides, and the banner says when it will ask again. A Stop button
-is always visible. The worker posts each finished option and the best so
-far as it goes (it cannot read messages mid-solve, but can send them), so
-stopping keeps the latest posted results and ends the worker at once.
-Results are posted only at run boundaries and the stopping point is
-recorded, so same input, base seed and stopping point => same result.
-*(Stretch: a keep-improving mode in which extra time buys runs beyond the
+**Stopping early (M5):** there is no hard time limit. While a batch runs,
+the Results step shows "Building option k of N..." and a Stop button. The
+worker posts each option as it is finished (it cannot read messages
+mid-solve, but can send them); Stop ends the worker at once and keeps the
+options already posted, ranked exactly as a finished batch ranks them,
+with "Stopped after k of the N options asked for" (or "before the first
+... was finished"). Options are posted only when finished, and the
+message records where the batch stopped, so same input, base seed and
+stopping point => same result. The option being built when Stop is
+clicked is lost.
+
+*(Stretch, designed: a check-in banner. After a threshold, a banner (not a
+pop-up, so the progress stays visible) offers to show the results so far,
+keep improving for up to another 60 seconds, or keep going until the
+batch finishes; the solver keeps running while the admin decides, so the
+time spent deciding is free solve time, and the banner says when it will
+ask again. It was planned as M5 core and moved to stretch to keep the
+first UI minimal; Stop already gives the admin the last word. A further
+stretch: a keep-improving mode in which extra time buys runs beyond the
 check budgets.)*
 
 **Measured** (2026-12-08, on battery; sections different from option 1,
@@ -564,6 +571,16 @@ What the admin sees (Results step):
 
 Clicking an option opens its timetable, violations and "why here?".
 "Download all" produces one workbook with a tab per option plus a summary tab.
+
+**Against a published timetable (M5, for the demo):** the bundled EWU
+samples carry the timetable the department actually published. It is
+scored like an option (same checker, same priorities) and gets a row of
+its own above the options, a "Differs from published" column counts each
+option's sections with a new time or instructor (`differs`, so rooms
+alone don't count), and each option's grid marks those sections with
+`*`. It can be opened like an option, with its own "why here?" and
+violations. Uploaded files have no published timetable (an optional tab
+for one could come with the workbook format).
 *(Stretch: a compare view that highlights the sections that differ between
 two options.)*
 
@@ -590,14 +607,32 @@ two options.)*
 
 ## User interface (3-step wizard)
 
-1. **Load**: download the template, or drop in a filled workbook.
-2. **Review**: validation results in plain language; the derived
-   take-together and sequential course pairs with their reasons; set
-   soft-constraint priorities with Off/Low/Medium/High toggles.
+One step is shown at a time, under a "Previous | Step 2 of 3: Review |
+Next" bar that stays at the top while the page scrolls. Loading moves on to
+Review, and Solve to Results; Next goes only to a step with something to
+show; on Load it loads the sample shown in the list, as Load sample does,
+so a demo flips between samples with back, pick, Next. Every step stays
+in the page, hidden, so going back from Results to Review keeps the
+priorities, the filters and the option shown; loading (Next on Load
+included) stops a running batch and starts Review afresh.
+
+1. **Load**: a bundled sample (tiny, the three EWU terms, the
+   over-constrained example), an uploaded JSON file in the samples' shape,
+   or the template to download (tiny.json). M6 adds the workbook: read a
+   filled one, download the template.
+2. **Review**: validation results in plain language (errors block Solve;
+   notes say what was filled in); the derived course pairs with their
+   class, weight and reason, for the courses offered this term only (a
+   real catalogue has over 13,000 pairs, a term about 900), heaviest
+   first; soft-constraint priorities with Off/Low/Medium/High menus,
+   filled in from the file; the number of options (1-10, default 3) and
+   the seed (0-999999, default 1). Solve is off while a batch runs.
 3. **Results**: options summary table (see "Multiple results"); for each
-   option one timetable grid (days x time slots) with a filter by room /
-   instructor / course, violations list, "why here?" on click; download one
-   option or all of them (spreadsheet) and the traces (CSV).
+   option one timetable grid (days across, start times down, so slots of
+   different lengths that start together share a row) with a filter by
+   room / instructor / course, violations list (hard in full, soft
+   collapsed), "why here?" on click; download one option or all of them
+   (spreadsheet) and the traces (CSV) in M6.
 
 ## Project layout
 
