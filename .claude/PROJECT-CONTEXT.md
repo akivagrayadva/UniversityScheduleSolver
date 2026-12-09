@@ -203,7 +203,7 @@ end
 
 ### What Works
 
-**Milestones 1-4 are complete, and M5 is built** (all on 2026-12-08). 684
+**Milestones 1-4 are complete, and M5 is built** (all on 2026-12-08). 687
 tests in 55 files pass; coverage 100% statements, branches, functions and
 lines.
 `npm run test:coverage`, `npm run lint` and `npm run build` pass; all
@@ -421,7 +421,10 @@ By folder. The pipeline runs top to bottom: raw input -> `validateInput`
 - **`src/ui/`** (M5): logic in plain `.ts` files tested in Node,
   components kept thin and tested in jsdom.
   - `App.tsx`: the wizard. One pane per step under a sticky
-    Previous/Next bar; loading moves on to Review, Solve to Results; all
+    Previous/Next bar; loading moves on to Review, Solve to Results; Next
+    on Load always loads the sample shown, like Load sample (it keeps
+    the sample choice for this; the programmer asked for it after the
+    live check, for flipping between samples in a demo); all
     panes stay mounted (hidden), so going back keeps everything; a new
     file stops a running batch and gets a fresh Review (`key`). Takes the
     `SolverClient` as a prop (tests pass a fake). Shows progress, Stop and

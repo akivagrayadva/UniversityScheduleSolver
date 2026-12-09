@@ -38,6 +38,11 @@ export interface LoadedInput {
   published?: Schedule;
 }
 
+/** A bundled sample as the Load step hands it on. */
+export function sampleInput(sample: BundledSample): LoadedInput {
+  return { name: sample.label, raw: sample.raw, published: sample.published };
+}
+
 /** An expected file's assignments (samples/ewu-*.expected.json) as a Schedule. */
 function publishedSchedule(expected: { assignments: { section: string; slot: string; room: string; instructor: string }[] }): Schedule {
   return new Map(expected.assignments.map(({ section, slot, room, instructor }) => [section, { slot, room, instructor }]));

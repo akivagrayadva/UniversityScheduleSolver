@@ -82,15 +82,37 @@ describe("App", () => {
     expect(screen.getByText(/nothing is uploaded or stored/)).toBeDefined();
   });
 
-  it("shows one step at a time, starting at Load with nowhere else to go yet", () => {
+  it("shows one step at a time, starting at Load", () => {
     renderApp();
     expect(stepTitle()).toBe("Step 1 of 3: Load");
     expect(visiblePanes()).toEqual(["Step 1: Load"]);
     expect(previous().disabled).toBe(true);
-    expect(next().disabled).toBe(true);
+    expect(next().disabled).toBe(false); // it loads the sample shown (next test)
   });
 
-  it("moves on to Review once something is loaded, and back and forth without losing anything", async () => {
+  it("loads the sample shown when Next is clicked on Load, as Load sample does", async () => {
+    const { user } = renderApp();
+    await user.click(next());
+    expect(stepTitle()).toBe("Step 2 of 3: Review");
+    expect(screen.getByText(/^Loaded: Tiny/)).toBeDefined();
+
+    // Flipping to another sample: back, pick it, Next.
+    await user.selectOptions(primeTime(), "High");
+    await user.click(previous());
+    await user.selectOptions(screen.getByLabelText("Sample data"), "ewu-fall-2025");
+    await user.click(next());
+    expect(stepTitle()).toBe("Step 2 of 3: Review");
+    expect(screen.getByText(/^Loaded: .*fall 2025/)).toBeDefined();
+
+    // And back again: a fresh Review of tiny, not the one left before.
+    await user.click(previous());
+    await user.selectOptions(screen.getByLabelText("Sample data"), "tiny");
+    await user.click(next());
+    expect(screen.getByText(/^Loaded: Tiny/)).toBeDefined();
+    expect(primeTime().value).toBe("Off");
+  });
+
+  it("moves on to Review once something is loaded, and back to Load", async () => {
     const { user } = renderApp();
     await user.click(screen.getByRole("button", { name: "Load sample" }));
     expect(stepTitle()).toBe("Step 2 of 3: Review");
@@ -102,9 +124,6 @@ describe("App", () => {
     await user.click(previous());
     expect(stepTitle()).toBe("Step 1 of 3: Load");
     expect(visiblePanes()).toEqual(["Step 1: Load"]);
-    await user.click(next());
-    expect(visiblePanes()).toEqual(["Step 2: Review"]);
-    expect(primeTime().value).toBe("High");
   });
 
   it("starts Review afresh when another file is loaded", async () => {
@@ -197,10 +216,12 @@ describe("App", () => {
     const { result } = tinyOptions();
     batches[0].send({ type: "done", result });
     await user.click(previous());
+    await user.selectOptions(primeTime(), "High");
     await user.click(next());
     expect(optionButtons()).toHaveLength(3);
-
     await user.click(previous());
+    expect(primeTime().value).toBe("High"); // Review kept, unsolved changes and all
+
     await user.clear(screen.getByLabelText("Number of options"));
     await user.type(screen.getByLabelText("Number of options"), "1");
     await user.click(solveButton());

@@ -610,9 +610,11 @@ two options.)*
 One step is shown at a time, under a "Previous | Step 2 of 3: Review |
 Next" bar that stays at the top while the page scrolls. Loading moves on to
 Review, and Solve to Results; Next goes only to a step with something to
-show. Every step stays in the page, hidden, so going back keeps the
-priorities, the filters and the option shown; loading a new file stops a
-running batch and starts Review afresh.
+show; on Load it loads the sample shown in the list, as Load sample does,
+so a demo flips between samples with back, pick, Next. Every step stays
+in the page, hidden, so going back from Results to Review keeps the
+priorities, the filters and the option shown; loading (Next on Load
+included) stops a running batch and starts Review afresh.
 
 1. **Load**: a bundled sample (tiny, the three EWU terms, the
    over-constrained example), an uploaded JSON file in the samples' shape,

@@ -1,7 +1,13 @@
 import { useState } from "react";
-import { BUNDLED_SAMPLES, parseInputFile, TEMPLATE_FILE_NAME, templateHref, type LoadedInput } from "./inputSources.ts";
+import { BUNDLED_SAMPLES, parseInputFile, sampleInput, TEMPLATE_FILE_NAME, templateHref, type LoadedInput } from "./inputSources.ts";
 
 interface LoadStepProps {
+  /**
+   * The sample shown in the list, by its position in BUNDLED_SAMPLES. The
+   * page keeps it, so its Next button can load the sample shown too.
+   */
+  sampleIndex: number;
+  onSampleChange: (sampleIndex: number) => void;
   /** Called with a name to show (the sample's label or the file's name), the raw input, and a sample's published timetable. */
   onLoad: (loaded: LoadedInput) => void;
 }
@@ -11,9 +17,7 @@ interface LoadStepProps {
  * upload a JSON file, or download the template. It only reads input;
  * checking it is the Review step's job.
  */
-export function LoadStep({ onLoad }: LoadStepProps) {
-  // The chosen sample, by its position in BUNDLED_SAMPLES (the list's values).
-  const [sampleIndex, setSampleIndex] = useState(0);
+export function LoadStep({ sampleIndex, onSampleChange, onLoad }: LoadStepProps) {
   // Why the last uploaded file could not be read, if it couldn't.
   const [fileError, setFileError] = useState<string | null>(null);
 
@@ -27,18 +31,13 @@ export function LoadStep({ onLoad }: LoadStepProps) {
     }
   }
 
-  function loadSample() {
-    const sample = BUNDLED_SAMPLES[sampleIndex];
-    onLoad({ name: sample.label, raw: sample.raw, published: sample.published });
-  }
-
   return (
     <section>
       <h2>Step 1: Load</h2>
       <p>
         <label>
           Sample data{" "}
-          <select value={BUNDLED_SAMPLES[sampleIndex].id} onChange={(event) => setSampleIndex(event.target.selectedIndex)}>
+          <select value={BUNDLED_SAMPLES[sampleIndex].id} onChange={(event) => onSampleChange(event.target.selectedIndex)}>
             {BUNDLED_SAMPLES.map((sample) => (
               <option key={sample.id} value={sample.id}>
                 {sample.label}
@@ -46,7 +45,7 @@ export function LoadStep({ onLoad }: LoadStepProps) {
             ))}
           </select>
         </label>{" "}
-        <button type="button" onClick={loadSample}>
+        <button type="button" onClick={() => onLoad(sampleInput(BUNDLED_SAMPLES[sampleIndex]))}>
           Load sample
         </button>
       </p>

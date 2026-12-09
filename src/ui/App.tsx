@@ -5,7 +5,7 @@ import type { Problem, Schedule } from "../model/types.ts";
 import type { KeptOption } from "../solver/solveMany.ts";
 import type { BatchRequest } from "../worker/runBatch.ts";
 import { workerSolver, type SolverClient } from "../worker/solverClient.ts";
-import type { LoadedInput } from "./inputSources.ts";
+import { BUNDLED_SAMPLES, sampleInput, type LoadedInput } from "./inputSources.ts";
 import { LoadStep } from "./LoadStep.tsx";
 import { progressText, stoppedResults, type Results } from "./results.ts";
 import { ResultsStep } from "./ResultsStep.tsx";
@@ -37,9 +37,10 @@ type Batch =
 /**
  * The 3-step wizard (PLAN.md, User interface): Load -> Review -> Results,
  * one pane at a time under a Previous/Next bar. Loading moves on to
- * Review, and Solve to Results. Every pane stays in the page, only
- * hidden, so going back and forth keeps the priorities, the filters and
- * the option shown. Nothing is uploaded or stored anywhere: the input
+ * Review, and Solve to Results; Next on Load loads the sample shown.
+ * Every pane stays in the page, only hidden, so going back and forth
+ * between Review and Results keeps the priorities, the filters and the
+ * option shown. Nothing is uploaded or stored anywhere: the input
  * lives in this tab's memory only.
  *
  * `solver` runs each batch; the real one is a Web Worker, so the page
@@ -47,6 +48,8 @@ type Batch =
  */
 export default function App({ solver = workerSolver }: { solver?: SolverClient }) {
   const [step, setStep] = useState<Step>(1);
+  // The sample shown on Load, kept here so Next can load it too (see goOn).
+  const [sampleIndex, setSampleIndex] = useState(0);
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [batch, setBatch] = useState<Batch | null>(null);
   // The options the running batch has finished so far, in the order it finished them.
@@ -79,8 +82,14 @@ export default function App({ solver = workerSolver }: { solver?: SolverClient }
     setBatch({ status: "finished", problem: running.problem, results, published: running.published });
   }
 
-  // Next goes only to a step with something to show.
-  const canGoOn = (step === 1 && loaded !== null) || (step === 2 && batch !== null);
+  // Next goes only to a step with something to show. On Load it is the
+  // same as Load sample, so flipping between samples is back, pick, Next.
+  const canGoOn = step === 1 || (step === 2 && batch !== null);
+
+  function goOn() {
+    if (step === 1) load(sampleInput(BUNDLED_SAMPLES[sampleIndex]));
+    else setStep((step + 1) as Step);
+  }
 
   return (
     <main>
@@ -96,13 +105,13 @@ export default function App({ solver = workerSolver }: { solver?: SolverClient }
         <strong>
           Step {step} of 3: {STEP_NAMES[step]}
         </strong>{" "}
-        <button type="button" disabled={!canGoOn} onClick={() => setStep((step + 1) as Step)}>
+        <button type="button" disabled={!canGoOn} onClick={goOn}>
           Next
         </button>
       </nav>
 
       <div hidden={step !== 1}>
-        <LoadStep onLoad={load} />
+        <LoadStep sampleIndex={sampleIndex} onSampleChange={setSampleIndex} onLoad={load} />
       </div>
 
       <div hidden={step !== 2}>
